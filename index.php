@@ -35,10 +35,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $other = $user . ' Logged Success';
         
         // Generate a secure timestamp
-        include './home.php';
+        include './home-nfc.php';
         switch ($selectedOption) {
             case 'register':
-                $redirectPage = './home.php';
+                $redirectPage = './home-nfc.php';
+                break;
+            case 'nfc-home':
+                $redirectPage = './home-nfc.php';
                 break;
             case 'pharmacy':
                 $redirectPage = './pharmacy.php';
@@ -164,7 +167,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                             <label class="mb-1"><h6 class="mb-0 text-sm"><b>Which Page Will You Visit?</b></h6></label>
                         </div>
                         <div class="row text-white text-bold ">
-                        <div class="col-3">
+                        <div class="col">
                                 <div class="form-check">
                                     <input class="form-check-input "type="radio" name="flexRadioDefault" id="register" value="register" checked>
                                     <label class="form-check-label" for="register">
@@ -172,7 +175,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                                     </label>
                                 </div>
                             </div>
-                            <div class="col-3">
+                            <div class="col">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="flexRadioDefault" id="nfc-home" value="nfc-home" >
+                                    <label class="form-check-label" for="nfc-home">
+                                    <img class="icon" src="./src/img/medical.png" alt="NFC Home">
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col">
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" name="flexRadioDefault" id="pos" value="pharmacy" >
                                     <label class="form-check-label" for="pos">
@@ -180,7 +191,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                                     </label>
                                 </div>
                             </div>
-                            <div class="col-3">
+                            <div class="col">
                                 <div class=" form-check">
                                     <input class="form-check-input" type="radio" name="flexRadioDefault" id="payments" value="payments" >
                                     <label class="form-check-label " for="payments">
@@ -189,7 +200,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                                     </label>
                                 </div>
                             </div>
-                            <div class="col-3">
+                            <div class="col">
                                 <div class=" form-check">
                                     <input class="form-check-input"  type="radio" name="flexRadioDefault" id="admin" value="admin" >
                                     <label class="form-check-label " for="admin">

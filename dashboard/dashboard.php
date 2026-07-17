@@ -124,6 +124,12 @@ if (isset($_SESSION["user_id"])) {
                       <span class="sidenav-normal  ms-3  ps-1">GRN REPORT</span>
                     </a>
                   </li>
+                  <li class="nav-item" <?php if($fullName != 'RAVI  NANAYAKKARA'){echo 'hidden';} ?>>
+                    <a class="nav-link text-white" href="./pages/pages/users/refreshDb.php">
+                      <span class="sidenav-mini-icon"> R </span>
+                      <span class="sidenav-normal  ms-3  ps-1">REFRESH DB</span>
+                    </a>
+                  </li>
                  
                  
                   <!--<li class="nav-item">

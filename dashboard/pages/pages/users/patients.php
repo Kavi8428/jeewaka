@@ -99,6 +99,7 @@
                     dob: item.dob,
                     tel: item.tel,
                     lv: convertToSriLankanTime(item.created_at) ,// Convert to Sri Lankan time
+                    nfc_card_id: item.nfc_card_id || '-',
                     jd: item.jd,
                     jmc:item.jmc,
                     received:item.received,
@@ -110,13 +111,14 @@
             const container = document.getElementById('example');
             const hot = new Handsontable(container, {
                 data: hotData,
-                colHeaders: ['Serial', 'Name', 'Date of Birth', 'Telephone', 'Date & Time', 'JD', 'JMC','Received','NP'],
+                colHeaders: ['Serial', 'Name', 'Date of Birth', 'Telephone', 'Date & Time', 'NFC Card ID', 'JD', 'JMC','Received','NP'],
                 columns: [
                     { data: 'serial' },
                     { data: 'name' },
                     { data: 'dob' },
                     { data: 'tel' },
                     { data: 'lv' },
+                    { data: 'nfc_card_id' },
                     { data: 'jd' },
                     { data: 'jmc' },
                     { data: 'received' },
@@ -131,7 +133,40 @@
                 fixedRowsTop: 0,  // Fix the headers
                 licenseKey: 'non-commercial-and-evaluation', // for non-commercial use
                 dropdownMenu: true,
-                columnSorting: true  
+                columnSorting: true,
+                afterChange: function(changes, source) {
+                    if (source === 'loadData') {
+                        return; 
+                    }
+
+                    changes.forEach(([row, prop, oldValue, newValue]) => {
+                        if (prop === 'nfc_card_id' && oldValue !== newValue) {
+                            const serial = this.getDataAtRowProp(row, 'serial');
+                            const nurse = 'Admin'; // Or fetch from session if available
+                            
+                            // If they typed '-', treat it as clearing the ID
+                            const finalNfcId = (newValue === '-') ? '' : newValue;
+
+                            fetch('../../../../attributes/updatePatientNfc.php', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/x-www-form-urlencoded',
+                                },
+                                body: 'serial=' + encodeURIComponent(serial) + '&nfc_card_id=' + encodeURIComponent(finalNfcId) + '&nurse=' + encodeURIComponent(nurse)
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if(!data.success) {
+                                    alert('Failed to update NFC ID: ' + data.message);
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                alert('Error saving NFC ID');
+                            });
+                        }
+                    });
+                }
             });
         })
         .catch(error => console.error('Error:', error));

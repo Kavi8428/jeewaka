@@ -82,7 +82,7 @@ if (isset($_SESSION["user_id"])) {
     }
 
     th, td {
-        padding: 0px;
+        padding: 10px;
         text-align: center;
     }
 
@@ -158,6 +158,75 @@ th, td {
 .choices[data-type*="select-one"] .choices__list .choices__item {
     font-weight: bold; /* Make the options bold */
     font-size: 1.2em; /* Increase the font size (adjust as needed) */
+}
+
+/* === Choices.js Table Integration === */
+
+/* 1. Hide the original select to remove the native border/background */
+select.choices__input {
+    display: none !important;
+}
+
+/* 2. Container styling: remove borders and ensure it fills the cell without expanding it */
+.choices {
+    margin-bottom: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    width: 100% !important;
+    max-width: 280px !important; /* Prevents column expansion */
+}
+
+/* 3. Inner wrapper: remove all visual footprints to blend into the table cell */
+.choices__inner {
+    border: none !important;
+    background-color: transparent !important;
+    padding: 0 !important;
+    min-height: 38px !important; /* Ensures vertical alignment with other inputs */
+    display: flex !important;
+    align-items: center !important;
+    box-shadow: none !important;
+}
+
+/* 4. Selected item list: provide padding for the arrow */
+.choices__list--single {
+    padding: 0 24px 0 8px !important; 
+    width: 100% !important;
+    background: transparent !important;
+}
+
+/* 5. Selected item: force truncation with ellipsis */
+.choices__list--single .choices__item {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: block !important;
+    width: 100% !important;
+    color: #000 !important;
+    font-size: inherit !important;
+}
+
+/* 6. Dropdown arrow: keep visible for usability */
+.choices[data-type*="select-one"]::after {
+    border-color: #333 transparent transparent transparent !important;
+    right: 10px !important;
+    border-width: 5px !important;
+    margin-top: -2.5px !important;
+}
+
+/* Fix: make Choices.js search input text visible and correctly sized */
+.choices__input, .choices__input--cloned {
+    color: #000 !important;
+    background-color: #fff !important;
+    opacity: 1 !important;
+    display: block !important;
+    width: 95% !important;
+    margin: 5px auto !important;
+    padding: 8px !important;
+    border: 1px solid #ccc !important;
+    border-radius: 4px !important;
+    height: 40px !important;
+    font-size: 1.2em !important;
+    box-sizing: border-box !important;
 }
 
     </style>
@@ -1457,6 +1526,7 @@ xhr.send(JSON.stringify(sendingData));
         new Choices(selectElement, {
           searchEnabled: true,
           placeholder: true,
+          itemSelectText: '',
           classNames: {
               containerOuter: 'choices',
               listDropdown: 'choices__list',
@@ -1571,6 +1641,13 @@ document.addEventListener('DOMContentLoaded', function() {
   $('#dropdownMenuButton').click(function() {
     $(this).parent().toggleClass('show');
   });
+});
+
+// Prevent mouse scroll from changing number input values
+document.addEventListener('wheel', function(e) {
+    if (document.activeElement.type === 'number') {
+        document.activeElement.blur();
+    }
 });
 
         </script>
