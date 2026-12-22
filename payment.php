@@ -302,9 +302,11 @@ if (isset($_SESSION["user_id"])) {
         font-size: 1.25rem !important;
         height: 2.5rem !important;
     }
+    #pageContent #amount,
     #amount {
-        font-size: 1.75rem !important;
-        height: 3rem !important;
+        font-size: 2.5rem !important;
+        font-weight: 800 !important;
+        height: 4rem !important;
     }
     #pageContent .btn-outline-info, #pageContent .btn-outline-danger, #pageContent #submitBtn, #pageContent .btn-outline-danger {
         height: 2.2rem !important;
