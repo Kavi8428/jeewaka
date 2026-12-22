@@ -1342,9 +1342,12 @@ function loadSoldHistory(page = 1) {
                 tbody.innerHTML = '<tr><td colspan="10" class="py-10 text-center text-gray-400">No sold records found for the selected date range.</td></tr>';
             } else {
                 tbody.innerHTML = soldHistoryState.rows.map(r => {
-                    const billBadge = (r.bill_type || '').toUpperCase().includes('QUOTATION')
-                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">Sale Print</span>'
-                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">Payment</span>';
+                    let billBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">Payment</span>';
+                    if (parseInt(r.print_status_id, 10) === 2) {
+                        billBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">Quotation</span>';
+                    } else if (parseInt(r.print_status_id, 10) === 3 || (r.bill_type || '').toUpperCase().includes('QUOTATION')) {
+                        billBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">Sale Print</span>';
+                    }
                     return `
                         <tr class="hover:bg-slate-50/70">
                             <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${escapeHtml(r.sold_at)}</td>

@@ -32,8 +32,7 @@ $offset = ($page - 1) * $perPage;
 $canViewRevenue = can_access('action:view_revenue');
 
 $where = [
-    "pd.medicine_id = $medicineId",
-    "ps.print_status_id != 2"
+    "pd.medicine_id = $medicineId"
 ];
 if ($from !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
     $where[] = "DATE(pd.created_at) >= '$from'";
@@ -77,6 +76,7 @@ $sql = "
         pd.cost AS gross_price,
         pd.discount_percent,
         pd.discounted_price AS net_price,
+        ps.print_status_id,
         COALESCE(pps.name, 'PAYMENT') AS bill_type
     FROM pharmacy_data pd
     JOIN pharmacy_session ps ON ps.id = pd.pharmacy_session_id
@@ -113,6 +113,7 @@ if ($res) {
             'gross_price' => $canViewRevenue ? round((float)$row['gross_price'], 2) : null,
             'discount_percent' => (float)$row['discount_percent'],
             'net_price' => $canViewRevenue ? round((float)$row['net_price'], 2) : null,
+            'print_status_id' => (int)$row['print_status_id'],
             'bill_type' => $row['bill_type']
         ];
     }
