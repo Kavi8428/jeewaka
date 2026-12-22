@@ -46,6 +46,12 @@ if ($stock_status === 'in_stock') {
     $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 5";
 } elseif ($stock_status === 'low_stock') {
     $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 10";
+} elseif ($stock_status === 'low_100') {
+    $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 100";
+} elseif ($stock_status === 'low_300') {
+    $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 300";
+} elseif ($stock_status === 'low_500') {
+    $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 500";
 } elseif ($stock_status === 'out_stock') {
     $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) = 0";
 }

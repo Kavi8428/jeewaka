@@ -111,6 +111,9 @@ $canAdjustStock = can_access('action:stock_adjust');
                     <option value="low_3">Critical Stock (&lt; 3 items)</option>
                     <option value="low_5">Low Stock (&lt; 5 items)</option>
                     <option value="low_stock">Low Stock (&lt; 10 items)</option>
+                    <option value="low_100">Below 100 (&lt; 100 items)</option>
+                    <option value="low_300">Below 300 (&lt; 300 items)</option>
+                    <option value="low_500">Below 500 (&lt; 500 items)</option>
                     <option value="out_stock">Out of Stock (0 items)</option>
                 </select>
             </div>
