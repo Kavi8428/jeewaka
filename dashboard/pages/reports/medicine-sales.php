@@ -754,7 +754,7 @@ function renderTable() {
     const marginBadgeClass = marginVal >= 0 ? 'profit-pill-positive' : 'profit-pill-negative';
 
     return `
-      <tr class="cursor-pointer" onclick="openSoldHistoryModal(${item.medicine_id}, ${idx})" title="Click to view sold history">
+      <tr class="cursor-pointer" onclick="openSoldHistoryModal(${item.medicine_id || item.id}, ${idx})" title="Click to view sold history">
         <td class="text-center text-slate-400 font-mono text-[11px] sticky-col-idx" style="width: 44px; min-width: 44px; max-width: 44px;">${idx + 1}</td>
         <td class="font-bold text-slate-800 sticky-col-brand" style="min-width: 170px;">${item.brand_name}</td>
         <td class="text-slate-600 font-medium">${item.generic_name}</td>

@@ -164,6 +164,7 @@ while ($row = $result->fetch_assoc()) {
 
     $itemData = [
         'id' => (int)$row['medicine_id'],
+        'medicine_id' => (int)$row['medicine_id'],
         'brand_name' => $row['brand_name'] ?: '-',
         'generic_name' => $row['generic_name'] ?: 'Unknown Generic',
         'medi_rep' => $row['rep_name'] ?: '-',
