@@ -350,6 +350,76 @@ if (isset($_SESSION["user_id"])) {
     }
 </style>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        /* High-Visibility Enlarged Cashier UI (3x easier to read) */
+        html {
+            font-size: 24px !important;
+        }
+        body {
+            font-size: 1.15rem !important;
+            line-height: 1.5 !important;
+            zoom: 1.35;
+        }
+        label,
+        .form-label,
+        #visitDetailsArea label.cursor-pointer {
+            font-size: 1.15rem !important;
+            font-weight: 700 !important;
+        }
+        input,
+        select,
+        textarea,
+        .form-control,
+        .input[type="text"],
+        #visitDetailsArea textarea.form-control {
+            font-size: 1.25rem !important;
+            font-weight: 700 !important;
+            padding: 0.6rem 0.85rem !important;
+            min-height: 2.8rem !important;
+        }
+        #visitDetailsArea textarea.form-control {
+            min-height: 4.5rem !important;
+        }
+        button,
+        .btn,
+        input[type="submit"],
+        input[type="button"] {
+            font-size: 1.2rem !important;
+            font-weight: 800 !important;
+            padding: 0.65rem 1.2rem !important;
+        }
+        input[type="checkbox"],
+        input[type="radio"] {
+            width: 1.4rem !important;
+            height: 1.4rem !important;
+            cursor: pointer;
+        }
+        table,
+        th,
+        td,
+        #serialList li {
+            font-size: 1.1rem !important;
+            padding: 0.6rem 0.75rem !important;
+        }
+        .choices__inner,
+        .choices__list--dropdown .choices__item {
+            font-size: 1.15rem !important;
+            font-weight: 600 !important;
+        }
+        .flatpickr-calendar {
+            transform: scale(1.25);
+            transform-origin: top left;
+        }
+        #handCash {
+            font-size: 1.3rem !important;
+            font-weight: 800 !important;
+        }
+        @media print {
+            body {
+                zoom: 1 !important;
+            }
+        }
+    </style>
 </head>
 
 <body>
