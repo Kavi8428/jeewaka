@@ -45,39 +45,20 @@ if (isset($_SESSION["user_id"])) {
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <img href="../../../assets/img/logo-ct.png">
-  <title>
-    DOC REPORT
-  </title>
-  <!--     Fonts and icons     -->
-  <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700,900|Roboto+Slab:400,700" />
-  <!-- Nucleo Icons -->
-  <link href="../../../assets/css/nucleo-icons.css" rel="stylesheet" />
-  <link href="../../../assets/css/nucleo-svg.css" rel="stylesheet" />
-  <!-- Font Awesome Icons -->
-  <script src="https://kit.fontawesome.com/42d5adcbca.js" crossorigin="anonymous"></script>
-  <!-- Material Icons -->
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-  <!-- CSS Files -->
-  <link id="pagestyle" href="../../../assets/css/material-dashboard.css?v=3.0.6" rel="stylesheet" />
+  <title>DOC REPORT</title>
+  <?php include '../../../includes/head.php'; ?>
+  
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.4.1/html2canvas.min.js"></script>
-
-
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.css">
-    <!-- Include Handsontable JS -->
-    <script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
-
-
-
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
+  
   <style>
     /* CSS for the modal content */
 .modal-content {
@@ -122,118 +103,13 @@ if (isset($_SESSION["user_id"])) {
   </style>
 </head>
 
-<body class="g-sidenav-show  bg-gray-200">
-<aside class="sidenav navbar navbar-vertical navbar-expand-xs border-0 border-radius-xl my-3 fixed-start ms-3   bg-gradient-dark" id="sidenav-main">
-        <div class="sidenav-header">
-          <i class="fas fa-times p-3 cursor-pointer text-white opacity-5 position-absolute end-0 top-0 d-none d-xl-none" aria-hidden="true" id="iconSidenav"></i>
-          <a class="navbar-brand m-0" href="../../../dashboard.php" target="_blank">
-            <span class="ms-1 font-weight-bold text-white">JEEWAKA MEDICAL CENTER</span>
-          </a>
-        </div>
-      
+<body class="bg-gray-50 text-gray-800 font-sans antialiased overflow-x-hidden">
+  
+  <?php include '../../../includes/sidebar.php'; ?>
+  <?php include '../../../includes/navbar.php'; ?>
 
-        <div class="collapse navbar-collapse  w-auto h-auto" id="sidenav-collapse-main">
-          <ul class="navbar-nav">
-            <hr class="horizontal light mt-0 mb-2">
-            <li class="nav-item mb-2 mt-0">
-              <a data-bs-toggle="collapse" href="#ProfileNav" class="nav-link text-white" aria-controls="ProfileNav" role="button" aria-expanded="false">
-              <i class="material-icons-round {% if page.brand == 'RTL' %}ms-2{% else %} me-2{% endif %}">receipt_long</i>
-              <span class="nav-link-text ms-2 ps-1">REPORTS</span>
-              </a>
-              <div class="collapse" id="ProfileNav" style="">
-                <ul class="nav ">
-                <li class="nav-item" <?php if($fullName != 'RAVI  NANAYAKKARA'){echo 'hidden';} ?>>
-                    <a class="nav-link  text-white" href="./saleReport.php">
-                      <span class="sidenav-mini-icon"> S </span>
-                      <span class="sidenav-normal  ms-3  ps-1">SALE REPORT</span>
-                    </a>
-                  </li>
-                  <li class="nav-item active" <?php if($fullName != 'RAVI  NANAYAKKARA'){echo 'hidden';} ?>>
-                    <a class="nav-link  text-white" href="">
-                      <span class="sidenav-mini-icon"> S </span>
-                      <span class="sidenav-normal  ms-3  ps-1">DOC REPORT</span>
-                    </a>
-                  </li>
-                  <li class="nav-item">
-                    <a class="nav-link text-white " href="./grnView.php">
-                      <span class="sidenav-mini-icon"> GRN </span>
-                      <span class="sidenav-normal  ms-3  ps-1">GRN REPORT</span>
-                    </a>
-                  </li>
-                </ul>
-              </div>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link  " href="./reports.php" target="_blank">
-                <i class=" fa fa-user "></i>
-                <span class="nav-link-text ms-2 ps-1">USERS</span>
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="./patients.php" target="_blank">
-                <i class=" fa fa-user "></i>
-                <span class="nav-link-text ms-2 ps-1">PATIENTS</span>
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="./items.php" target="_blank"> 
-              <i class="bi bi-capsule"></i>
-                <span class="nav-link-text ms-2 ps-1">ITEMS</span>
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="./medicalRep.php" target="_blank"> 
-              <i class="bi bi-building"></i>    
-                <span class="nav-link-text ms-2 ps-1">MEDICAL REP</span>
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link " href="./companies.php" target="_blank"> 
-              <i class="bi bi-building"></i>    
-                <span class="nav-link-text ms-2 ps-1">COMPANIES</span>
-              </a>
-            </li>
-            <li class="nav-item">
-          <a data-bs-toggle="collapse" href="#dashboardsExamples" class="nav-link text-white " aria-controls="dashboardsExamples" role="button" aria-expanded="false">
-            <i class="material-icons-round opacity-10">inventory</i>
-            <span class="nav-link-text ms-2 ps-1">INVENTORY</span>
-          </a>
-          <div class="collapse" id="dashboardsExamples">
-            <ul class="nav ">
-              <li class="nav-item ">
-                <a class="nav-link text-white " href="./grn.php">
-                  <span class="sidenav-mini-icon"> G</span>
-                  <span class="sidenav-normal  ms-2  ps-1"> GRN </span>
-                </a>
-              </li>
-              <li class="nav-item ">
-                <a class="nav-link text-white " href="./stock.php">
-                  <span class="sidenav-mini-icon"> S</span>
-                  <span class="sidenav-normal  ms-2  ps-1"> STOCK </span>
-                </a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link text-white " href="./orderForcast.php">
-                  <span class="sidenav-mini-icon">C</span>
-                  <span class="sidenav-normal  ms-3  ps-1">ORDER FORCAST</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-        </li>
-            <li class="nav-item">
-              <a class="nav-link" href="./logs.php" target="_blank">
-                  <i class="material-icons-round {% if page.brand == 'RTL' %}ms-2{% else %} me-2{% endif %}">receipt_long</i>
-                <span class="nav-link-text ms-2 ps-1">logs</span>
-              </a> 
-            </li>  
-          </ul>
-        </div>
-      </aside>
-        <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg ">
-    <!-- Navbar -->
-   
-    <!-- End Navbar -->
+  <main class="xl:ml-64 pt-16 min-h-screen flex flex-col transition-all duration-300">
+    <div class="p-6 flex-grow">
     <div class="container-fluid py-4">
       <div class="row">
         <div class="col-12">
@@ -488,11 +364,7 @@ async function fetchData() {
           <a class="font-weight-bold" target="_blank">Cryptech Solutions</a>
           for a better web.
         </div>
-      </div>
-      </div>
-    </div>
-  </div>
-</footer>
+      <?php include '../../../includes/footer.php'; ?>
 </div>
     </div>
   </main>
@@ -568,7 +440,7 @@ async function fetchData() {
   </div>
   <!--   Core JS Files   -->
   <script src="../../../assets/js/core/popper.min.js"></script>
-  <script src="../../../assets/js/core/bootstrap.min.js"></script>
+
   <script src="../../../assets/js/plugins/perfect-scrollbar.min.js"></script>
   <script src="../../../assets/js/plugins/smooth-scrollbar.min.js"></script>
   <script src="../../../assets/js/plugins/datatables.js"></script>

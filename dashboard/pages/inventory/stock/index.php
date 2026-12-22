@@ -1,0 +1,1205 @@
+<?php
+// pages/inventory/stock/index.php - Inventory Stock Management
+$pageTitle = "Inventory Stock Levels";
+$canAdjustStock = can_access('action:stock_adjust');
+?>
+
+<div class="space-y-5 sm:space-y-6">
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+        <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight flex flex-wrap items-center gap-2 sm:gap-3">
+                <span>Inventory Stock Levels</span>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                    Live Database
+                </span>
+            </h2>
+            <p class="text-xs sm:text-sm text-gray-500 mt-1">Real-time item stock tracking, batch-level breakdowns, pack size metrics, and expiration warnings.</p>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-2.5">
+            <button onclick="fetchStockData()" class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-white hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-medium rounded-xl border border-gray-200 shadow-sm hover:shadow transition-all duration-150">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500" id="refresh-icon"></i>
+                <span>Refresh</span>
+            </button>
+            <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 bg-white hover:bg-gray-50 text-gray-700 text-xs sm:text-sm font-medium rounded-xl border border-gray-200 shadow-sm hover:shadow transition-all duration-150">
+                <i data-lucide="download" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500"></i>
+                <span>Export CSV</span>
+            </button>
+            <button onclick="printStockReport()" class="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm hover:shadow-md transition-all duration-150">
+                <i data-lucide="printer" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                <span>Print Report</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+        <!-- Total Medicines -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                <i data-lucide="pill" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Total Medicines</p>
+                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-gray-900 mt-0.5 tracking-tight truncate" id="kpi-total-meds">-</h3>
+            </div>
+        </div>
+
+        <!-- Total In-Stock Items -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <i data-lucide="boxes" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Stock (Items)</p>
+                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-emerald-600 mt-0.5 tracking-tight truncate" id="kpi-in-stock-items">-</h3>
+            </div>
+        </div>
+
+        <!-- Low Stock Alert (<10) -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 cursor-pointer hover:border-amber-200 min-w-0" onclick="filterByQuickStatus('low_stock')">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Low Stock (&lt; 10)</p>
+                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-amber-600 mt-0.5 tracking-tight truncate" id="kpi-low-stock">-</h3>
+            </div>
+        </div>
+
+        <!-- Expired / Expiring Batches -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 cursor-pointer hover:border-rose-200 min-w-0" onclick="filterByQuickExpiry('expired')">
+            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <i data-lucide="calendar-x" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Expired Batches</p>
+                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-rose-600 mt-0.5 tracking-tight truncate" id="kpi-expired">-</h3>
+            </div>
+        </div>
+
+        <!-- Total Valuation -->
+        <?php if (can_access('action:view_revenue')): ?>
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 min-w-0 col-span-2 sm:col-span-1 lg:col-span-3 xl:col-span-1">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <i data-lucide="banknote" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Stock Valuation</p>
+                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-indigo-700 mt-0.5 tracking-tight truncate" id="kpi-stock-value">-</h3>
+            </div>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-3.5 sm:p-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-center">
+            <!-- Search -->
+            <div class="sm:col-span-2 lg:col-span-5 relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </div>
+                <input type="text" id="filter-search" class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all placeholder-gray-400" placeholder="Search by medicine, brand, rep...">
+            </div>
+
+            <!-- Stock Status Filter -->
+            <div class="sm:col-span-1 lg:col-span-3">
+                <select id="filter-stock-status" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-700">
+                    <option value="all">All Stock Statuses</option>
+                    <!-- <option value="in_stock">In Stock (&gt; 0 items)</option> -->
+                    <option value="low_3">Critical Stock (&lt; 3 items)</option>
+                    <option value="low_5">Low Stock (&lt; 5 items)</option>
+                    <option value="low_stock">Low Stock (&lt; 10 items)</option>
+                    <option value="out_stock">Out of Stock (0 items)</option>
+                </select>
+            </div>
+
+            <!-- Expiry Filter -->
+            <div class="sm:col-span-1 lg:col-span-3">
+                <select id="filter-expiry" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-gray-700">
+                    <option value="all">All Expiry Dates</option>
+                    <option value="expired">Expired Only</option>
+                    <option value="expiring_30">Expiring in &le; 30 Days</option>
+                    <option value="expiring_60">Expiring in &le; 60 Days</option>
+                    <option value="expiring_90">Expiring in &le; 90 Days</option>
+                </select>
+            </div>
+
+            <!-- Clear Filters -->
+            <div class="sm:col-span-2 lg:col-span-1">
+                <button onclick="clearAllFilters()" title="Reset Filters" class="w-full py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center gap-1">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="sm:hidden lg:hidden">Reset</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Stock Table Card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="overflow-x-auto overflow-y-auto max-h-[calc(100vh-300px)] min-h-[360px] relative">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1000px]" id="stock-table">
+                <thead class="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider select-none shadow-sm">
+                    <tr>
+                        <th class="px-3 py-3 w-10 text-center bg-gray-50">#</th>
+                        <th class="px-3.5 py-3 min-w-[180px] bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('name')">
+                            <div class="flex items-center gap-1.5">
+                                <span>Medicine Name</span>
+                                <span id="sort-icon-name" class="text-gray-400">↕</span>
+                            </div>
+                        </th>
+                        <th class="px-3.5 py-3 min-w-[130px] bg-gray-50">Brand / Category</th>
+                        <th class="px-3.5 py-3 min-w-[100px] bg-gray-50">Medical Rep</th>
+                        <th class="px-3 py-3 w-20 text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('pack_size')">
+                            <div class="flex items-center justify-center gap-1">
+                                <span>Pack Size</span>
+                                <span id="sort-icon-pack_size" class="text-gray-400">↕</span>
+                            </div>
+                        </th>
+                        <th class="px-3.5 py-3 min-w-[110px] text-right bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('total_qty')">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <span>Stock (Items)</span>
+                                <span id="sort-icon-total_qty" class="text-gray-400">↕</span>
+                            </div>
+                        </th>
+                        <th class="px-3.5 py-3 min-w-[95px] text-right bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('retail_price')">
+                            <div class="flex items-center justify-end gap-1">
+                                <span>Retail Price</span>
+                                <span id="sort-icon-retail_price" class="text-gray-400">↕</span>
+                            </div>
+                        </th>
+                        <th class="px-3 py-3 w-20 text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('profit')">
+                            <div class="flex items-center justify-center gap-1">
+                                <span>Profit %</span>
+                                <span id="sort-icon-profit" class="text-gray-400">↕</span>
+                            </div>
+                        </th>
+                        <th class="px-3.5 py-3 min-w-[120px] text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('nearest_expiry')">
+                            <div class="flex items-center justify-center gap-1">
+                                <span>Nearest Expiry</span>
+                                <span id="sort-icon-nearest_expiry" class="text-gray-400">↕</span>
+                            </div>
+                        </th>
+                        <th class="px-3.5 py-3 min-w-[110px] text-center bg-gray-50">Status</th>
+                        <th class="px-3 py-3 w-12 text-center bg-gray-50"></th>
+                    </tr>
+                </thead>
+                <tbody id="stock-tbody" class="divide-y divide-gray-100">
+                    <!-- Loading State -->
+                    <tr>
+                        <td colspan="12" class="py-12 text-center text-gray-400">
+                            <div class="flex flex-col items-center justify-center gap-3">
+                                <i data-lucide="loader-2" class="w-8 h-8 text-blue-600 animate-spin"></i>
+                                <span class="text-sm font-medium">Fetching inventory stock data...</span>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Table Footer / Pagination -->
+        <div class="px-4 py-3 sm:px-6 sm:py-3.5 border-t border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-gray-600">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span id="pagination-info">Showing 0 to 0 of 0 entries</span>
+                <div class="flex items-center gap-1.5 ml-0 sm:ml-2">
+                    <span class="text-xs text-gray-400">Rows per page:</span>
+                    <select id="per-page-select" onchange="changePerPage(this.value)" class="px-2 py-1 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500">
+                        <option value="10">10</option>
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5" id="pagination-controls">
+                <!-- Buttons rendered via JS -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quantity Adjustment Modal (Admin) -->
+<div id="adjust-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity opacity-0" id="adjust-modal-bg" onclick="closeAdjustModal()"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 transform scale-95 opacity-0 transition-all pointer-events-auto" id="adjust-modal-panel">
+            <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="edit-3" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-gray-900">Adjust Stock Quantity</h3>
+                        <p class="text-xs text-gray-500" id="adjust-med-name">Medicine Name</p>
+                    </div>
+                </div>
+                <button onclick="closeAdjustModal()" class="text-gray-400 hover:text-gray-600 p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="adjust-form" onsubmit="submitQuantityAdjustment(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="adjust-stock-id" value="">
+                <input type="hidden" id="adjust-medicine-id" value="">
+
+                <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3 text-xs text-blue-800 space-y-1">
+                    <p class="font-semibold flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-blue-600"></i>
+                        <span>Item-Level Quantity Adjustment</span>
+                    </p>
+                    <p class="text-blue-700">Stock quantities represent single physical items (units). Enter the verified inventory count below.</p>
+                </div>
+
+                <div id="adjust-batch-info" class="text-xs text-gray-500 bg-gray-50 p-3 rounded-xl border border-gray-100 hidden">
+                    <!-- Dynamic batch details if updating specific batch -->
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">New Stock Count (Items)</label>
+                    <input type="number" step="1" min="0" id="adjust-qty-input" required class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-base font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                </div>
+
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeAdjustModal()" class="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl transition-colors">Cancel</button>
+                    <button type="submit" id="adjust-submit-btn" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors flex items-center gap-2">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Save Adjustment</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Batch Breakdown Modal Dialog -->
+<div id="batch-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity opacity-0" id="batch-modal-bg" onclick="closeBatchModal()"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-3 sm:p-4 pointer-events-none">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl p-4 sm:p-6 transform scale-95 opacity-0 transition-all pointer-events-auto flex flex-col max-h-[85vh]" id="batch-modal-panel">
+            <div class="flex items-center justify-between pb-3.5 border-b border-gray-100 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base font-bold text-gray-900 truncate" id="batch-modal-med-name">Medicine Name</h3>
+                            <span class="text-[11px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full shrink-0" id="batch-modal-count-badge">0 batches</span>
+                        </div>
+                        <p class="text-xs text-gray-500 truncate" id="batch-modal-subtitle">Batch level tracking breakdown</p>
+                    </div>
+                </div>
+                <button onclick="closeBatchModal()" class="text-gray-400 hover:text-gray-600 p-1.5 hover:bg-gray-100 rounded-lg transition-colors shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="overflow-hidden flex-1 my-3 sm:my-4 pr-1 flex flex-col border border-gray-100 rounded-xl">
+                <div class="overflow-auto flex-1 max-h-[400px]">
+                    <table class="w-full text-left text-xs min-w-[620px] relative">
+                        <thead class="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 shadow-sm">
+                            <tr class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                                <th class="py-2.5 px-3 text-center w-16 bg-gray-50">GRN</th>
+                                <th class="py-2.5 px-3 bg-gray-50">INVOICE NO</th>
+                                <th class="py-2.5 px-3 text-center bg-gray-50">Expiry</th>
+                                <th class="py-2.5 px-3 text-right bg-gray-50">Retail Price</th>
+                                <th class="py-2.5 px-3 text-center bg-gray-50">Pack Size</th>
+                                <th class="py-2.5 px-3 text-right bg-gray-50">Item Received</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batch-modal-tbody" class="divide-y divide-gray-100">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-3 shrink-0">
+                <div class="text-xs text-gray-500 font-medium" id="batch-pagination-info"></div>
+                <div class="flex items-center gap-1.5" id="batch-pagination-controls"></div>
+                <button onclick="closeBatchModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-colors w-full sm:w-auto">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Report Hidden Container -->
+<div id="print-area" class="hidden"></div>
+
+<style>
+/* Sub-row expansion styling */
+.batch-subrow {
+    background-color: #f8fafc;
+}
+.batch-subrow td {
+    padding: 0 !important;
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #print-area, #print-area * {
+        visibility: visible;
+    }
+    #print-area {
+        display: block !important;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white;
+        color: black;
+        font-family: sans-serif;
+    }
+}
+</style>
+
+<script>
+const canAdjustStock = <?php echo !empty($canAdjustStock) ? 'true' : 'false'; ?>;
+const isAdmin = canAdjustStock;
+let stockData = [];
+
+// Batch Modal Pagination State
+let currentBatchItem = null;
+let currentBatchPage = 1;
+const batchPerPage = 10;
+
+// Filter & Sort State
+let currentPage = 1;
+let perPage = 25;
+let currentSort = 'name';
+let currentDir = 'asc';
+let searchDebounceTimer = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Initial fetch
+    fetchStockData();
+
+    // Attach search debounce listener
+    const searchInput = document.getElementById('filter-search');
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
+                currentPage = 1;
+                fetchStockData();
+            }, 300);
+        });
+    }
+
+    // Select filters
+    document.getElementById('filter-stock-status').addEventListener('change', () => {
+        currentPage = 1;
+        fetchStockData();
+    });
+    document.getElementById('filter-expiry').addEventListener('change', () => {
+        currentPage = 1;
+        fetchStockData();
+    });
+
+    // Keyboard ESC listener for modals
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeBatchModal();
+            closeAdjustModal();
+        }
+    });
+
+    // Attach ContextMenu for table rows
+    if (typeof ContextMenu !== 'undefined') {
+        ContextMenu.attach('#stock-tbody tr.med-row', (row, e) => {
+            const index = row.getAttribute('data-index');
+            if (index === null || !stockData[index]) return [];
+            const item = stockData[index];
+            const batchCount = item.batches ? item.batches.length : 0;
+
+            return [
+                {
+                    label: 'View Batch Breakdown (' + batchCount + ')',
+                    icon: 'layers',
+                    action: () => openBatchModal(item)
+                },
+                ...(isAdmin ? [{
+                    label: 'Adjust Item Quantity',
+                    icon: 'edit-3',
+                    action: () => openAdjustModalForMedicine(item)
+                }] : []),
+                {
+                    label: 'View Medicine Profile',
+                    icon: 'external-link',
+                    action: () => {
+                        window.location.href = 'index.php?page=items&search=' + encodeURIComponent(item.name);
+                    }
+                }
+            ];
+        });
+    }
+});
+
+function fetchStockData() {
+    const refreshIcon = document.getElementById('refresh-icon');
+    if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+    const search = document.getElementById('filter-search').value.trim();
+    const stockStatus = document.getElementById('filter-stock-status').value;
+    const expiryFilter = document.getElementById('filter-expiry').value;
+
+    const params = new URLSearchParams({
+        page: currentPage,
+        per_page: perPage,
+        sort: currentSort,
+        dir: currentDir,
+        search: search,
+        stock_status: stockStatus,
+        expiry_filter: expiryFilter
+    });
+
+    fetch('../api/stock/fetch.php?' + params.toString())
+        .then(res => res.json())
+        .then(res => {
+            if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+            if (!res.success) {
+                showToast(res.error || 'Failed to load stock data', 'error');
+                return;
+            }
+
+            stockData = res.data || [];
+            updateKPICards(res.kpis);
+            renderStockTable(stockData);
+            renderPagination(res.total, res.page, res.per_page, res.total_pages);
+        })
+        .catch(err => {
+            if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+            console.error('Error fetching stock:', err);
+            showToast('Network error while loading stock data', 'error');
+        });
+}
+
+function updateKPICards(kpis) {
+    if (!kpis) return;
+    const totalMeds = (kpis.total_medicines || 0).toLocaleString();
+    const inStockItems = Number(kpis.in_stock_items || 0).toLocaleString();
+    const lowStock = (kpis.low_stock_count || 0).toLocaleString();
+    const expired = (kpis.expired_count || 0).toLocaleString();
+    const stockValNum = Number(kpis.total_stock_value || 0);
+    const stockValue = 'Rs. ' + stockValNum.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const elMeds = document.getElementById('kpi-total-meds');
+    if (elMeds) { elMeds.textContent = totalMeds; elMeds.title = totalMeds; }
+
+    const elItems = document.getElementById('kpi-in-stock-items');
+    if (elItems) { elItems.textContent = inStockItems; elItems.title = inStockItems + ' items'; }
+
+    const elLow = document.getElementById('kpi-low-stock');
+    if (elLow) { elLow.textContent = lowStock; elLow.title = lowStock; }
+
+    const elExp = document.getElementById('kpi-expired');
+    if (elExp) { elExp.textContent = expired; elExp.title = expired; }
+
+    const elVal = document.getElementById('kpi-stock-value');
+    if (elVal) { elVal.textContent = stockValue; elVal.title = stockValue; }
+}
+
+function renderStockTable(items) {
+    const tbody = document.getElementById('stock-tbody');
+    if (!tbody) return;
+
+    if (items.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="12" class="py-12 text-center text-gray-500">
+                    <div class="flex flex-col items-center justify-center gap-2">
+                        <i data-lucide="package-open" class="w-10 h-10 text-gray-300"></i>
+                        <p class="font-semibold text-gray-700">No stock records found</p>
+                        <p class="text-xs text-gray-400">Try adjusting your filters or search keywords.</p>
+                    </div>
+                </td>
+            </tr>
+        `;
+        if (typeof lucide !== 'undefined') lucide.createIcons({ el: tbody });
+        return;
+    }
+
+    let html = '';
+    const startIndex = (currentPage - 1) * perPage;
+
+    items.forEach((item, index) => {
+        const rowNum = startIndex + index + 1;
+
+        // Sanitize string fields
+        const cleanName = escapeHtml((item.name || '').replace(/^['"\s]+|['"\s]+$/g, ''));
+        const cleanBrand = escapeHtml((item.brand_names || 'Generic').replace(/^['"\s]+|['"\s]+$/g, ''));
+        const cleanRep = escapeHtml((item.rep_name || 'Unassigned').replace(/^['"\s]+|['"\s]+$/g, ''));
+
+        // Status Badge formatting
+        let statusBadgeHtml = '';
+        if (item.stock_status === 'out_of_stock') {
+            statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">Out of Stock</span>`;
+        } else if (item.stock_status === 'low_stock') {
+            statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">⚠️ Low (&lt;10)</span>`;
+        } else {
+            statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">In Stock</span>`;
+        }
+
+        // Expiry formatting
+        let expiryHtml = '<span class="text-gray-400">-</span>';
+        if (item.nearest_expiry) {
+            if (item.expiry_status === 'expired') {
+                expiryHtml = `<span class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 whitespace-nowrap" title="Expired">${item.nearest_expiry} (Expired)</span>`;
+            } else if (item.expiry_status === 'expiring_soon') {
+                expiryHtml = `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 whitespace-nowrap" title="Expiring soon">${item.nearest_expiry} (${item.days_to_expiry}d)</span>`;
+            } else {
+                expiryHtml = `<span class="text-xs text-gray-700 whitespace-nowrap">${item.nearest_expiry}</span>`;
+            }
+        }
+
+        // Pack size formatting
+        const packSizeFormatted = Number(item.pack_size || 1).toLocaleString();
+
+        // Profit % formatting
+        const profitNum = Number(item.profit || 0);
+        const profitText = profitNum > 999 ? '> 999%' : profitNum.toFixed(1) + '%';
+
+        // Row background highlights for warning
+        let rowBgClass = 'hover:bg-blue-50/40 transition-colors';
+        if (item.expiry_status === 'expired' && item.total_qty > 0) {
+            rowBgClass = 'bg-rose-50/30 hover:bg-rose-50/60 transition-colors';
+        } else if (item.stock_status === 'out_of_stock') {
+            rowBgClass = 'bg-gray-50/60 hover:bg-gray-100/60 text-gray-400 transition-colors';
+        }
+
+        html += `
+            <tr class="med-row ${rowBgClass} cursor-pointer group" data-index="${index}" data-id="${item.id}" onclick="handleRowClick(event, ${index})">
+                <td class="px-3 py-2.5 text-center text-xs font-semibold text-gray-400">${rowNum}</td>
+                <td class="px-3.5 py-2.5">
+                    <div class="font-bold text-gray-900 group-hover:text-blue-600 transition-colors flex items-center gap-1.5">
+                        <span>${cleanName}</span>
+                        ${item.batches && item.batches.length > 1 ? `<span class="text-[10px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 px-1.5 py-0.2 rounded-md transition-colors" title="${item.batches.length} batch breakdown entries">${item.batches.length}b</span>` : ''}
+                    </div>
+                </td>
+                <td class="px-3.5 py-2.5 text-xs text-gray-600">
+                    <div class="font-medium text-gray-800">${cleanBrand}</div>
+                    ${item.category ? `<div class="text-[11px] text-gray-400">${escapeHtml(item.category)}</div>` : ''}
+                </td>
+                <td class="px-3.5 py-2.5 text-xs text-gray-600 font-medium">
+                    ${cleanRep}
+                </td>
+                <td class="px-3 py-2.5 text-center text-xs text-gray-700 font-medium">
+                    <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-mono">${packSizeFormatted}</span>
+                </td>
+                <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+                    <span class="text-xs sm:text-sm font-extrabold ${item.total_qty <= 0 ? 'text-gray-400' : (item.total_qty < 10 ? 'text-amber-600' : 'text-gray-900')}">
+                        ${Number(item.total_qty).toLocaleString()}
+                    </span>
+                    <span class="text-[10px] text-gray-400 ml-0.5">items</span>
+                </td>
+                <td class="px-3.5 py-2.5 text-right text-xs font-semibold text-gray-900 font-mono whitespace-nowrap">
+                    Rs. ${Number(item.retail_price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </td>
+                <td class="px-3 py-2.5 text-center text-xs whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[11px] ${profitNum > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}" title="${profitNum.toFixed(2)}%">
+                        ${profitText}
+                    </span>
+                </td>
+                <td class="px-3.5 py-2.5 text-center text-xs">
+                    ${expiryHtml}
+                </td>
+                <td class="px-3.5 py-2.5 text-center text-xs">
+                    ${statusBadgeHtml}
+                </td>
+                <td class="px-3 py-2.5 text-center relative" onclick="event.stopPropagation()">
+                    <button type="button" class="kebab-btn p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors" title="Actions (Right-click row)" onclick="openRowContextMenu(event, ${index})">
+                        <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+
+    tbody.innerHTML = html;
+    if (typeof lucide !== 'undefined') lucide.createIcons({ el: tbody });
+}
+
+function handleRowClick(event, index) {
+    // If clicking a button, link, or context kebab button, ignore
+    if (event.target.closest('button') || event.target.closest('a') || event.target.closest('.kebab-btn')) {
+        return;
+    }
+    if (stockData && stockData[index]) {
+        openBatchModal(stockData[index]);
+    }
+}
+
+function openBatchModal(item) {
+    if (!item) return;
+    currentBatchItem = item;
+    currentBatchPage = 1;
+
+    const modal = document.getElementById('batch-modal');
+    const bg = document.getElementById('batch-modal-bg');
+    const panel = document.getElementById('batch-modal-panel');
+    const nameEl = document.getElementById('batch-modal-med-name');
+    const subEl = document.getElementById('batch-modal-subtitle');
+    const countEl = document.getElementById('batch-modal-count-badge');
+
+    if (!modal || !nameEl) return;
+
+    const cleanName = (item.name || '').replace(/^['"\s]+|['"\s]+$/g, '');
+    const cleanBrand = (item.brand_names || 'Generic').replace(/^['"\s]+|['"\s]+$/g, '');
+
+    nameEl.textContent = cleanName;
+    subEl.textContent = cleanBrand + (item.category ? ' • ' + item.category : '');
+    countEl.textContent = (item.batches ? item.batches.length : 0) + ' batch(es)';
+
+    renderBatchModalPage();
+
+    if (typeof lucide !== 'undefined') lucide.createIcons({ el: modal });
+
+    modal.classList.remove('hidden');
+    setTimeout(() => {
+        bg.classList.remove('opacity-0');
+        panel.classList.remove('scale-95', 'opacity-0');
+        panel.classList.add('scale-100', 'opacity-100');
+    }, 10);
+}
+
+function renderBatchModalPage() {
+    const tbody = document.getElementById('batch-modal-tbody');
+    const info = document.getElementById('batch-pagination-info');
+    const controls = document.getElementById('batch-pagination-controls');
+    if (!tbody || !info || !controls || !currentBatchItem) return;
+
+    const item = currentBatchItem;
+    let rowsHtml = '';
+    
+    if (!item.batches || item.batches.length === 0) {
+        rowsHtml = `
+            <tr>
+                <td colspan="7" class="py-8 text-center text-gray-400">
+                    <p class="font-medium text-xs">No active batch tracking records found for this medicine.</p>
+                </td>
+            </tr>
+        `;
+        info.textContent = 'Showing 0 to 0 of 0 batches';
+        controls.innerHTML = '';
+    } else {
+        const totalBatches = item.batches.length;
+        const totalPages = Math.ceil(totalBatches / batchPerPage);
+        
+        // Ensure page is within bounds
+        if (currentBatchPage > totalPages) currentBatchPage = totalPages;
+        if (currentBatchPage < 1) currentBatchPage = 1;
+
+        const startIndex = (currentBatchPage - 1) * batchPerPage;
+        const endIndex = Math.min(startIndex + batchPerPage, totalBatches);
+        const paginatedBatches = item.batches.slice(startIndex, endIndex);
+
+        paginatedBatches.forEach((b, bIdx) => {
+            let bExpHtml = '<span class="text-gray-400">-</span>';
+            if (b.expire_date) {
+                const today = new Date().toISOString().split('T')[0];
+                if (b.expire_date < today) {
+                    bExpHtml = `<span class="text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">${b.expire_date} (Expired)</span>`;
+                } else {
+                    bExpHtml = `<span class="text-gray-700 font-medium">${b.expire_date}</span>`;
+                }
+            }
+
+            const grnDisplay = b.grn_id ? `<span class="font-bold text-blue-700">#${b.grn_id}</span>` : '<span class="text-gray-400">N/A</span>';
+            const invDisplay = (b.inv_number && b.inv_number !== 'N/A') ? `<span class="font-mono font-semibold text-gray-900">${escapeHtml(b.inv_number)}</span>` : '<span class="text-gray-400">N/A</span>';
+
+            rowsHtml += `
+                <tr class="hover:bg-blue-50/30 transition-colors text-xs">
+                    <td class="py-2.5 px-3 text-center whitespace-nowrap">${grnDisplay}</td>
+                    <td class="py-2.5 px-3 whitespace-nowrap">${invDisplay}</td>
+                    <td class="py-2.5 px-3 text-center whitespace-nowrap">${bExpHtml}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-gray-900 whitespace-nowrap">Rs. ${Number(b.retail_price || 0).toFixed(2)}</td>
+                    <td class="py-2.5 px-3 text-center text-gray-600">${Number(b.pack_size || 1)}</td>
+                    <td class="py-2.5 px-3 text-right font-bold text-gray-900 whitespace-nowrap">
+                        ${Number(b.quantity).toLocaleString()} <span class="text-[10px] text-gray-400 font-normal">items</span>
+                    </td>
+                </tr>
+            `;
+        });
+
+        // Update Info
+        info.textContent = `Showing ${startIndex + 1} to ${endIndex} of ${totalBatches} batches`;
+
+        // Update Pagination Controls
+        let btnHtml = '';
+        
+        // Prev button
+        btnHtml += `
+            <button onclick="changeBatchPage(${currentBatchPage - 1})" ${currentBatchPage === 1 ? 'disabled' : ''} class="w-7 h-7 flex items-center justify-center rounded-lg border ${currentBatchPage === 1 ? 'border-gray-100 text-gray-300 cursor-not-allowed bg-gray-50' : 'border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-blue-600'} transition-colors">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+        `;
+
+        // Page numbers
+        for (let i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= currentBatchPage - 1 && i <= currentBatchPage + 1)) {
+                btnHtml += `
+                    <button onclick="changeBatchPage(${i})" class="w-7 h-7 flex items-center justify-center rounded-lg border text-xs font-bold transition-colors ${i === currentBatchPage ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-blue-600'}">
+                        ${i}
+                    </button>
+                `;
+            } else if (i === currentBatchPage - 2 || i === currentBatchPage + 2) {
+                btnHtml += `<span class="text-gray-400 text-xs px-1">...</span>`;
+            }
+        }
+
+        // Next button
+        btnHtml += `
+            <button onclick="changeBatchPage(${currentBatchPage + 1})" ${currentBatchPage === totalPages ? 'disabled' : ''} class="w-7 h-7 flex items-center justify-center rounded-lg border ${currentBatchPage === totalPages ? 'border-gray-100 text-gray-300 cursor-not-allowed bg-gray-50' : 'border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-blue-600'} transition-colors">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+        `;
+        controls.innerHTML = btnHtml;
+    }
+
+    tbody.innerHTML = rowsHtml;
+    if (typeof lucide !== 'undefined') lucide.createIcons({ el: tbody });
+    if (typeof lucide !== 'undefined') lucide.createIcons({ el: controls });
+}
+
+function changeBatchPage(page) {
+    currentBatchPage = page;
+    renderBatchModalPage();
+}
+
+function closeBatchModal() {
+    const modal = document.getElementById('batch-modal');
+    const bg = document.getElementById('batch-modal-bg');
+    const panel = document.getElementById('batch-modal-panel');
+    if (!modal) return;
+
+    bg.classList.add('opacity-0');
+    panel.classList.remove('scale-100', 'opacity-100');
+    panel.classList.add('scale-95', 'opacity-0');
+
+    setTimeout(() => {
+        modal.classList.add('hidden');
+    }, 200);
+}
+
+function openRowContextMenu(e, index) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!stockData[index] || typeof ContextMenu === 'undefined') return;
+
+    const item = stockData[index];
+    const rect = e.currentTarget.getBoundingClientRect();
+    const batchCount = item.batches ? item.batches.length : 0;
+
+    const items = [
+        {
+            label: 'View Batch Breakdown (' + batchCount + ')',
+            icon: 'layers',
+            action: () => openBatchModal(item)
+        },
+        ...(canAdjustStock ? [{
+            label: 'Adjust Item Quantity',
+            icon: 'edit-3',
+            action: () => openAdjustModalForMedicine(item)
+        }] : []),
+        {
+            label: 'View Medicine Profile',
+            icon: 'external-link',
+            action: () => {
+                window.location.href = 'index.php?page=items&search=' + encodeURIComponent(item.name);
+            }
+        }
+    ];
+
+    ContextMenu.show(rect.left - 120, rect.bottom + 5, items);
+}
+
+function handleSort(column) {
+    if (currentSort === column) {
+        currentDir = currentDir === 'asc' ? 'desc' : 'asc';
+    } else {
+        currentSort = column;
+        currentDir = 'asc';
+    }
+
+    // Update icons
+    const cols = ['name', 'pack_size', 'total_qty', 'retail_price', 'profit', 'nearest_expiry'];
+    cols.forEach(c => {
+        const el = document.getElementById('sort-icon-' + c);
+        if (el) {
+            if (c === currentSort) {
+                el.textContent = currentDir === 'asc' ? '↑' : '↓';
+                el.className = 'text-blue-600 font-bold';
+            } else {
+                el.textContent = '↕';
+                el.className = 'text-gray-400';
+            }
+        }
+    });
+
+    fetchStockData();
+}
+
+function renderPagination(total, page, perPageNum, totalPages) {
+    const info = document.getElementById('pagination-info');
+    const controls = document.getElementById('pagination-controls');
+    if (!info || !controls) return;
+
+    if (total === 0) {
+        info.textContent = 'Showing 0 to 0 of 0 entries';
+        controls.innerHTML = '';
+        return;
+    }
+
+    const start = (page - 1) * perPageNum + 1;
+    const end = Math.min(total, page * perPageNum);
+    info.textContent = `Showing ${start} to ${end} of ${total} entries`;
+
+    let html = '';
+    // Previous Button
+    html += `
+        <button onclick="goToPage(${page - 1})" ${page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-semibold ${page <= 1 ? 'text-gray-300 cursor-not-allowed bg-gray-50' : 'text-gray-700 hover:bg-gray-100 bg-white'} transition-colors">
+            Prev
+        </button>
+    `;
+
+    // Page Numbers (limit visible window)
+    const maxBtns = 5;
+    let startPage = Math.max(1, page - 2);
+    let endPage = Math.min(totalPages, startPage + maxBtns - 1);
+    if (endPage - startPage + 1 < maxBtns) {
+        startPage = Math.max(1, endPage - maxBtns + 1);
+    }
+
+    if (startPage > 1) {
+        html += `<button onclick="goToPage(1)" class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-100 bg-white">1</button>`;
+        if (startPage > 2) html += `<span class="px-1 text-gray-400">...</span>`;
+    }
+
+    for (let p = startPage; p <= endPage; p++) {
+        if (p === page) {
+            html += `<button class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm">${p}</button>`;
+        } else {
+            html += `<button onclick="goToPage(${p})" class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-100 bg-white">${p}</button>`;
+        }
+    }
+
+    if (endPage < totalPages) {
+        if (endPage < totalPages - 1) html += `<span class="px-1 text-gray-400">...</span>`;
+        html += `<button onclick="goToPage(${totalPages})" class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-100 bg-white">${totalPages}</button>`;
+    }
+
+    // Next Button
+    html += `
+        <button onclick="goToPage(${page + 1})" ${page >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-semibold ${page >= totalPages ? 'text-gray-300 cursor-not-allowed bg-gray-50' : 'text-gray-700 hover:bg-gray-100 bg-white'} transition-colors">
+            Next
+        </button>
+    `;
+
+    controls.innerHTML = html;
+}
+
+function goToPage(page) {
+    if (page < 1) return;
+    currentPage = page;
+    fetchStockData();
+}
+
+function changePerPage(val) {
+    perPage = parseInt(val) || 25;
+    currentPage = 1;
+    fetchStockData();
+}
+
+function clearAllFilters() {
+    document.getElementById('filter-search').value = '';
+    document.getElementById('filter-stock-status').value = 'all';
+    document.getElementById('filter-expiry').value = 'all';
+    currentPage = 1;
+    fetchStockData();
+}
+
+function filterByQuickStatus(status) {
+    document.getElementById('filter-stock-status').value = status;
+    currentPage = 1;
+    fetchStockData();
+}
+
+function filterByQuickExpiry(expiry) {
+    document.getElementById('filter-expiry').value = expiry;
+    currentPage = 1;
+    fetchStockData();
+}
+
+// Adjust Quantity Modal Functions
+function openAdjustModalForMedicine(item) {
+    document.getElementById('adjust-stock-id').value = '';
+    document.getElementById('adjust-medicine-id').value = item.id;
+    document.getElementById('adjust-med-name').textContent = item.name;
+    document.getElementById('adjust-qty-input').value = item.total_qty;
+
+    const bInfo = document.getElementById('adjust-batch-info');
+    bInfo.classList.add('hidden');
+    bInfo.innerHTML = '';
+
+    openModalAnim();
+}
+
+function openAdjustModalForBatch(stockId, medId, medName, currentQty, invNumber) {
+    document.getElementById('adjust-stock-id').value = stockId;
+    document.getElementById('adjust-medicine-id').value = medId;
+    document.getElementById('adjust-med-name').textContent = medName;
+    document.getElementById('adjust-qty-input').value = currentQty;
+
+    const bInfo = document.getElementById('adjust-batch-info');
+    bInfo.classList.remove('hidden');
+    bInfo.innerHTML = `<strong>Editing specific batch:</strong> GRN ${escapeHtml(invNumber)} (Stock ID: ${stockId})`;
+
+    openModalAnim();
+}
+
+function openModalAnim() {
+    const modal = document.getElementById('adjust-modal');
+    const bg = document.getElementById('adjust-modal-bg');
+    const panel = document.getElementById('adjust-modal-panel');
+
+    modal.classList.remove('hidden');
+    setTimeout(() => {
+        bg.classList.remove('opacity-0');
+        panel.classList.remove('scale-95', 'opacity-0');
+        panel.classList.add('scale-100', 'opacity-100');
+        document.getElementById('adjust-qty-input').focus();
+    }, 20);
+}
+
+function closeAdjustModal() {
+    const modal = document.getElementById('adjust-modal');
+    const bg = document.getElementById('adjust-modal-bg');
+    const panel = document.getElementById('adjust-modal-panel');
+
+    bg.classList.add('opacity-0');
+    panel.classList.remove('scale-100', 'opacity-100');
+    panel.classList.add('scale-95', 'opacity-0');
+
+    setTimeout(() => {
+        modal.classList.add('hidden');
+    }, 200);
+}
+
+function submitQuantityAdjustment(e) {
+    e.preventDefault();
+    const stockId = document.getElementById('adjust-stock-id').value;
+    const medicineId = document.getElementById('adjust-medicine-id').value;
+    const qty = parseFloat(document.getElementById('adjust-qty-input').value);
+
+    if (isNaN(qty) || qty < 0) {
+        showToast('Please enter a valid non-negative quantity', 'error');
+        return;
+    }
+
+    const submitBtn = document.getElementById('adjust-submit-btn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Saving...`;
+
+    const payload = stockId ? { stock_id: parseInt(stockId), quantity: qty } : { medicine_id: parseInt(medicineId), quantity: qty };
+
+    fetch('../api/stock/update.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>Save Adjustment</span>`;
+        if (typeof lucide !== 'undefined') lucide.createIcons({ el: submitBtn });
+
+        if (data.success) {
+            showToast('Stock quantity updated successfully!', 'success');
+            closeAdjustModal();
+            fetchStockData();
+        } else {
+            showToast(data.error || 'Failed to update stock', 'error');
+        }
+    })
+    .catch(err => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>Save Adjustment</span>`;
+        if (typeof lucide !== 'undefined') lucide.createIcons({ el: submitBtn });
+        console.error('Update error:', err);
+        showToast('Network error while updating quantity', 'error');
+    });
+}
+
+function exportToCSV() {
+    const search = document.getElementById('filter-search') ? document.getElementById('filter-search').value.trim() : '';
+    const stockStatus = document.getElementById('filter-stock-status') ? document.getElementById('filter-stock-status').value : 'all';
+    const expiryFilter = document.getElementById('filter-expiry') ? document.getElementById('filter-expiry').value : 'all';
+
+    showToast('Fetching full stock sheet for CSV export...', 'success');
+
+    const params = new URLSearchParams({
+        export: '1',
+        sort: currentSort,
+        dir: currentDir,
+        search: search,
+        stock_status: stockStatus,
+        expiry_filter: expiryFilter
+    });
+
+    fetch('../api/stock/fetch.php?' + params.toString())
+        .then(res => res.json())
+        .then(res => {
+            if (!res.success || !res.data || res.data.length === 0) {
+                showToast(res.error || 'No stock data available to export', 'error');
+                return;
+            }
+
+            const allItems = res.data;
+
+            // Add UTF-8 BOM for Excel compatibility
+            let csv = "\uFEFF#,Medicine Name,Brand,Category,Rep,Pack Size,Stock Qty (Items),Retail Price (Rs),Profit %,Nearest Expiry,Status\n";
+
+            allItems.forEach((item, index) => {
+                const rowNum = index + 1;
+                const cleanName = `"${(item.name || '').replace(/^['"\s]+|['"\s]+$/g, '').replace(/"/g, '""')}"`;
+                const cleanBrand = `"${(item.brand_names || 'Generic').replace(/^['"\s]+|['"\s]+$/g, '').replace(/"/g, '""')}"`;
+                const cleanCat = `"${(item.category || '').replace(/"/g, '""')}"`;
+                const cleanRep = `"${(item.rep_name || 'Unassigned').replace(/^['"\s]+|['"\s]+$/g, '').replace(/"/g, '""')}"`;
+                const packSize = item.pack_size || 1;
+                const qty = item.total_qty || 0;
+                const retail = Number(item.retail_price || 0).toFixed(2);
+                const profit = Number(item.profit || 0).toFixed(1);
+                const expiry = item.nearest_expiry || 'N/A';
+                const status = item.stock_status === 'out_of_stock' ? 'Out of Stock' : (item.stock_status === 'low_stock' ? 'Low Stock' : 'In Stock');
+
+                csv += `${rowNum},${cleanName},${cleanBrand},${cleanCat},${cleanRep},${packSize},${qty},${retail},${profit}%,${expiry},${status}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            const fileName = `Stock_Report_All_${new Date().toISOString().split('T')[0]}.csv`;
+            a.setAttribute('download', fileName);
+            document.body.appendChild(a);
+            a.click();
+
+            setTimeout(() => {
+                if (document.body.contains(a)) {
+                    document.body.removeChild(a);
+                }
+                URL.revokeObjectURL(url);
+            }, 150);
+
+            showToast(`Exported all ${allItems.length.toLocaleString()} stock records to CSV!`, 'success');
+        })
+        .catch(err => {
+            console.error('Export error:', err);
+            showToast('Network error while exporting stock sheet', 'error');
+        });
+}
+
+function printStockReport() {
+    const printArea = document.getElementById('print-area');
+    if (!printArea) return;
+
+    showToast('Preparing complete stock report for printing...', 'success');
+
+    const search = document.getElementById('filter-search') ? document.getElementById('filter-search').value.trim() : '';
+    const stockStatus = document.getElementById('filter-stock-status') ? document.getElementById('filter-stock-status').value : 'all';
+    const expiryFilter = document.getElementById('filter-expiry') ? document.getElementById('filter-expiry').value : 'all';
+
+    const params = new URLSearchParams({
+        export: '1',
+        sort: currentSort,
+        dir: currentDir,
+        search: search,
+        stock_status: stockStatus,
+        expiry_filter: expiryFilter
+    });
+
+    fetch('../api/stock/fetch.php?' + params.toString())
+        .then(res => res.json())
+        .then(res => {
+            if (!res.success || !res.data || res.data.length === 0) {
+                showToast('No stock data available to print', 'error');
+                return;
+            }
+
+            const allItems = res.data;
+            let rowsHtml = '';
+            allItems.forEach((item) => {
+                const cleanName = (item.name || '').replace(/^['"\s]+|['"\s]+$/g, '');
+                const status = item.stock_status === 'out_of_stock' ? 'Out of Stock' : (item.stock_status === 'low_stock' ? 'Low Stock' : 'In Stock');
+
+                rowsHtml += `
+                    <tr style="border-bottom: 2px solid #cbd5e1;">
+                        <td style="padding: 12px 14px; font-weight: 800; font-size: 18px; color: #0f172a;">${escapeHtml(cleanName)}</td>
+                        <td style="padding: 12px 14px; text-align: center; font-weight: 800; font-size: 18px;">${escapeHtml(status)}</td>
+                        <td style="padding: 12px 14px; text-align: right; font-weight: 900; font-size: 20px; color: #0f172a;">${Number(item.total_qty).toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+
+            const nowStr = new Date().toLocaleString();
+            printArea.innerHTML = `
+                <div style="padding: 20px; font-family: Arial, sans-serif;">
+                    <div style="text-align: center; margin-bottom: 18px; border-bottom: 3px solid #0f172a; padding-bottom: 10px;">
+                        <h1 style="margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 0.5px;">JEEWAKA MEDICAL CENTER — STOCK LIST</h1>
+                        <p style="margin: 6px 0 0 0; font-size: 14px; font-weight: 700; color: #334155;">${allItems.length.toLocaleString()} Items • ${nowStr}</p>
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background-color: #e2e8f0; border-bottom: 3px solid #0f172a;">
+                                <th style="padding: 12px 14px; text-align: left; font-size: 18px; font-weight: 900; text-transform: uppercase;">Medicine Name</th>
+                                <th style="padding: 12px 14px; text-align: center; font-size: 18px; font-weight: 900; text-transform: uppercase;">Availability</th>
+                                <th style="padding: 12px 14px; text-align: right; font-size: 18px; font-weight: 900; text-transform: uppercase;">Stock Count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            window.print();
+        })
+        .catch(err => {
+            console.error('Print fetch error:', err);
+            showToast('Network error preparing print report', 'error');
+        });
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function showToast(message, type = 'success') {
+    const toast = document.createElement('div');
+    toast.className = `fixed bottom-5 right-5 z-[9999] px-4 py-3 rounded-xl shadow-xl text-white text-sm font-semibold flex items-center gap-2 transform transition-all duration-200 translate-y-3 opacity-0 ${type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`;
+    toast.innerHTML = `
+        <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-5 h-5"></i>
+        <span>${escapeHtml(message)}</span>
+    `;
+    document.body.appendChild(toast);
+    if (typeof lucide !== 'undefined') lucide.createIcons({ el: toast });
+
+    setTimeout(() => {
+        toast.classList.remove('translate-y-3', 'opacity-0');
+    }, 10);
+
+    setTimeout(() => {
+        toast.classList.add('translate-y-3', 'opacity-0');
+        setTimeout(() => toast.remove(), 200);
+    }, 3000);
+}
+</script>

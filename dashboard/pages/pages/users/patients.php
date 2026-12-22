@@ -1,70 +1,33 @@
+<?php
+session_start();
+if (!isset($_SESSION["user_id"])) {
+    header("Location: ../../../../index.php");
+    exit();
+}
+// Extract page title from old file if possible
+$pageTitle = "PATIENTS";
+?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>PATIENTS</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
-    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700,900|Roboto+Slab:400,700" />
-  <!-- Nucleo Icons -->
-  <link href="../../../assets/css/nucleo-icons.css" rel="stylesheet" />
-  <link href="../../../assets/css/nucleo-svg.css" rel="stylesheet" />
-  <!-- Font Awesome Icons -->
-  <script src="https://kit.fontawesome.com/42d5adcbca.js" crossorigin="anonymous"></script>
-  <!-- Material Icons -->
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-  <!-- CSS Files -->
-  <link id="pagestyle" href="../../../assets/css/material-dashboard.css?v=3.0.6" rel="stylesheet" /></head>
-<body>
-<nav class="navbar navbar-main navbar-expand-lg position-sticky top-1 px-0 mx-4 shadow-none border-radius-xl z-index-sticky" id="navbarBlur" data-scroll="true">
-      <div class="container-fluid py-1 px-3">
-        
-        <div class="sidenav-toggler sidenav-toggler-inner d-xl-block d-none ">
-          <h2>PATIENTS</h2>
-        </div>
-        <div class="collapse navbar-collapse mt-sm-0 mt-2 me-md-0 me-sm-4" id="navbar">
-         
-          <ul class="navbar-nav  justify-content-end">
-           
-            <li class="nav-item d-xl-none ps-3 d-flex align-items-center">
-              <a href="javascript:;" class="nav-link text-body p-0" id="iconNavbarSidenav">
-                <div class="sidenav-toggler-inner">
-                  <i class="sidenav-toggler-line"></i>
-                  <i class="sidenav-toggler-line"></i>
-                  <i class="sidenav-toggler-line"></i>
-                </div>
-              </a>
-            </li>
-          </ul>
-        </div>
-        <a class="navbar-brand active" href="../../../dashboard.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-          target="_blank">
-          HOME
-        </a>
-        <a class="navbar-brand active" href="./grn.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-          target="_blank">
-          GRN LIST
-        </a>
-        <a class="navbar-brand" href="./items.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-          target="_blank">
-         ITEMS
-        </a>
-        <a class="navbar-brand" href="./companies.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-          target="_blank">
-         COMPANIES
-        </a>
-        <a class="navbar-brand" href="./reportGenerator.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-          target="_blank">
-         REPORTS
-        </a>
-        <ul class="navbar-nav  justify-content-end">
-          <li class="nav-item px-3">
-            <a href="../../../../index.php" class="nav-link text-body p-0" data-toggle="tooltip" data-placement="top" title="Log Out" >
-           LOG OUT <i class="fa fa-sign-out" aria-hidden="true"></i>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </nav>    <div id="example"></div>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title><?= $pageTitle ?></title>
+  <?php include '../../../includes/head.php'; ?>
+  <!-- Retain original Head scripts (Handsontable, etc.) if any were present -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased overflow-x-hidden">
+  
+  <?php include '../../../includes/sidebar.php'; ?>
+  <?php include '../../../includes/navbar.php'; ?>
+
+  <main class="xl:ml-64 pt-16 min-h-screen flex flex-col transition-all duration-300">
+    <div class="p-6 flex-grow">
+      
+      <!-- Start Migrated Content -->
+      <div id="example"></div>
 
     <script>
     // Function to convert a date string to Sri Lankan time format
@@ -171,6 +134,9 @@
         })
         .catch(error => console.error('Error:', error));
 </script>
+      <!-- End Migrated Content -->
 
-</body>
-</html>
+    </div>
+  </main>
+
+  <?php include '../../../includes/footer.php'; ?>

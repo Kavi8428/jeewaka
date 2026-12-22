@@ -2,6 +2,10 @@
 session_start();
 // Include connection file
 require_once './connection.php';
+require_once __DIR__ . '/dashboard/includes/access_control.php';
+
+// Enforce Pharmacy terminal access policy
+require_access('page:pharmacy');
 
 // Check if user_id is set in session
 if (isset($_SESSION["user_id"])) {
@@ -9,7 +13,7 @@ if (isset($_SESSION["user_id"])) {
     $user_id = $_SESSION["user_id"];
 
     // Prepare SQL query
-    $sql = "SELECT fullName,userCode FROM system_user WHERE id = ?";
+    $sql = "SELECT name AS fullName, user_code AS userCode FROM user WHERE id = ?";
 
     // Prepare and execute statement
     $stmt = $conn->prepare($sql);
@@ -24,16 +28,10 @@ if (isset($_SESSION["user_id"])) {
         // Extract and display full name
         $fullName = $row["fullName"];
         $nurseCode = $row["userCode"];
-
-
-
     } else {
         // User not found, display error message
         echo "Error: User information not found.";
     }
-
-    // Close statement and connection
-  
 } else {
     // User not logged in, redirect to login page using JavaScript
     echo '<script>window.location.href = "./index.php";</script>';
@@ -51,390 +49,759 @@ if (isset($_SESSION["user_id"])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PHARMACY</title>
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-    <link rel="stylesheet" href="./attributes/background.css">
-    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-    <link rel="stylesheet" href="./attributes/background.css">
+    <title>PHARMACY - JMC</title>
+    
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
-    <link href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
 
-    <!-- Add this script tag before your JavaScript code -->
-<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
- <!-- Include jQuery -->
- <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
-  <!-- Include Select2 CSS -->
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNaRQnYJYiPSqHHDb58B0yaPfCu+Wgds8Gp/gU33kqBtgNS4tSPHuGibyoeqMV/TJlSKda6FXzoEyYGjTe+vXA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
-       table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 10px;
-    }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f1f5f9 !important;
+            margin: 0;
+            padding: 0;
+            color: #1e293b;
+        }
 
-    table, th, td {
-        border: 1px solid #ddd;
-    }
+        /* Navbar Styling */
+        .app-navbar {
+            background-color: #17a2b8;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-title {
+            font-family: cursive, sans-serif;
+            color: #7e22ce;
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .page-badge {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav-btn {
+            border: 1px solid rgba(255,255,255,0.7);
+            color: #0f172a;
+            padding: 5px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.2);
+            color: #ffffff;
+        }
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .user-profile img {
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.8);
+        }
+        .user-profile input {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 0.9rem;
+            width: 140px;
+            cursor: pointer;
+        }
+        .user-profile input:focus {
+            outline: none;
+        }
 
-    th, td {
-        padding: 10px;
-        text-align: center;
-    }
+        /* Main Container Card */
+        .main-card {
+            background: #ffffff;
+            margin: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            padding: 24px 30px;
+        }
+        .section-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 0;
+            margin-bottom: 20px;
+            letter-spacing: 0.5px;
+        }
 
-    th {
-        background-color: #f2f2f2;
-    }
+        /* Patient Info Row */
+        .patient-info-row {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        .info-col-serial {
+            width: 280px;
+        }
+        .info-col-input {
+            flex: 1;
+        }
 
-    input[type="text"],
-    input[type="number"] {
-        width: 80%;
-        
-        box-sizing: border-box;
-        border: none;
-        font-size: larger ;
-       
-    }
-    textarea{
-        
-        width: 100%;
-        box-sizing: border-box;
-        border: none;
-    }
+        .select2-container {
+            width: 100% !important;
+        }
+        .select2-container--default .select2-selection--single {
+            height: 28px !important;
+            border: none !important;
+            border-radius: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            background-color: transparent !important;
+            padding-left: 0 !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 28px !important;
+            font-size: 0.95rem !important;
+            font-weight: 600 !important;
+            color: #1e293b !important;
+            padding-left: 0 !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 28px !important;
+            right: 0px !important;
+        }
+        .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: transparent !important;
+            box-shadow: none !important;
+        }
 
-    .item-input {
-        width: 80%; /* Adjust this value according to your needs */
-    }
-        .add-row-btn {
-            background-color: #4caf50;
-            color: white;
-            padding: 10px;
+        .custom-floating-group {
+            position: relative;
+            background-color: #edf2f7;
+            border-radius: 6px;
+            padding: 6px 14px;
+            height: 48px;
+            border: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .custom-floating-group label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 1px;
+        }
+        .custom-floating-group input {
+            background: transparent;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #0f172a;
+            width: 100%;
+            outline: none;
+            padding: 0;
+        }
+
+        /* Pharmacy Prescription Table */
+        .pharmacy-table-wrapper {
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            overflow: visible !important;
+            margin-bottom: 24px;
+            position: relative;
+        }
+        table#pharmacyTable select.form-select {
+            width: 100%;
+            height: 38px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #0f172a;
+            background-color: #ffffff;
+            outline: none;
+            transition: all 0.15s ease-in-out;
+            cursor: pointer;
+        }
+        table#pharmacyTable select.form-select:focus,
+        table#pharmacyTable select.form-select:hover {
+            border-color: #17a2b8;
+            box-shadow: 0 0 0 2px rgba(23, 162, 184, 0.15);
+        }
+        table#pharmacyTable {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-bottom: 0;
+            background: #ffffff;
+            overflow: visible;
+        }
+        table#pharmacyTable th {
+            background-color: #17a2b8;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 10px 8px;
+            border: 1px solid #138496;
+            text-align: center;
+        }
+        table#pharmacyTable td {
+            padding: 6px 4px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+            vertical-align: middle;
+            position: relative;
+        }
+        table#pharmacyTable td:first-child {
+            text-align: left;
+        }
+        table#pharmacyTable tbody tr {
+            position: relative;
+            transition: background-color 0.15s ease;
+        }
+        table#pharmacyTable tbody tr:hover {
+            background-color: #f8fafc;
+        }
+        table#pharmacyTable tbody tr:focus-within {
+            z-index: 50;
+        }
+        /* Elevate the row and cell containing an active/open dropdown above all other rows and footer */
+        table#pharmacyTable tbody tr:has(.choices.is-open),
+        table#pharmacyTable tbody tr.has-open-choices {
+            z-index: 9999 !important;
+        }
+        table#pharmacyTable tbody tr:has(.choices.is-open) td:first-child,
+        table#pharmacyTable tbody tr.has-open-choices td:first-child {
+            z-index: 10000 !important;
+        }
+        table#pharmacyTable input[type="number"] {
+            width: 100%;
+            border: 1px solid transparent;
+            background: transparent;
+            text-align: center;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #0f172a;
+            padding: 6px 4px;
+            border-radius: 4px;
+            outline: none;
+            transition: all 0.15s ease-in-out;
+        }
+        table#pharmacyTable input[type="number"]:focus,
+        table#pharmacyTable input[type="number"]:hover {
+            border-color: #cbd5e1;
+            background-color: #ffffff;
+        }
+        table#pharmacyTable input[readonly] {
+            color: #334155;
+        }
+
+        /* Choices.js Table Dropdown Fit & Z-index */
+        .choices {
+            margin-bottom: 0 !important;
+            width: 100% !important;
+            position: relative !important;
+            font-size: 0.9rem !important;
+        }
+        .choices.is-open {
+            z-index: 10050 !important;
+        }
+        .choices__inner {
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 6px !important;
+            background-color: #ffffff !important;
+            min-height: 38px !important;
+            padding: 4px 8px !important;
+            font-size: 0.9rem !important;
+            font-weight: 600 !important;
+            display: flex !important;
+            align-items: center !important;
+            cursor: pointer;
+        }
+        .choices.is-focused .choices__inner,
+        .choices.is-open .choices__inner {
+            border-color: #17a2b8 !important;
+            box-shadow: 0 0 0 2px rgba(23, 162, 184, 0.15) !important;
+        }
+        .choices.is-disabled .choices__inner {
+            background-color: #f1f5f9 !important;
+            cursor: not-allowed !important;
+            opacity: 0.75 !important;
+            border-color: #e2e8f0 !important;
+        }
+        .choices__list--single {
+            padding: 0 !important;
+            text-align: left !important;
+            font-size: 0.9rem !important;
+            font-weight: 600 !important;
+            color: #0f172a !important;
+        }
+        .choices__list--dropdown,
+        .choices__list[aria-expanded],
+        .choices .choices__list.is-active {
+            z-index: 10050 !important;
+            background-color: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 6px !important;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18) !important;
+            max-height: 260px !important;
+            overflow-y: auto !important;
+            text-align: left !important;
+            position: absolute !important;
+            left: 0 !important;
+            width: 100% !important;
+            pointer-events: auto !important;
+        }
+        /* Default downward positioning when normal */
+        .choices:not(.is-flipped) .choices__list--dropdown {
+            top: 100% !important;
+            bottom: auto !important;
+        }
+        /* Upward positioning when flipped near table bottom */
+        .choices.is-flipped .choices__list--dropdown {
+            top: auto !important;
+            bottom: 100% !important;
+            margin-bottom: 4px;
+        }
+        .choices__list--dropdown .choices__item,
+        .choices__list[aria-expanded] .choices__item {
+            padding: 8px 12px !important;
+            font-size: 0.88rem !important;
+            font-weight: 500 !important;
+            color: #1e293b !important;
+            text-align: left !important;
+        }
+        .choices__list--dropdown .choices__item--selectable.is-highlighted,
+        .choices__list[aria-expanded] .choices__item--selectable.is-highlighted {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+        .choices__input {
+            background-color: #f8fafc !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 4px !important;
+            font-size: 0.88rem !important;
+            padding: 6px 10px !important;
+            margin-bottom: 6px !important;
+            width: 100% !important;
+        }
+
+        /* Footer Row */
+        table#pharmacyTable tfoot tr {
+            background-color: #f8fafc;
+            font-weight: 700;
+        }
+        table#pharmacyTable tfoot td {
+            padding: 10px 12px;
+            border-top: 2px solid #cbd5e1;
+            color: #0f172a;
+        }
+        table#pharmacyTable tfoot input {
+            background-color: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            font-weight: 700 !important;
+            color: #0f172a !important;
+        }
+
+        /* Action Buttons Bar */
+        .action-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 10px;
+        }
+        .btn-action {
+            height: 42px;
+            padding: 0 24px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
             border: none;
             cursor: pointer;
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
         }
-        #suggestions {
-            position: absolute;
-            background-color: #f1f1f1;
-            max-height: 150px;
-            overflow-y: auto;
-            border: 1px solid #ddd;
+        .btn-action:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
         }
-        #suggestions div {
-            padding: 8px;
+        .btn-quotation { background-color: #2563eb; }
+        .btn-quotation:hover { background-color: #1d4ed8; }
+        
+        .btn-save { background-color: #17a2b8; }
+        .btn-save:hover { background-color: #138496; }
+
+        .btn-print { background-color: #64748b; }
+        .btn-print:hover { background-color: #475569; }
+
+        .btn-clear { background-color: #dc2626; }
+        .btn-clear:hover { background-color: #b91c1c; }
+
+        .btn-addrow { background-color: #16a34a; }
+        .btn-addrow:hover { background-color: #15803d; }
+
+        /* Row Delete Button Styling */
+        .btn-row-delete {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 5px 10px;
+            background-color: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+            line-height: 1;
+        }
+        .btn-row-delete:hover {
+            background-color: #dc2626;
+            color: #ffffff;
+            border-color: #dc2626;
+            box-shadow: 0 2px 4px rgba(220, 38, 38, 0.2);
+        }
+        .btn-row-delete:active {
+            transform: scale(0.96);
+        }
+
+        /* Modal styling */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            z-index: 1050;
+            width: 100%; height: 100%;
+            background-color: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(2px);
+        }
+        .modal.show { display: block; overflow-x: hidden; overflow-y: auto; }
+        .modal-dialog {
+            margin: 2rem auto;
+            max-width: 650px;
+        }
+        .modal-content {
+            background: #ffffff;
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .modal-header {
+            background-color: #17a2b8;
+            color: #ffffff;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .modal-title { margin: 0; font-size: 1.1rem; font-weight: 700; }
+        .modal-header .close {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 1.5rem;
             cursor: pointer;
         }
-        #suggestions div:hover {
-            background-color: #ddd;
+        .modal-body { padding: 20px; }
+        .modal-footer {
+            padding: 12px 20px;
+            background-color: #f8fafc;
+            display: flex;
+            justify-content: flex-end;
         }
-
-        .small-text {
-            font-size: 5px;
-        }
-#printArea {
-    width: 100%;
-    height: auto;
-    overflow: hidden;
-    padding: 10px;
-    box-sizing: border-box;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-th, td {
-    border: 1px solid #000;
-    padding: 5px;
-}
-#mymodal{
-  width: 150%;
-}
-/* Target Choices.js select element and options */
-.choices[data-type*="select-one"] .choices__list .choices__item {
-    font-weight: bold; /* Make the options bold */
-    font-size: 1.2em; /* Increase the font size (adjust as needed) */
-}
-
-/* === Choices.js Table Integration === */
-
-/* 1. Hide the original select to remove the native border/background */
-select.choices__input {
-    display: none !important;
-}
-
-/* 2. Container styling: remove borders and ensure it fills the cell without expanding it */
-.choices {
-    margin-bottom: 0 !important;
-    border: none !important;
-    background: transparent !important;
-    width: 100% !important;
-    max-width: 280px !important; /* Prevents column expansion */
-}
-
-/* 3. Inner wrapper: remove all visual footprints to blend into the table cell */
-.choices__inner {
-    border: none !important;
-    background-color: transparent !important;
-    padding: 0 !important;
-    min-height: 38px !important; /* Ensures vertical alignment with other inputs */
-    display: flex !important;
-    align-items: center !important;
-    box-shadow: none !important;
-}
-
-/* 4. Selected item list: provide padding for the arrow */
-.choices__list--single {
-    padding: 0 24px 0 8px !important; 
-    width: 100% !important;
-    background: transparent !important;
-}
-
-/* 5. Selected item: force truncation with ellipsis */
-.choices__list--single .choices__item {
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    display: block !important;
-    width: 100% !important;
-    color: #000 !important;
-    font-size: inherit !important;
-}
-
-/* 6. Dropdown arrow: keep visible for usability */
-.choices[data-type*="select-one"]::after {
-    border-color: #333 transparent transparent transparent !important;
-    right: 10px !important;
-    border-width: 5px !important;
-    margin-top: -2.5px !important;
-}
-
-/* Fix: make Choices.js search input text visible and correctly sized */
-.choices__input, .choices__input--cloned {
-    color: #000 !important;
-    background-color: #fff !important;
-    opacity: 1 !important;
-    display: block !important;
-    width: 95% !important;
-    margin: 5px auto !important;
-    padding: 8px !important;
-    border: 1px solid #ccc !important;
-    border-radius: 4px !important;
-    height: 40px !important;
-    font-size: 1.2em !important;
-    box-sizing: border-box !important;
-}
-
     </style>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-light bg-info ">
-      <div class="container-fluid">
-        <a style="font-family: cursive ; color:purple;" class="navbar-brand" href="#">Jeewaka Medical Centre</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarSupportedContent">
-          <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-            <li class="nav-item">
-              <a class="nav-link active font-weight-bold me-5 " aria-current="page" href="">PHARMACY</a>
-            </li>
-            <li class="nav-item me-5">
-            <a class="nav-link  font-weight-bold btn btn-outline-dark " aria-current="page" href="./home.php">PATIENT REGISTER</a>
-            </li>
-            <li class="nav-item">
-            <a  class="nav-link  font-weight-bold btn btn-outline-dark " aria-current="page" href="./dashboard/pages/pages/users/newGrn.php">NEW GRN</a>
-            </li>
-          </ul>
-        <div>
-          <div class="d-flex align-items-center">
-            <img src="./src/img/nurse1.png" class="rounded-circle" width="30" height="30" alt="User image" data-toggle="modal" data-target="#myModal">
-            <input style="background:transparent; border: none; " class="form-control" type="text" id="nurseName1" value="<?php echo $fullName;?>" readonly>
-          </div>
+
+    <!-- Top Navigation Bar -->
+    <nav class="app-navbar">
+        <div class="brand-container">
+            <a class="brand-title" href="#">Jeewaka Medical Centre</a>
+            <span class="page-badge">PHARMACY</span>
         </div>
-        <!-- Bootstrap Modal -->
-        <div style="color: black;" class="modal " id="myModal">
-          <div class="modal-dialog  ">
-            <div class="modal-content">
-              <!-- Modal Header -->
-              <div class="modal-header">
-                <h4 class="modal-title">PHARMACY REPORT</h4>
+        <div class="nav-links">
+            <?php if (can_access('page:register')): ?>
+            <a class="nav-btn" href="./home-nfc.php">PATIENT REGISTER</a>
+            <?php endif; ?>
+            <?php if (can_access('page:inventory/grn')): ?>
+            <a class="nav-btn" href="./dashboard/index.php?page=inventory/grn">GRN INVOICES</a>
+            <?php endif; ?>
+            <a class="nav-btn" href="./dashboard/index.php">DASHBOARD</a>
+            <div class="user-profile" data-toggle="modal" data-target="#myModal">
+                <img src="./src/img/nurse1.png" width="32" height="32" alt="User image">
+                <input type="text" id="nurseName1" value="<?php echo $fullName;?>" readonly>
+            </div>
+        </div>
+    </nav>
 
-                <button type="button" onclick="model()" class="close" data-dismiss="modal">&times;</button>
-
-              </div>
-              <!-- Modal Body -->
-              <div class="modal-body ">
-                <input type="date" id="modalDate">
-                <button id="dateButton" type="button" onclick="modalFilter()" class="btn btn-secondary ">FILTER</button>
-                <button type="button" class="btn btn-secondary" onclick="printModel()">DOWNLOAD</button>
-                <button type="button" class="btn btn-secondary" onclick="logout()">LOGOUT</button>
-
-
-                <div id="printArea">
-                    <label id="date"></label>
-                    <script>
-                        const d = new Date();
-                        const formattedTimestamp = `${d.getFullYear()}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getDate().toString().padStart(2, '0')} ${d.getHours().toString().padStart(2, '0')}.${d.getMinutes().toString().padStart(2, '0')}.${d.getSeconds().toString().padStart(2, '0')}`;
-                        document.getElementById("date").textContent = `${formattedTimestamp}`;
-                    </script>
-                  
-                  <table id="modeltable" class=" table-borderless text-sm  " >
-                    <thead>
-                      <th style="font-size: smaller;">S NO</th>
-                      <th style="font-size: smaller;">STATUS</th>
-                      <th style="font-size: smaller;">ITEM</th>
-                      <th style="font-size: smaller;">QTY</th>
-                      <th style="font-size: smaller;">TOTAL</th>
-                    </thead>
-                    <tbody>
+    <!-- Report Modal -->
+    <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+            <div class="modal-content" style="border-radius: 12px; overflow: hidden; border: none; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);">
+                <div class="modal-header" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%); color: white; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;">
+                    <h4 class="modal-title" style="font-weight: 700; font-size: 1.25rem; letter-spacing: 0.5px; margin: 0; display: flex; align-items: center; gap: 10px;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                        DAILY PHARMACY DISPENSING REPORT
+                    </h4>
+                    <button type="button" class="close" data-dismiss="modal" style="color: white; opacity: 0.8; font-size: 1.75rem; font-weight: 300; background: none; border: none; cursor: pointer;">&times;</button>
+                </div>
+                <div class="modal-body" style="padding: 20px 24px; background-color: #f8fafc;">
                     
-                    </tbody>
-                    <tfoot>
-                    <tr>
-                      <td>TOTAL</td>
-                      <td colspan="3" ></td>
-                      <td id="grandTotal"></td><!--sum of total will display here-->
-                    </tr>
-                    </tfoot>
-                  </table>
-                  </div>
-                
-              </div>
-              <!-- Modal Footer -->   
-              <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">CLOSE</button>
-              </div>
-              </div>
+                    <!-- Control Bar -->
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: white; padding: 14px 18px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <label for="modalDate" style="font-weight: 600; font-size: 0.875rem; color: #475569; margin: 0;">Report Date:</label>
+                            <input type="date" id="modalDate" value="<?php echo date('Y-m-d'); ?>" style="padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 500; color: #1e293b; background: #fff;">
+                            <button id="dateButton" type="button" onclick="modalFilter()" class="btn" style="height: 38px; padding: 0 18px; background: #0d9488; color: white; font-weight: 600; border-radius: 6px; border: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                FILTER
+                            </button>
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                            <button type="button" onclick="printPharmacyReport()" class="btn" style="height: 38px; padding: 0 14px; background: #16a34a; color: white; font-weight: 600; border-radius: 6px; border: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                                PRINT (A4)
+                            </button>
+                            <button type="button" onclick="printPharmacyReport80mm()" class="btn" style="height: 38px; padding: 0 14px; background: #0f766e; color: white; font-weight: 600; border-radius: 6px; border: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                                PRINT (80MM POS)
+                            </button>
+                            <button type="button" id="btnDownloadPdf" onclick="downloadPharmacyReportPDF()" class="btn" style="height: 38px; padding: 0 14px; background: #0284c7; color: white; font-weight: 600; border-radius: 6px; border: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: all 0.2s;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                <span>DOWNLOAD PDF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Summary KPI Cards -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 20px;">
+                        <div style="background: white; padding: 14px 18px; border-radius: 8px; border: 1px solid #e2e8f0; border-left: 4px solid #0d9488;">
+                            <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">TOTAL VISITS / SERIALS</div>
+                            <div id="kpiTotalVisits" style="font-size: 1.5rem; font-weight: 700; color: #0f172a; margin-top: 4px;">0</div>
+                        </div>
+                        <div style="background: white; padding: 14px 18px; border-radius: 8px; border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6;">
+                            <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">TOTAL ITEMS DISPENSED</div>
+                            <div id="kpiTotalItems" style="font-size: 1.5rem; font-weight: 700; color: #0f172a; margin-top: 4px;">0</div>
+                        </div>
+                        <div style="background: white; padding: 14px 18px; border-radius: 8px; border: 1px solid #e2e8f0; border-left: 4px solid #16a34a;">
+                            <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">GRAND TOTAL REVENUE</div>
+                            <div id="kpiGrandTotal" style="font-size: 1.5rem; font-weight: 700; color: #16a34a; margin-top: 4px;">LKR 0.00</div>
+                        </div>
+                    </div>
+
+                    <!-- Printable Report Content Container -->
+                    <div id="printArea" style="background: white; padding: 24px; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 14px; border-bottom: 2px solid #0f766e; margin-bottom: 16px;">
+                            <div>
+                                <h3 style="font-size: 1.2rem; font-weight: 800; color: #0f766e; margin: 0;">JEEWAKA MEDICAL CENTRE</h3>
+                                <p style="font-size: 0.85rem; color: #64748b; margin: 2px 0 0 0; font-weight: 500;">Pharmacy Dispensing Daily Summary</p>
+                            </div>
+                            <div style="text-align: right;">
+                                <label id="date" style="font-size: 0.825rem; font-weight: 600; color: #475569; margin: 0; display: block;"></label>
+                            </div>
+                        </div>
+                        <script>
+                            const d = new Date();
+                            const formattedTimestamp = `Generated: ${d.getFullYear()}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getDate().toString().padStart(2, '0')} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}:${d.getSeconds().toString().padStart(2, '0')}`;
+                            document.getElementById("date").textContent = formattedTimestamp;
+                        </script>
+                      
+                        <div style="overflow-x: auto;">
+                            <table id="modeltable" class="table" style="width:100%; border-collapse: collapse; margin-bottom: 0;">
+                                <thead>
+                                    <tr style="background: #0f766e; color: white;">
+                                        <th style="padding: 10px 12px; text-align: left; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; border: 1px solid #0f766e; width: 15%;">SERIAL NO</th>
+                                        <th style="padding: 10px 12px; text-align: center; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; border: 1px solid #0f766e; width: 18%;">STATUS</th>
+                                        <th style="padding: 10px 12px; text-align: left; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; border: 1px solid #0f766e; width: 42%;">MEDICATION ITEM</th>
+                                        <th style="padding: 10px 12px; text-align: center; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; border: 1px solid #0f766e; width: 10%;">QTY</th>
+                                        <th style="padding: 10px 12px; text-align: right; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; border: 1px solid #0f766e; width: 15%;">TOTAL (LKR)</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                                <tfoot>
+                                    <tr style="font-weight: 800; background: #f1f5f9; font-size: 0.95rem; border-top: 2px solid #0f766e;">
+                                        <td colspan="4" style="padding: 12px; text-align: right; color: #0f172a; border: 1px solid #cbd5e1;">REPORT GRAND TOTAL:</td>
+                                        <td id="grandTotal" style="padding: 12px; text-align: right; color: #16a34a; border: 1px solid #cbd5e1;">LKR 0.00</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="padding: 12px 24px; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn" style="height: 38px; padding: 0 20px; background: #64748b; color: white; font-weight: 600; border-radius: 6px; border: none; cursor: pointer;" data-dismiss="modal">CLOSE</button>
+                </div>
             </div>
-          </div>
         </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div class="main-card">
+        <h2 class="section-title">PHARMACY</h2>
+
+        <!-- Patient Details Section -->
+        <div class="patient-info-row">
+            <div class="info-col-serial">
+                <div class="custom-floating-group">
+                    <label for="serial">Serial Number</label>
+                    <select class="form-select" name="serial" id="serial">
+                        <option value="">Search for serial...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="info-col-input">
+                <div class="custom-floating-group">
+                    <label for="name">Name</label>
+                    <input type="text" id="name" value="" placeholder="Patient Full Name" readonly>
+                </div>
+            </div>
+            <div class="info-col-input">
+                <div class="custom-floating-group">
+                    <label for="age">Age</label>
+                    <input type="text" id="age" value="" placeholder="Patient Age" readonly>
+                </div>
+            </div>
+            <div class="info-col-input">
+                <div class="custom-floating-group">
+                    <label for="selectedStock">Stock</label>
+                    <input type="text" id="selectedStock" value="" placeholder="Available Stock" readonly>
+                </div>
+            </div>
         </div>
-      </div>
-    </nav>    
-    <div class="m-4">
-      <h3 class="mt-3" >PHARMACY</h3>
-      <div class="ms-2 mt-3">
-        <div class="container-fluid" >
-          <div class="row">
-            <div class="col-4">
-              <select  class=" form-select border-0 " style="height: 100%; width:auto;" name="serial" id="serial" onchange="logSelectedValue()" >
-                  <option>Serial Number</option>
-              </select>
-            </div>
-            <div class="col-4">
-              <div class="form-floating mb-3">
-                  <input type="text" class="form-control" id="name" value="" >
-                  <label for="name">Name</label>
-              </div>
-            </div>
-            <div class="col-4">
-              <div class="form-floating mb-3">
-                  <input type="text" class="form-control" id="age" value="" >
-                  <label for="age">Age</label>
-              </div>
-            </div>
-          </div>
-          <div class="container-fluid">
-            <table   id="pharmacyTable">
+
+        <!-- Prescription Table -->
+        <div class="pharmacy-table-wrapper">
+            <table id="pharmacyTable">
                 <thead>
-                    <tr  >
-                        <th style="width: 25%;" > <b >Item Code</b> </th>
-                        <th>M</th>
-                        <th>N</th>
-                        <th>E</th>
-                        <th>Nt</th>
-                        <th>D</th>
-                        <th>Qt</th>
-                        <th>A+/A-</th>
-                        <th>D%</th>
-                        <th>P</th>
-                        <th>PFD</th>
+                    <tr>
+                        <th style="width: 32%;">Item Code</th>
+                        <th style="width: 6%;">M</th>
+                        <th style="width: 6%;">N</th>
+                        <th style="width: 6%;">E</th>
+                        <th style="width: 6%;">Nt</th>
+                        <th style="width: 6%;">D</th>
+                        <th style="width: 7%;">Qt</th>
+                        <th style="width: 7%;">A+/A-</th>
+                        <th style="width: 7%;">D%</th>
+                        <th style="width: 85px;">P</th>
+                        <th style="width: 85px;">PFD</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
-                  <tr id="row_0">
-                    <td>
-                        <select class="form-select" name="mediName_0" id="mediName_0" >
-                            <option>SELECT</option>
-                            <option  value="1">select serial to display medicines</option>
-                        </select>
-                    </td>
-                    <td><input type="number" name="morning_0" id="morning_0" class="morning-meds-input" min = '0'></td>
-                    <td><input type="number" name="noon_0" id="noon_0" class="noon-meds-input" min = '0'></td>
-                    <td><input type="number" name="evening_0" id="evening_0" class="night-meds-input " min = '0'></td>
-                    <td><input type="number" name="night_0" id="night_0" class="remark-input" min = '0'></td>
-                    <td><input type="number" name="days_0" id="days_0" class="days-input" min = '0'></td>
-                    <td>
-                      <input type="number" name="qty_0" id="qty_0" class="days-input" min = '0' readonly></>
-                      <input type="number" name="staticQty_0" id="staticQty_0" value="" hidden >
-                      <input type="number" name="rowQty_0" id="rowQty_0" value="" hidden >
-                      <input type="number" name="up_0" id="up_0"  min = '0' hidden >
-                    </td>
-                    <td><input class="text-end" name="add_0" id="add_0" type="number" min = '0'></td>
-                    <td><input class="text-end"  name="dis_0" id="dis_0" type="number" min = '0'></td> 
-                    <td><input class="text-end  cost-input" name="cost_0" id="cost_0" type="number" readonly min = '0'></td>
-                    <td><input class="text-end  disPrice-input" name="dp_0" id="dp_0" type="number" readonly min = '0'></td>
-                  </tr>
+                    <tr id="row_0">
+                        <td>
+                            <select class="form-select" name="mediName_0" id="mediName_0" disabled>
+                                <option value="">SELECT</option>
+                            </select>
+                        </td>
+                        <td><input type="number" name="morning_0" id="morning_0" min="0"></td>
+                        <td><input type="number" name="noon_0" id="noon_0" min="0"></td>
+                        <td><input type="number" name="evening_0" id="evening_0" min="0"></td>
+                        <td><input type="number" name="night_0" id="night_0" min="0"></td>
+                        <td><input type="number" name="days_0" id="days_0" min="0"></td>
+                        <td>
+                            <input type="number" name="qty_0" id="qty_0" min="0" readonly>
+                            <input type="number" name="staticQty_0" id="staticQty_0" value="" hidden>
+                            <input type="number" name="rowQty_0" id="rowQty_0" value="" hidden>
+                            <input type="number" name="up_0" id="up_0" min="0" hidden>
+                        </td>
+                        <td><input name="add_0" id="add_0" type="number" min="0"></td>
+                        <td><input name="dis_0" id="dis_0" type="number" min="0"></td> 
+                        <td><input name="cost_0" id="cost_0" type="number" readonly min="0"></td>
+                        <td><input name="dp_0" id="dp_0" type="number" readonly min="0"></td>
+                        <td>
+                            <button type="button" class="btn-row-delete" onclick="removeRow(this)" title="Delete Row">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                                <!-- <span>Delete</span> -->
+                            </button>
+                        </td>
+                    </tr>
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td  class="text-start" colspan="9" >Total:</td>
-                        <td style="width:12%" class="text-end" ><input name="total" id="total" class="text-end ms-4 form-control" type="number" readonly  ></td>
-                        <td  style="width:12% ; align-content: end; " ><input name="dpTotal" id="dpTotal" class="text-end ms-4 form-control" type="number" readonly  ></td>
-
+                        <td colspan="9" style="text-align: right; font-weight: 700; padding-right: 15px;">Total:</td>
+                        <td><input name="total" id="total" type="number" readonly style="text-align: center; font-weight: 700;"></td>
+                        <td><input name="dpTotal" id="dpTotal" type="number" readonly style="text-align: center; font-weight: 700;"></td>
                     </tr>
                 </tfoot>
             </table>
-            <div class="row">
-                <div class="col-2">
-                </div>
-                <div class="col-2">
-                <button class="btn btn-primary  m-1" onclick="printReceipt()">QUOTATION</button>
-                </div>
-                <div class="col-2">
-                  <button class="btn btn-info  mt-1" id="submit" onclick="save('PAYMENT')" > <b class="ms-3 me-3" >SAVE</b> </button>
-                </div>
-                <div class="col-2">
-                  <button class="btn btn-secondary mt-1 " id="p&s" onclick="printANDsave()" > <b>SALE PRINT</b> </button>
-                </div>
-                <div class="col-2">
-                <button class="btn btn-danger m-1" id="clear" ><b class="ms-3 me-3" >CLEAR</b></button>
-                </div>
-                <div class="col-2">
-                <button class=" btn btn-success m-1 " onclick="addNewRow()">ADD ROW</button>
-                </div>
-            </div> 
-          </div>
         </div>
-      </div>
+
+        <!-- Action Bar -->
+        <div class="action-bar">
+            <button class="btn-action btn-quotation" onclick="printReceipt()">QUOTATION</button>
+            <button class="btn-action btn-save" id="submit" onclick="save('PAYMENT')">SAVE</button>
+            <button class="btn-action btn-print" id="p&s" onclick="printANDsave()">SALE PRINT</button>
+            <button class="btn-action btn-clear" id="clear">CLEAR</button>
+            <button class="btn-action btn-addrow" onclick="addNewRow()">ADD ROW</button>
+        </div>
     </div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="./src/js/html2pdf.bundle.min.js"></script>
 
 <?php
 // MySQL database connection parameters
 include './connection.php';
 
-// SQL query to fetch the last ID from pharmacygeneraldata table
-$sql = "SELECT id FROM pharmacygeneraldata ORDER BY id DESC LIMIT 1";
+// SQL query to fetch the last ID from pharmacy_session table
+$sql = "SELECT id FROM pharmacy_session ORDER BY id DESC LIMIT 1";
 
 $result = $conn->query($sql);
 
-if ($result->num_rows > 0) {
+if ($result && $result->num_rows > 0) {
     // Output data of each row
     while($row = $result->fetch_assoc()) {
         $billNo = $row["id"]+1;
     }
 } else {
-    echo "0 results";
+    $billNo = 1;
 }
 $conn->close();
 ?>
@@ -449,298 +816,446 @@ function logSelectedValue() {
     enableSelectMenu(selectedValue);
 }
 
+function hasSelectedSerial() {
+    const serialElem = document.getElementById('serial');
+    if (!serialElem) return false;
+    const val = (serialElem.value || '').trim();
+    return val !== '' && val !== 'Serial Number';
+}
+
 function enableSelectMenu(selectedValue) {
-    const mediNameElement = document.getElementById('mediName_0');
-    if (mediNameElement) {
-        if (selectedValue == 'Serial Number') {
-            location.reload();
-            //console.log('pass');
-        } else {
-            mediNameElement.disabled = false;
-            //console.log('fail');
-        }
-    } else {
-        console.log('mediName_0 element not found');
+    if (selectedValue == 'Serial Number') {
+        location.reload();
+        return;
     }
+    const isSelected = hasSelectedSerial();
+    const selects = document.querySelectorAll('#pharmacyTable tbody select[name^="mediName_"]');
+    selects.forEach(selectElem => {
+        selectElem.disabled = !isSelected;
+        if (selectElem.choices) {
+            try {
+                if (isSelected && typeof selectElem.choices.enable === 'function') {
+                    selectElem.choices.enable();
+                } else if (!isSelected && typeof selectElem.choices.disable === 'function') {
+                    selectElem.choices.disable();
+                }
+            } catch(e) {}
+        }
+    });
 }
        
         
 async function modalFilter() {
-    const modalDate = document.getElementById('modalDate').value;
+    const modalDateInput = document.getElementById('modalDate');
+    if (!modalDateInput.value) {
+        const todayStr = new Date().toISOString().split('T')[0];
+        modalDateInput.value = todayStr;
+    }
+    const modalDate = modalDateInput.value;
+    const tableBody = document.querySelector('#modeltable tbody');
+    if (tableBody) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="5" style="text-align: center; padding: 32px; color: #0f766e; font-weight: 600;">
+                    <div style="display: inline-flex; align-items: center; gap: 10px;">
+                        <svg class="animate-spin" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation: spin 1s linear infinite;">
+                            <circle opacity="0.25" cx="12" cy="12" r="10" stroke="currentColor"></circle>
+                            <path opacity="0.75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        <span>Loading pharmacy report data...</span>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }
     try {
-        // Fetch data from fetchPharmacy.php
-        const response1 = await fetch('./attributes/fetchPharmacy.php');
+        const url1 = modalDate ? `./api/pharmacy/fetch.php?date=${encodeURIComponent(modalDate)}` : './api/pharmacy/fetch.php';
+        const response1 = await fetch(url1);
         if (!response1.ok) {
             throw new Error('Network response was not ok ' + response1.statusText);
         }
-        const data = await response1.json();
+        const filteredData = await response1.json();
 
-        // Filter the data based on modalDate
-        const filteredData = data.filter(item => {
-            const itemDate = new Date(item.created_at);
-            // Adjust the time to Sri Lankan time (GMT+5:30)
-            itemDate.setHours(itemDate.getUTCHours() + 5);
-            itemDate.setMinutes(itemDate.getUTCMinutes() + 30);
-            const sriLankanDate = itemDate.toISOString().split('T')[0];
-            console.log( modalDate  ,'==', sriLankanDate)
-            return sriLankanDate === modalDate;
-        });
-
-
-        //console.log('Filtered data:', filteredData);
-
-        // Create a parent array to store serial numbers
+        // Group items by serial number
         const parentArray = {};
         let grandTotal = 0;
+        let totalItemsCount = filteredData.length;
 
         filteredData.forEach(item => {
-            if (!parentArray[item.serial]) {
-                parentArray[item.serial] = [];
+            const serialKey = item.serial || 'N/A';
+            if (!parentArray[serialKey]) {
+                parentArray[serialKey] = [];
             }
 
-            // Calculate the total
-            const total = parseFloat(item.dprice);
+            const total = parseFloat(item.dprice || 0);
             grandTotal += total;
 
-            // Create an object for each item and push it to the respective serial array
-            parentArray[item.serial].push({
+            parentArray[serialKey].push({
                 itemCode: item.itemCode,
                 qty: item.qty,
-                total: total.toFixed(2), // Format total to 2 decimal places
-                serial: item.serial // Include serial for later use
+                total: total.toFixed(2),
+                serial: serialKey,
+                status: item.status || 'SALE PRINT'
             });
         });
 
-        // Fetch additional data from fetchPharmacyGener.php
-        const response2 = await fetch('./attributes/fetchPharmacyGener.php');
-        if (!response2.ok) {
-            throw new Error('Network response was not ok ' + response2.statusText);
-        }
-        const genData = await response2.json();
-
-        // Add the status to the parentArray
-        genData.forEach(gData => {
-            if (parentArray[gData.serial]) {
-                parentArray[gData.serial].forEach(item => {
-                    item.status = gData.status; // Add the status to the existing items
-                });
-            }
-        });
+        // Update KPI Cards
+        const totalVisitsCount = Object.keys(parentArray).length;
+        document.getElementById('kpiTotalVisits').textContent = totalVisitsCount.toLocaleString();
+        document.getElementById('kpiTotalItems').textContent = totalItemsCount.toLocaleString();
+        document.getElementById('kpiGrandTotal').textContent = 'LKR ' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
         // Get the table body element
         const tableBody = document.querySelector('#modeltable tbody');
         tableBody.innerHTML = ''; // Clear existing table rows
 
-        // Populate the table with the structured data
-        Object.keys(parentArray).forEach(serial => {
+        if (totalVisitsCount === 0) {
+            tableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 24px; color: #64748b; font-weight: 500;">No pharmacy dispensing records found for ${modalDate}.</td></tr>`;
+            document.getElementById('grandTotal').textContent = 'LKR 0.00';
+            return;
+        }
+
+        // Populate the table with structured grouped data
+        Object.keys(parentArray).forEach((serial, groupIdx) => {
             let serialTotal = 0;
-            parentArray[serial].forEach((item, index) => {
+            const items = parentArray[serial];
+
+            items.forEach((item, index) => {
                 const row = document.createElement('tr');
+                row.style.borderBottom = '1px solid #e2e8f0';
+                if (groupIdx % 2 === 1) {
+                    row.style.backgroundColor = '#fafafa';
+                }
+
+                // Serial cell (spans items + subtotal row)
                 if (index === 0) {
                     const serialCell = document.createElement('td');
-                    serialCell.rowSpan = parentArray[serial].length + 1; // +1 for the total row
-                    serialCell.textContent = serial;
+                    serialCell.rowSpan = items.length + 1;
+                    serialCell.style.padding = '10px 12px';
+                    serialCell.style.border = '1px solid #cbd5e1';
+                    serialCell.style.fontWeight = '700';
+                    serialCell.style.color = '#0f766e';
+                    serialCell.style.verticalAlign = 'top';
+                    serialCell.style.backgroundColor = '#f0fdf4';
+                    serialCell.innerHTML = `<div style="font-size: 0.9rem;">#${serial}</div><div style="font-size: 0.72rem; color: #64748b; font-weight: 500; margin-top: 2px;">${items.length} Item(s)</div>`;
                     row.appendChild(serialCell);
                 }
 
-                let status;
-                if (item.status == 'QUOTATION & PAYMENT' || item.status == 'PAYMENT'){
-                  status= 'SALE PRINT';
+                // Status Badge
+                let status = item.status;
+                if (item.status === 'QUOTATION & PAYMENT') {
+                    status = 'SALE PRINT';
                 }
-                if(item.status == 'QUOTATION'){
-                  status= 'QUOTATION';
-                }
-
                 
+                let badgeBg = '#0284c7'; // default blue
+                if (status === 'PAYMENT') badgeBg = '#16a34a'; // green
+                else if (status === 'QUOTATION') badgeBg = '#ea580c'; // orange
 
                 const statusCell = document.createElement('td');
-                statusCell.textContent =  status;
+                statusCell.style.padding = '8px 12px';
+                statusCell.style.border = '1px solid #e2e8f0';
+                statusCell.style.textAlign = 'center';
+                statusCell.innerHTML = `<span style="background-color: ${badgeBg}; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.3px; display: inline-block;">${status}</span>`;
                 row.appendChild(statusCell);
 
+                // Item Name
                 const itemCodeCell = document.createElement('td');
+                itemCodeCell.style.padding = '8px 12px';
+                itemCodeCell.style.border = '1px solid #e2e8f0';
+                itemCodeCell.style.textAlign = 'left';
+                itemCodeCell.style.fontWeight = '500';
+                itemCodeCell.style.color = '#1e293b';
                 itemCodeCell.textContent = item.itemCode;
                 row.appendChild(itemCodeCell);
 
+                // Qty
                 const qtyCell = document.createElement('td');
+                qtyCell.style.padding = '8px 12px';
+                qtyCell.style.border = '1px solid #e2e8f0';
+                qtyCell.style.textAlign = 'center';
+                qtyCell.style.fontWeight = '600';
+                qtyCell.style.color = '#334155';
                 qtyCell.textContent = item.qty;
                 row.appendChild(qtyCell);
 
+                // Total
                 const totalCell = document.createElement('td');
-                totalCell.textContent = item.total;
+                totalCell.style.padding = '8px 12px';
+                totalCell.style.border = '1px solid #e2e8f0';
+                totalCell.style.textAlign = 'right';
+                totalCell.style.fontWeight = '600';
+                totalCell.style.color = '#0f172a';
+                totalCell.textContent = parseFloat(item.total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 row.appendChild(totalCell);
 
                 tableBody.appendChild(row);
                 serialTotal += parseFloat(item.total);
             });
 
-            // Add the total row for the current serial
-            const totalRow = document.createElement('tr');
-            const totalLabelCell = document.createElement('td');
-            totalLabelCell.colSpan = 3;
-            totalLabelCell.textContent = '';
+            // Subtotal row for this Serial Number
+            const subtotalRow = document.createElement('tr');
+            subtotalRow.style.backgroundColor = '#f1f5f9';
+            subtotalRow.style.fontWeight = '700';
+            subtotalRow.style.borderBottom = '2px solid #cbd5e1';
 
-            const totalValueCell = document.createElement('td');
-            totalValueCell.textContent = serialTotal.toFixed(2);
+            const subtotalLabelCell = document.createElement('td');
+            subtotalLabelCell.colSpan = 3;
+            subtotalLabelCell.style.padding = '6px 12px';
+            subtotalLabelCell.style.textAlign = 'right';
+            subtotalLabelCell.style.fontSize = '0.78rem';
+            subtotalLabelCell.style.color = '#475569';
+            subtotalLabelCell.style.border = '1px solid #cbd5e1';
+            subtotalLabelCell.textContent = `SUBTOTAL FOR SERIAL #${serial}:`;
 
-            totalRow.appendChild(totalLabelCell);
-            totalRow.appendChild(totalValueCell);
+            const subtotalValueCell = document.createElement('td');
+            subtotalValueCell.style.padding = '6px 12px';
+            subtotalValueCell.style.textAlign = 'right';
+            subtotalValueCell.style.fontSize = '0.85rem';
+            subtotalValueCell.style.color = '#0f766e';
+            subtotalValueCell.style.border = '1px solid #cbd5e1';
+            subtotalValueCell.textContent = 'LKR ' + serialTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-            tableBody.appendChild(totalRow);
+            subtotalRow.appendChild(subtotalLabelCell);
+            subtotalRow.appendChild(subtotalValueCell);
+
+            tableBody.appendChild(subtotalRow);
         });
 
         // Update the grand total in the table footer
-        document.getElementById('grandTotal').textContent = grandTotal.toFixed(2);
-       // console.log('Grand Total:', grandTotal);
+        document.getElementById('grandTotal').textContent = 'LKR ' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     } catch (error) {
         console.error('There was a problem with the fetch operation:', error);
     }
 }
 
+function printPharmacyReport() {
+    const modalDate = document.getElementById('modalDate').value || new Date().toISOString().split('T')[0];
+    const printArea = document.getElementById('printArea').innerHTML;
+    const kpiVisits = document.getElementById('kpiTotalVisits').textContent;
+    const kpiItems = document.getElementById('kpiTotalItems').textContent;
+    const kpiGrandTotal = document.getElementById('kpiGrandTotal').textContent;
 
-        async function printModel() {
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({
-          orientation: 'portrait',
-          unit: 'pt',
-          format: 'a4'
-      });
+    const printWin = window.open('', '_blank', 'width=900,height=800');
+    printWin.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Pharmacy Report - ${modalDate}</title>
+            <style>
+                @page { size: A4 portrait; margin: 12mm; }
+                body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; color: #1e293b; margin: 0; padding: 12px; }
+                .report-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 14px; }
+                .report-header h2 { margin: 0; font-size: 18px; color: #0f766e; }
+                .report-header p { margin: 2px 0 0 0; color: #64748b; font-size: 11px; }
+                .summary-bar { display: flex; gap: 15px; margin-bottom: 16px; background: #f8fafc; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 6px; }
+                .summary-box { flex: 1; }
+                .summary-box .title { font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase; }
+                .summary-box .value { font-size: 14px; font-weight: bold; color: #0f172a; margin-top: 2px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11px; page-break-inside: auto; }
+                tr { page-break-inside: avoid; page-break-after: auto; }
+                thead { display: table-header-group; }
+                th { background-color: #0f766e !important; color: white !important; font-weight: bold; padding: 8px; text-transform: uppercase; border: 1px solid #0f766e; }
+                td { padding: 6px 8px; border: 1px solid #cbd5e1; }
+                .badge { padding: 2px 6px; border-radius: 3px; font-size: 10px; font-weight: bold; color: white; display: inline-block; }
+                tfoot tr td { background-color: #f1f5f9; font-weight: bold; font-size: 12px; }
+                @media print {
+                    body { padding: 0; }
+                    .no-print { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="summary-bar">
+                <div class="summary-box">
+                    <div class="title">Total Visits / Serials</div>
+                    <div class="value">${kpiVisits}</div>
+                </div>
+                <div class="summary-box">
+                    <div class="title">Total Items Dispensed</div>
+                    <div class="value">${kpiItems}</div>
+                </div>
+                <div class="summary-box">
+                    <div class="title">Grand Total Revenue</div>
+                    <div class="value" style="color: #16a34a;">${kpiGrandTotal}</div>
+                </div>
+            </div>
+            ${printArea}
+            <script>
+                window.onload = function() {
+                    window.print();
+                    setTimeout(function() { window.close(); }, 750);
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+    printWin.document.close();
+}
 
-      const table = document.getElementById('modeltable');
-      const rows = table.querySelectorAll('tbody tr');
-      const rowsPerPage = 50;
-      let currentPage = 0;
-      let currentRow = 0;
+function printPharmacyReport80mm() {
+    const modalDate = document.getElementById('modalDate').value || new Date().toISOString().split('T')[0];
+    const printArea = document.getElementById('printArea').innerHTML;
+    const kpiVisits = document.getElementById('kpiTotalVisits').textContent;
+    const kpiItems = document.getElementById('kpiTotalItems').textContent;
+    const kpiGrandTotal = document.getElementById('kpiGrandTotal').textContent;
 
-      while (currentRow < rows.length) {
-          const pageTable = document.createElement('table');
-          pageTable.className = 'table modeltable table-borderless text-sm';
+    const printWin = window.open('', '_blank', 'width=450,height=700');
+    printWin.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Pharmacy Report 80mm - ${modalDate}</title>
+            <style>
+                @page { size: 80mm auto; margin: 2mm; }
+                body {
+                    font-family: 'Courier New', Courier, monospace, sans-serif;
+                    font-size: 11px;
+                    line-height: 1.3;
+                    color: #000;
+                    background: #fff;
+                    width: 74mm;
+                    margin: 0 auto;
+                    padding: 2mm;
+                }
+                .text-center { text-align: center; }
+                .text-right { text-align: right; }
+                .text-left { text-align: left; }
+                .bold { font-weight: bold; }
+                .dashed-line { border-bottom: 1px dashed #000; margin: 6px 0; }
+                .double-line { border-bottom: 3px double #000; margin: 6px 0; }
+                .summary-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+                .summary-table td { padding: 2px 0; font-size: 11px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 10px; }
+                th, td { padding: 3px 2px; border: none; }
+                th { border-bottom: 1px solid #000; text-align: left; font-size: 10px; text-transform: uppercase; }
+                tr { page-break-inside: avoid; }
+                .badge { font-size: 9px; font-weight: bold; text-transform: uppercase; }
+                @media print {
+                    body { width: 74mm; margin: 0; padding: 0; }
+                    .no-print { display: none; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="text-center">
+                <div style="font-size: 14px; font-weight: bold;">JEEWAKA MEDICAL CENTRE</div>
+                <div style="font-size: 11px; font-weight: bold; margin-top: 2px;">PHARMACY DISPENSING REPORT</div>
+                <div style="font-size: 10px; margin-top: 2px;">Date: ${modalDate}</div>
+            </div>
+            
+            <div class="dashed-line"></div>
 
-          // Create and add the header
-          const header = table.querySelector('thead').cloneNode(true);
-          pageTable.appendChild(header);
+            <table class="summary-table">
+                <tr><td>Total Visits/Serials:</td><td class="text-right bold">${kpiVisits}</td></tr>
+                <tr><td>Total Items Dispensed:</td><td class="text-right bold">${kpiItems}</td></tr>
+                <tr><td>Grand Total:</td><td class="text-right bold" style="font-size: 12px;">${kpiGrandTotal}</td></tr>
+            </table>
 
-          // Create tbody and add rows
-          const tbody = document.createElement('tbody');
-          for (let i = 0; i < rowsPerPage && currentRow < rows.length; i++, currentRow++) {
-              const row = rows[currentRow].cloneNode(true);
-              tbody.appendChild(row);
-          }
-          pageTable.appendChild(tbody);
+            <div class="double-line"></div>
 
-          // Append the pageTable to the body for rendering
-          document.body.appendChild(pageTable);
+            <div>${printArea}</div>
 
-          // Convert the table page to canvas
-          const canvas = await html2canvas(pageTable, {
-              scale: 1,
-              useCORS: true
-          });
+            <div class="dashed-line"></div>
+            <div class="text-center" style="font-size: 9px; margin-top: 6px;">*** END OF REPORT ***</div>
 
-          // Remove the pageTable from the body after rendering
-          document.body.removeChild(pageTable);
+            <script>
+                window.onload = function() {
+                    window.print();
+                    setTimeout(function() { window.close(); }, 750);
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+    printWin.document.close();
+}
 
-          const imgData = canvas.toDataURL('image/png');
+async function downloadPharmacyReportPDF() {
+    const downloadBtn = document.getElementById('btnDownloadPdf');
+    const originalBtnHtml = downloadBtn ? downloadBtn.innerHTML : '';
 
-          // Calculate image dimensions to fit into PDF
-          const imgWidth = 595.28; // A4 width in points
-          const pageHeight = 841.89; // A4 height in points
-          const imgHeight = canvas.height * imgWidth / canvas.width;
-
-          if (currentPage > 0) {
-              doc.addPage();
-          }
-          doc.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-          currentPage++;
-      }
-
-      // Add generated date and time at the bottom
-      const now = new Date();
-      const options = {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit'
-      };
-      const dateTimeString = now.toLocaleString('en-US', options);
-      //doc.text(dateTimeString, 40, doc.internal.pageSize.height - 30);
-
-      const currentDate = new Date().toISOString().split('T')[0];
-      const fileName = `Pharmacy Report ${currentDate}.pdf`;
-      doc.save(fileName);
-    }async function printModel() {
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'pt',
-        format: 'a4'
-    });
-
-    const table = document.getElementById('modeltable');
-    const rows = table.querySelectorAll('tbody tr');
-    const footerRow = table.querySelector('tfoot tr');  // Get the footer row
-    const rowsPerPage = 45;
-    let currentPage = 0;
-    let currentRow = 0;
-
-    while (currentRow < rows.length) {
-        const pageTable = document.createElement('table');
-        pageTable.className = 'table modeltable table-borderless text-sm';
-
-        const header = table.querySelector('thead').cloneNode(true);
-        pageTable.appendChild(header);
-
-        const tbody = document.createElement('tbody');
-        for (let i = 0; i < rowsPerPage && currentRow < rows.length; i++, currentRow++) {
-            const row = rows[currentRow].cloneNode(true);
-            tbody.appendChild(row);
-        }
-        pageTable.appendChild(tbody);
-
-        // Append the footer row to each page
-        if (currentRow >= rows.length) {
-            const tfoot = document.createElement('tfoot');
-            tfoot.appendChild(footerRow.cloneNode(true));
-            pageTable.appendChild(tfoot);
-        }
-
-        document.body.appendChild(pageTable);
-
-        const canvas = await html2canvas(pageTable, {
-            scale: 1,
-            useCORS: true
-        });
-
-        document.body.removeChild(pageTable);
-
-        const imgData = canvas.toDataURL('image/png');
-
-        const imgWidth = 595.28;
-        const pageHeight = 839.89;
-        const imgHeight = canvas.height * imgWidth / canvas.width;
-
-        if (currentPage > 0) {
-            doc.addPage();
-        }
-        doc.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-        currentPage++;
+    // Validate table data before downloading
+    const tableBody = document.querySelector('#modeltable tbody');
+    if (!tableBody || !tableBody.rows || tableBody.rows.length === 0 || tableBody.rows[0].cells.length <= 1) {
+        alert('No pharmacy dispensing records found to download. Please select a date and filter first.');
+        return;
     }
 
-    const now = new Date();
-    const options = {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-    };
-    const dateTimeString = now.toLocaleString('en-US', options);
+    const modalDate = document.getElementById('modalDate').value || new Date().toISOString().split('T')[0];
+    const kpiVisits = document.getElementById('kpiTotalVisits').textContent;
+    const kpiItems = document.getElementById('kpiTotalItems').textContent;
+    const kpiGrandTotal = document.getElementById('kpiGrandTotal').textContent;
+    const printAreaContent = document.getElementById('printArea').innerHTML;
 
-    const currentDate = new Date().toISOString().split('T')[0];
-    const fileName = `Pharmacy Report ${currentDate}.pdf`;
-    doc.save(fileName);
+    // Show temporary downloading feedback
+    if (downloadBtn) {
+        downloadBtn.disabled = true;
+        downloadBtn.style.opacity = '0.75';
+        downloadBtn.innerHTML = `
+            <svg class="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="animation: spin 1s linear infinite;">
+                <circle opacity="0.25" cx="12" cy="12" r="10" stroke="currentColor"></circle>
+                <path opacity="0.75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span>DOWNLOADING...</span>
+        `;
+    }
+
+    // Build standalone clean container for the PDF
+    const pdfContainer = document.createElement('div');
+    pdfContainer.style.padding = '16px';
+    pdfContainer.style.background = '#ffffff';
+    pdfContainer.style.fontFamily = "'Segoe UI', Arial, sans-serif";
+    pdfContainer.style.color = '#1e293b';
+    pdfContainer.style.fontSize = '12px';
+
+    pdfContainer.innerHTML = `
+        <div style="display: flex; gap: 12px; margin-bottom: 16px; background: #f8fafc; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 6px;">
+            <div style="flex: 1; border-left: 3px solid #0d9488; padding-left: 8px;">
+                <div style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Total Visits / Serials</div>
+                <div style="font-size: 15px; font-weight: bold; color: #0f172a; margin-top: 2px;">${kpiVisits}</div>
+            </div>
+            <div style="flex: 1; border-left: 3px solid #3b82f6; padding-left: 8px;">
+                <div style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Total Items Dispensed</div>
+                <div style="font-size: 15px; font-weight: bold; color: #0f172a; margin-top: 2px;">${kpiItems}</div>
+            </div>
+            <div style="flex: 1; border-left: 3px solid #16a34a; padding-left: 8px;">
+                <div style="font-size: 10px; font-weight: bold; color: #64748b; text-transform: uppercase;">Grand Total Revenue</div>
+                <div style="font-size: 15px; font-weight: bold; color: #16a34a; margin-top: 2px;">${kpiGrandTotal}</div>
+            </div>
+        </div>
+        ${printAreaContent}
+    `;
+
+    const opt = {
+        margin: [10, 10, 10, 10],
+        filename: `Pharmacy_Dispensing_Report_${modalDate}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    };
+
+    try {
+        if (typeof html2pdf !== 'function') {
+            throw new Error('PDF generator library (html2pdf) is not loaded.');
+        }
+        const worker = html2pdf().set(opt).from(pdfContainer).toPdf();
+        const doc = await worker.get('pdf');
+        doc.save(`Pharmacy_Dispensing_Report_${modalDate}.pdf`);
+    } catch (err) {
+        console.error('PDF download error:', err);
+        alert('Failed to generate PDF: ' + err.message);
+    } finally {
+        if (downloadBtn) {
+            downloadBtn.disabled = false;
+            downloadBtn.style.opacity = '1';
+            downloadBtn.innerHTML = originalBtnHtml;
+        }
+    }
+}
+
+function printModel() {
+    downloadPharmacyReportPDF();
 }
 
 
@@ -778,34 +1293,39 @@ function save(status) {
     // Pushing initial row general data to the generalDataArray
     generalDataArray.push(generalDataInitial);
 
-    // Collecting data from additional rows
-    const rowCount = rowCounter + 1; // Get total number of rows including initial row
-    for (let i = 0; i < rowCount; i++) {
-        let dPrice = 1 ;
-        const mediName = document.getElementById(`mediName_${i}`).value;
-        const morning = document.getElementById(`morning_${i}`).value;
-        const noon = document.getElementById(`noon_${i}`).value;
-        const evening = document.getElementById(`evening_${i}`).value;
-        const night = document.getElementById(`night_${i}`).value;
-        const days = document.getElementById(`days_${i}`).value;
-        const qty = document.getElementById(`qty_${i}`).value;
-        const cost = document.getElementById(`cost_${i}`).value;
-        const add = document.getElementById(`add_${i}`).value;
-        const discount = document.getElementById(`dis_${i}`).value;
-        const dp = document.getElementById(`dp_${i}`).value;
-        let rowQty = document.getElementById(`rowQty_${i}`).value;
+    // Collecting data from active table rows
+    const tableRows = document.querySelectorAll('#pharmacyTable tbody tr');
+    tableRows.forEach(row => {
+        const selectElem = row.querySelector('select[name^="mediName_"]');
+        if (!selectElem) return;
 
-        if(status == 'QUOTATION'){
-        console.log('QUOTATION');
-        dPrice = dp/10000;
-        rowQty = parseFloat(rowQty)+ parseFloat(qty);
-      }
-      else{
-        console.log('my bad');
-        dPrice = dp;
-      }
-        // Creating an object for the medication data of each row
+        const medId = parseInt(selectElem.value, 10);
+        if (!medId) {
+            return; // Skip empty / unselected rows
+        }
+        const selectedMed = medicinesById[String(medId)] || null;
+        const mediName = selectedMed ? `${selectedMed.mediName} - ${selectedMed.name}` : selectElem.options[selectElem.selectedIndex]?.text || '';
+
+        const morning = row.querySelector('input[name^="morning_"]')?.value || 0;
+        const noon = row.querySelector('input[name^="noon_"]')?.value || 0;
+        const evening = row.querySelector('input[name^="evening_"]')?.value || 0;
+        const night = row.querySelector('input[name^="night_"]')?.value || 0;
+        const days = row.querySelector('input[name^="days_"]')?.value || 0;
+        const qty = row.querySelector('input[name^="qty_"]')?.value || 0;
+        const cost = row.querySelector('input[name^="cost_"]')?.value || 0;
+        const add = row.querySelector('input[name^="add_"]')?.value || 0;
+        const discount = row.querySelector('input[name^="dis_"]')?.value || 0;
+        const dp = row.querySelector('input[name^="dp_"]')?.value || 0;
+        let rowQty = row.querySelector('input[name^="rowQty_"]')?.value || 0;
+
+        let dPrice = dp;
+        if (status === 'QUOTATION') {
+            rowQty = parseFloat(rowQty) + parseFloat(qty);
+        }
+
         const medicationData = {
+            medicine_id: medId,
+            brand_id: selectedMed ? (parseInt(selectedMed.brand_id, 10) || 0) : 0,
             name: mediName,
             morning: morning,
             noon: noon,
@@ -814,20 +1334,16 @@ function save(status) {
             days: days,
             qty: qty,
             cost: cost,
-            discount : discount,
-            dPrice : dPrice,
+            discount: discount,
+            dPrice: dPrice,
             additionalNotes: add
         };
-        
-        console.log('medicationData',medicationData);
 
-        // Pushing medication data of each row to the medicationDataArray
         medicationDataArray.push(medicationData);
 
-        // Adding status, name, and rowQty to updateData array
         const [genericName, companyName] = mediName.split(" - ");
-        if(rowQty <= 0){
-          rowQty = 0;
+        if (rowQty <= 0) {
+            rowQty = 0;
         }
         updateData.push({
             status: status,
@@ -835,8 +1351,7 @@ function save(status) {
             companyName: companyName,
             rowQty: rowQty
         });
-
-    }
+    });
 
     // Pushing general data array and medication data array into collectedData array
     collectedData.push(generalDataArray);
@@ -855,98 +1370,102 @@ function save(status) {
     
 
 
-// Sending collected data to server via AJAX
+    // Sending collected data to server via AJAX
+    if (!serial || serial === 'Serial Number' || serial.trim() === '') {
+        alert('PLEASE SELECT A SERIAL NUMBER');
+        return;
+    }
 
-
-
-if(serial=='Serial Number'){
-   alert('PLEASE SELECT A SERIAL NUMBER');
-}
-else{
- 
-  $(document).ready(function() {
-    
-    /// Make AJAX request to updateStock.php
-    $.ajax({
-        url: './attributes/updateStock.php',
-        type: 'POST',
-        contentType: 'application/json',
-        data: JSON.stringify(updateData),
-        success: function(response) {
-           // console.log('Response:', response);
-        },
-        error: function(xhr, status, error) {
-            alert('Error:', error);
-        }
-    });});
+    if (medicationDataArray.length === 0) {
+        alert('CANNOT SAVE: NO VALID MEDICATIONS ENTERED.');
+        return;
+    }
 
     const xhr = new XMLHttpRequest();
-xhr.open('POST', './attributes/sendPharmacy.php');
-xhr.setRequestHeader('Content-Type', 'application/json');
-xhr.onload = function() {
-    if (xhr.status === 200) {
-        const response = JSON.parse(xhr.responseText);
-        if (response.success) {
-            alert('Respons:.', response);
-            location.reload();
+    xhr.open('POST', './api/pharmacy/send.php');
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.onload = function() {
+        if (xhr.status === 200) {
+            const response = JSON.parse(xhr.responseText);
+            if (response.success) {
+                alert('Saved successfully');
+                location.reload();
+            } else {
+                alert('Error saving data: ' + response.message);
+            }
         } else {
-            alert('Error saving data:', response.message);
+            alert('Error saving data: ' + xhr.statusText);
         }
-    } else {
-      alert('Error saving data:', xhr.statusText);
-    }
-};
-xhr.send(JSON.stringify(sendingData));
-
-}
-
+    };
+    xhr.send(JSON.stringify(sendingData));
 }
 
 
 
 
     function printReceipt() {
-      // Get the values to be printed
-     // const name = document.getElementById('name').value;
-      totalCost = parseFloat(document.getElementById('total').value).toFixed(2);
-      dpTotal = parseFloat(document.getElementById('dpTotal').value).toFixed(2);
-      const currentDate = new Date().toLocaleDateString(); // Get the current date
-      const currentTime = new Date().toLocaleTimeString();
       let billNo = document.getElementById('serial').value;
+      if (!billNo || billNo === 'Serial Number' || billNo.trim() === '') {
+          alert('PLEASE SELECT A SERIAL NUMBER FIRST');
+          return;
+      }
 
       // Get table data
       const tableRows = document.querySelectorAll('#pharmacyTable tbody tr');
 
       // Construct the content of the receipt including the table
       let tableRowsContent = '';
+      let validItemCount = 0;
+
       tableRows.forEach(row => {
-        const itemCode = row.querySelector('select[name^="mediName_"]').value;
-        console.log('itemCode',itemCode);
-        const [generic, name] = itemCode.split(' - ');
-        const qty = row.querySelector('input[name^="qty_"]').value;
-        const uPrice = row.querySelector('input[name^="up_"]').value;
-        let cost = parseFloat(row.querySelector('input[name^="cost_"]').value).toFixed(2); // Convert to float and round to 2 decimal places
-        let dp = parseFloat(row.querySelector('input[name^="dp_"]').value).toFixed(2); // Convert to float and round to 2 decimal places
+        const selectElem = row.querySelector('select[name^="mediName_"]');
+        if (!selectElem) return;
+        const itemVal = (selectElem.value || '').trim();
+        const medId = parseInt(itemVal, 10);
+        if (!medId) {
+          return;
+        }
+
+        const qty = parseFloat(row.querySelector('input[name^="qty_"]')?.value || 0);
+        if (qty <= 0) {
+          return;
+        }
+
+        validItemCount++;
+        const selectedMed = medicinesById[String(medId)] || null;
+        const name = selectedMed ? selectedMed.name : (selectElem.options[selectElem.selectedIndex]?.text || '');
+        const uPrice = parseFloat(row.querySelector('input[name^="up_"]')?.value || 0).toFixed(2);
+        let cost = parseFloat(row.querySelector('input[name^="cost_"]')?.value || 0).toFixed(2);
+
         tableRowsContent += `
-          <tr style="font-size:15px;">
-            <td style="text-align:start; font-size:12px;">${name}</td>
-            <td style="text-align:start; font-size:12px;">@</td>
-            <td style="text-align:start; font-size:12px;" >${uPrice}</td>
-            <td style="text-align:center; font-size:12px;">X</td>
-            <td style="text-align:start; font-size:12px;" >${qty}</td>
-            <td style="text-align:end; font-size:12px;" >${cost}</td>
+          <tr>
+            <td style="text-align:start; font-size:11px; padding:1px 2px;">${name}</td>
+            <td style="text-align:center; font-size:11px; white-space:nowrap; padding:1px 2px;">@</td>
+            <td style="text-align:start; font-size:11px; white-space:nowrap; padding:1px 2px;">${uPrice}</td>
+            <td style="text-align:center; font-size:11px; white-space:nowrap; padding:1px 2px;">X</td>
+            <td style="text-align:start; font-size:11px; white-space:nowrap; padding:1px 2px;">${qty}</td>
+            <td style="text-align:end; font-size:11px; white-space:nowrap; padding:1px 0 1px 4px;">${cost}</td>
           </tr>
-         
         `;
       });
+
+      if (validItemCount === 0) {
+          alert('CANNOT PRINT QUOTATION: PLEASE SELECT AT LEAST ONE MEDICINE WITH QUANTITY GREATER THAN ZERO.');
+          return;
+      }
+
+      totalCost = parseFloat(document.getElementById('total').value || 0).toFixed(2);
+      dpTotal = parseFloat(document.getElementById('dpTotal').value || 0).toFixed(2);
+      const currentDate = new Date().toLocaleDateString(); // Get the current date
+      const currentTime = new Date().toLocaleTimeString();
 
       // Construct the receipt content
       const receiptContent = `
   
       <h1><center>RECIEPT</center></h1>
       <label><center>Bill No :${billNo}</center></label>
-      <div class="row">
-        <div class="col-12 text-center">
+      <div class="flex flex-wrap -mx-3 w-full">
+        <div class="w-full px-3 text-center">
         <center>  <p>${currentDate} <strong>,</strong> ${currentTime}</p> </center>
         </div>
       </div>
@@ -960,12 +1479,12 @@ xhr.send(JSON.stringify(sendingData));
           <td colspan="6" ><hr></td>
           </tr>
           <tr>
-            <td style="font-size:25px;" colspan="5" class="mt-2" >TOTAL:</td>
-            <td style="text-align:end; font-size:25px;" >${totalCost}</td>
+            <td style="font-size:18px; white-space:nowrap;" colspan="5" class="mt-2" >TOTAL:</td>
+            <td style="text-align:end; font-size:18px; white-space:nowrap;" >${totalCost}</td>
           </tr>
           <tr>
-            <td style="font-size:25px;" colspan="5">DISCOUNTED TOTAL:</td>
-            <td style="text-align:end; font-size:25px;" >${dpTotal}</td>
+            <td style="font-size:18px; white-space:nowrap;" colspan="5">DISCOUNTED TOTAL:</td>
+            <td style="text-align:end; font-size:18px; white-space:nowrap;" >${dpTotal}</td>
           </tr>
         </tfoot>
       </table>
@@ -1022,7 +1541,7 @@ xhr.send(JSON.stringify(sendingData));
             <center>    <p style="font-size: 5px ;"  >© 2024,made by Cryptech Solutions for a better web.<br>
                 +94704973144 | +94775450990 | admin@mdlukavishka.online
                 </p></center>
-          </body>
+</body>
         </html>
       `);
       iframeDoc.close();
@@ -1039,26 +1558,39 @@ xhr.send(JSON.stringify(sendingData));
 
 
     function printANDsave(){
-      //const name = document.getElementById('name').value;
-      totalCost = parseFloat(document.getElementById('total').value).toFixed(2);
-      dpTotal = parseFloat(document.getElementById('dpTotal').value).toFixed(2);
-      const currentDate = new Date().toLocaleDateString(); // Get the current date
-      const currentTime = new Date().toLocaleTimeString();
       let billNo = document.getElementById('serial').value;
+      if (!billNo || billNo === 'Serial Number' || billNo.trim() === '') {
+          alert('PLEASE SELECT A SERIAL NUMBER FIRST');
+          return;
+      }
 
       // Get table data
       const tableRows = document.querySelectorAll('#pharmacyTable tbody tr');
 
       // Construct the content of the receipt including the table
       let tableRowsContent = '';
+      let validItemCount = 0;
+
       tableRows.forEach(row => {
-        const itemCode = row.querySelector('select[name^="mediName_"]').value;
-        //console.log('itemCode',itemCode);
-        const [generic, name] = itemCode.split(' - ');
-        const qty = row.querySelector('input[name^="qty_"]').value;
-        const uPrice = row.querySelector('input[name^="up_"]').value;
-        let cost = parseFloat(row.querySelector('input[name^="cost_"]').value).toFixed(2); // Convert to float and round to 2 decimal places
-        let dp = parseFloat(row.querySelector('input[name^="dp_"]').value).toFixed(2); // Convert to float and round to 2 decimal places
+        const selectElem = row.querySelector('select[name^="mediName_"]');
+        if (!selectElem) return;
+        const itemVal = (selectElem.value || '').trim();
+        const medId = parseInt(itemVal, 10);
+        if (!medId) {
+          return;
+        }
+
+        const qty = parseFloat(row.querySelector('input[name^="qty_"]')?.value || 0);
+        if (qty <= 0) {
+          return;
+        }
+
+        validItemCount++;
+        const selectedMed = medicinesById[String(medId)] || null;
+        const name = selectedMed ? selectedMed.name : (selectElem.options[selectElem.selectedIndex]?.text || '');
+        const uPrice = parseFloat(row.querySelector('input[name^="up_"]')?.value || 0).toFixed(2);
+        let cost = parseFloat(row.querySelector('input[name^="cost_"]')?.value || 0).toFixed(2);
+
         tableRowsContent += `
           <tr>
             <td style="text-align:start; font-size:15px;">${name}</td>
@@ -1067,11 +1599,19 @@ xhr.send(JSON.stringify(sendingData));
             <td style="text-align:center; font-size:15px;">X</td>
             <td style="text-align:start; font-size:15px;" >${qty}</td>
             <td style="text-align:end; font-size:15px;" >${cost}</td>
-            
           </tr>
-         
         `;
       });
+
+      if (validItemCount === 0) {
+          alert('CANNOT PRINT: PLEASE SELECT AT LEAST ONE MEDICINE WITH QUANTITY GREATER THAN ZERO.');
+          return;
+      }
+
+      totalCost = parseFloat(document.getElementById('total').value || 0).toFixed(2);
+      dpTotal = parseFloat(document.getElementById('dpTotal').value || 0).toFixed(2);
+      const currentDate = new Date().toLocaleDateString(); // Get the current date
+      const currentTime = new Date().toLocaleTimeString();
 
 
       // Construct the receipt content
@@ -1081,8 +1621,8 @@ xhr.send(JSON.stringify(sendingData));
       <br><br>
       <h1><center>RECIEPT</center></h1>
       <label><center>Bill No :${billNo}</center></label>
-      <div class="row">
-        <div class="col-12 text-center">
+      <div class="flex flex-wrap -mx-3 w-full">
+        <div class="w-full px-3 text-center">
         <center>  <p>${currentDate} <strong>,</strong> ${currentTime}</p> </center>
         </div>
       </div>
@@ -1177,41 +1717,42 @@ xhr.send(JSON.stringify(sendingData));
     document.addEventListener("DOMContentLoaded", function() {
     let data; // Declare data variable outside of the fetch chain
 
-    fetch('./attributes/fetchPatientDeta.php')
+    fetch('./api/pharmacy/fetch-patients.php')
         .then(response => response.json())
         .then(fetchedData => {
             data = fetchedData; // Assign fetchedData to the data variable
             // Log the fetched data to the console for verification
            // console.log("Fetched Data:", data);
 
-            // Get today's date in the format YYYY-MM-DD
-            const today = new Date();
-            const todayStr = today.toISOString().split('T')[0];
-
-            // Filter data for entries created today with jd value = null
-            const filteredData = data.filter(item => {
-                const createdAtDate = item.created_at.split(' ')[0];
-                return createdAtDate === todayStr && item.jd === null;
-            });
-
-            // Log the filtered data to the console for verification
-            //console.log("Filtered Data:", filteredData);
+            // Filter data for entries with jd value = null (active unpaid sessions)
+            const filteredData = data.filter(item => item.jd === null);
 
             // Sort the filtered data array in descending order based on serial numbers
             filteredData.sort((a, b) => b.serial - a.serial);
 
             // Populate the <select> element with filtered data using Select2
-            $('#serial').select2({
-                data: filteredData.map(item => ({ id: item.serial, text: item.serial })),
-                tags: true,
+            const $serialSelect = $('#serial');
+            $serialSelect.empty().append('<option value="">Search for serial...</option>');
+            filteredData.forEach(item => {
+                const label = item.name ? `${item.serial} - ${item.name}` : `${item.serial}`;
+                $serialSelect.append(new Option(label, item.serial, false, false));
+            });
+
+            $serialSelect.select2({
                 placeholder: 'Search for serial...',
-                allowClear: true
+                allowClear: true,
+                width: '100%'
             });
 
             $('#serial').on('change', function (e) {
                 const selectedSerial = $(this).val();
                 displayNameAge(selectedSerial);
                 fetchMedicinesData();
+                enableSelectMenu(selectedSerial);
+            });
+
+            $('#serial').on('select2:clear', function (e) {
+                enableSelectMenu('');
             });
         })
         .catch(error => {
@@ -1257,8 +1798,52 @@ xhr.send(JSON.stringify(sendingData));
 
 
     let rowCounter = 0; // Counter for generating unique row IDs
+    let medicinesData = null; // Variable to store fetched data
+    let medicinesById = {}; // Lookup map keyed by medicine_id
+    let medicinesDataPromise = null;
 
-    function addNewRow() {
+    function fetchMedicinesData() {
+      if (medicinesData) {
+        return Promise.resolve(medicinesData);
+      }
+      if (medicinesDataPromise) {
+        return medicinesDataPromise;
+      }
+      medicinesDataPromise = fetch('./api/pharmacy/fetch-medicines.php')
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('Network response was not ok');
+          }
+          return response.json();
+        })
+        .then(data => {
+          medicinesData = data;
+          medicinesById = {};
+          (data || []).forEach(item => {
+            medicinesById[String(item.medicine_id)] = item;
+          });
+          // Populate any row selects that currently have no options
+          const selects = document.querySelectorAll('#pharmacyTable tbody select[name^="mediName_"]');
+          selects.forEach(sel => {
+            if (!sel.choices && sel.id) {
+              populateSelectWithMedicines(sel.id);
+            }
+          });
+          return medicinesData;
+        })
+        .catch(error => {
+          console.error('There was a problem with the fetch operation:', error);
+          medicinesDataPromise = null;
+        });
+      return medicinesDataPromise;
+    }
+
+    async function addNewRow() {
+        if (!hasSelectedSerial()) {
+            alert('PLEASE SELECT A SERIAL NUMBER FIRST');
+            return;
+        }
+
         // Increment row counter to generate unique IDs
         rowCounter++;
 
@@ -1275,77 +1860,45 @@ xhr.send(JSON.stringify(sendingData));
         newRow.innerHTML = `
             <td>
                 <select class="form-select" name="mediName_${rowCounter}" id="mediName_${rowCounter}">
-                <option>SELECT</option>
-
+                    <option value="">SELECT</option>
                 </select>
             </td>
-            <td><input type="number" name="morning_${rowCounter}" id="morning_${rowCounter}" class="morning-meds-input "  min = '0'></td>
-            <td><input type="number" name="noon_${rowCounter}" id="noon_${rowCounter}" class="noon-meds-input l"  min = '0'></td>
-            <td><input type="number" name="evening_${rowCounter}" id="evening_${rowCounter}" class="night-meds-input "  min = '0'></td>
-            <td><input type="number" name="night_${rowCounter}" id="night_${rowCounter}" class="remark-input "  min = '0'></td>
-            <td><input type="number" name="days_${rowCounter}" id="days_${rowCounter}" class="days-input "  min = '0'></td>
+            <td><input type="number" name="morning_${rowCounter}" id="morning_${rowCounter}" class="morning-meds-input" min="0"></td>
+            <td><input type="number" name="noon_${rowCounter}" id="noon_${rowCounter}" class="noon-meds-input" min="0"></td>
+            <td><input type="number" name="evening_${rowCounter}" id="evening_${rowCounter}" class="night-meds-input" min="0"></td>
+            <td><input type="number" name="night_${rowCounter}" id="night_${rowCounter}" class="remark-input" min="0"></td>
+            <td><input type="number" name="days_${rowCounter}" id="days_${rowCounter}" class="days-input" min="0"></td>
             <td>
-              <input type="number" name="qty_${rowCounter}" id="qty_${rowCounter}" class="days-input "  min = '0'>
+              <input type="number" name="qty_${rowCounter}" id="qty_${rowCounter}" class="days-input" min="0">
               <input type="number" name="staticQty_${rowCounter}" id="staticQty_${rowCounter}" value="" hidden>
               <input type="number" name="rowQty_${rowCounter}" id="rowQty_${rowCounter}" value="" hidden>
-              <input name="up_${rowCounter}" id="up_${rowCounter}" type="number" hidden >
+              <input name="up_${rowCounter}" id="up_${rowCounter}" type="number" hidden>
             </td>
-            <td><input name="add_${rowCounter}" id="add_${rowCounter}" type="number"  min = '0'></td>
-            <td><input class="text-end" name="dis_${rowCounter}" id="dis_${rowCounter}" type="number"  min = '0'></td>
-            <td><input class="text-end cost-input" name="cost_${rowCounter}" id="cost_${rowCounter}" type="number" readonly  min = '0'></td>
-            <td><input class="text-end  cost-input" name="dp_${rowCounter}" id="dp_${rowCounter}" type="number"  readonly min = '0'></td>
-
-
+            <td><input name="add_${rowCounter}" id="add_${rowCounter}" type="number" min="0"></td>
+            <td><input class="text-right" name="dis_${rowCounter}" id="dis_${rowCounter}" type="number" min="0"></td>
+            <td><input class="text-right cost-input" name="cost_${rowCounter}" id="cost_${rowCounter}" type="number" readonly min="0"></td>
+            <td><input class="text-right cost-input" name="dp_${rowCounter}" id="dp_${rowCounter}" type="number" readonly min="0"></td>
+            <td>
+                <button type="button" class="btn-row-delete" onclick="removeRow(this)" title="Delete Row">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                </button>
+            </td>
         `;
 
         // Append the new row to the pharmacy table
         pharmacyTable.appendChild(newRow);
 
-        // Populate the select element in the new row with medicines data
+        // Ensure medicinesData is loaded, then populate
+        if (!medicinesData) {
+            await fetchMedicinesData();
+        }
         populateSelectWithMedicines(`mediName_${rowCounter}`);
 
-        // Recalculate sum and cost for the new row
-        captureInputValuesAndCalculateSum(rowCounter,null);
-        //console.log('rowCounter',rowCounter);
-
-    }
-
-
-    let medicinesData = null; // Variable to store fetched data
-
-    function fetchMedicinesData() {
-      return fetch('./attributes/fetchMedicines.php') // Replace 'path_to_php_file.php' with the actual path to your PHP file
-        .then(response => {
-          if (!response.ok) {
-            throw new Error('Network response was not ok');
-          alert('SOMTHING NOT OK. PLEASE CONTACT DEVELOPER');
-
-          }
-          return response.json();
-        })
-        .then(data => {
-          medicinesData = data; // Store the fetched data in the variable
-          //console.log('medicinesData',medicinesData);
-          // Ensure medicinesData is fetched before accessing it
-            if (medicinesData) {
-            // Loop through each item in medicinesData
-            medicinesData.forEach(item => {
-                // Log the combination of "mediName" and "name"
-                //console.log( item.name+ " - " +item.mediName );
-                //console.log( item.name+ " - " +item.mediName , 'for' ,rowCounter );
-
-            });
-            } else {
-            console.log("Medicines data not fetched yet."); // Handle case where data is not fetched yet
-            }
-
-          // Call the function to populate the select element
-          populateSelectWithMedicines(`mediName_${rowCounter}`);
-        })
-        .catch(error => {
-          console.error('There was a problem with the fetch operation:', error);
-          alert('SOMTHING NOT OK. PLEASE CONTACT DEVELOPER');
-        });
+        // Recalculate sum and cost for the new row (pass DOM row)
+        captureInputValuesAndCalculateSum(newRow, null);
     }
 
     // Call the function to fetch the data
@@ -1397,9 +1950,9 @@ xhr.send(JSON.stringify(sendingData));
 
         const dp = cost - dis;
         //console.log('dp', dp);
-        document.getElementById(`cost_${rowIndex}`).value = cost;
+        document.getElementById(`cost_${rowIndex}`).value = cost.toFixed(2);
         document.getElementById(`qty_${rowIndex}`).value = sum;
-        document.getElementById(`dp_${rowIndex}`).value = dp;
+        document.getElementById(`dp_${rowIndex}`).value = dp.toFixed(2);
 
 
         //reduce qt from stock
@@ -1425,7 +1978,7 @@ xhr.send(JSON.stringify(sendingData));
         const addValues = parseFloat(document.getElementById(`add_${rowIndex}`).value) || 0;
 
         const cost = qtyValue * fetchCost;
-        document.getElementById(`cost_${rowIndex}`).value = cost;
+        document.getElementById(`cost_${rowIndex}`).value = cost.toFixed(2);
         
 
         // Update total cost when individual rows change
@@ -1446,51 +1999,73 @@ xhr.send(JSON.stringify(sendingData));
    
 
 
-    // Function to update total cost
-    function updateTotalCost() {
-      if (!costInput) {
-        console.error('costInput is not defined');
-        alert('SOMTHING NOT OK. PLEASE CONTACT DEVELOPER');
-        return;
-      }
+    // Function to remove a row or reset if it is the only remaining row
+    function removeRow(button) {
+        const row = button ? button.closest('tr') : null;
+        if (!row) return;
 
+        const tbody = document.querySelector('#pharmacyTable tbody');
+        const allRows = tbody ? tbody.querySelectorAll('tr') : [];
+
+        // If only one row remains, reset its values instead of leaving an empty table
+        if (allRows.length <= 1) {
+            resetRowInputs(row);
+        } else {
+            const select = row.querySelector('select');
+            if (select && select.choices && typeof select.choices.destroy === 'function') {
+                try { select.choices.destroy(); } catch(e) {}
+            }
+            row.remove();
+        }
+
+        // Recalculate totals immediately
+        updateTotalCost();
+    }
+
+    function resetRowInputs(row) {
+        if (!row) return;
+        const inputs = row.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.value = '';
+        });
+        const select = row.querySelector('select');
+        if (select) {
+            select.value = 'SELECT';
+            if (select.choices) {
+                try {
+                    select.choices.setChoiceByValue('SELECT');
+                } catch(e) {}
+            }
+        }
+        updateTotalCost();
+    }
+
+    // Function to update total cost dynamically from active rows in table
+    function updateTotalCost() {
       let totalCost = 0;
-      costInput.forEach(input => {
-        const costValue = parseFloat(input.value) || 0;
-        totalCost += costValue;
+      let totaldp = 0;
+
+      const activeRows = document.querySelectorAll('#pharmacyTable tbody tr');
+      activeRows.forEach(row => {
+          const costInput = row.querySelector('input[id^="cost_"]');
+          const dpInput = row.querySelector('input[id^="dp_"]');
+          if (costInput) {
+              totalCost += parseFloat(costInput.value) || 0;
+          }
+          if (dpInput) {
+              totaldp += parseFloat(dpInput.value) || 0;
+          }
       });
+
       const totalCostInput = document.getElementById('total');
       if (totalCostInput) {
-        totalCostInput.value = totalCost;
-       // console.log('totalCost',totalCost)
-      } else {
-        console.error('Total cost input field not found');
-        alert('SOMTHING NOT OK. PLEASE CONTACT DEVELOPER');
-
+        totalCostInput.value = totalCost.toFixed(2);
       }
 
-      if (!dpinput) {
-        console.error('costInput is not defined');
-        alert('SOMTHING NOT OK. PLEASE CONTACT DEVELOPER');
-
-        return;
-      }
-
-      let totaldp = 0;
-      dpinput.forEach(input => {
-        const dpValue = parseFloat(input.value) || 0;
-        totaldp += dpValue;
-      });
       const totaldpInput = document.getElementById('dpTotal');
       if (totaldpInput) {
-        totaldpInput.value = totaldp;
-       // console.log('totaldp',totaldp)
-      } else {
-        console.error('Total cost input field not found');
-        alert('SOMTHING NOT OK. PLEASE CONTACT DEVELOPER');
-
+        totaldpInput.value = totaldp.toFixed(2);
       }
-     
     }
 
 
@@ -1498,101 +2073,106 @@ xhr.send(JSON.stringify(sendingData));
     function populateSelectWithMedicines(selectId) {
       // Get the select element by its ID
       const selectElement = document.getElementById(selectId);
+      if (!selectElement) return;
+
       const number = selectId.match(/\d+/);
-
-      // Check if number is found
-      if (number) {
-        // Log the extracted number to the console
-        //console.log('Number:', number[0]);
-      } else {
-        console.log('No number found in selectId');
-      }
-
-     // console.log('selectId', selectId);
 
       // Ensure medicinesData is fetched before populating the select
       if (medicinesData) {
-        // Clear existing options
+        // Destroy existing choices instance if any
+        if (selectElement.choices && typeof selectElement.choices.destroy === 'function') {
+          try { selectElement.choices.destroy(); } catch(e) {}
+          selectElement.choices = null;
+        }
+
+        // Clear existing options except default placeholder
+        selectElement.innerHTML = '<option value="">SELECT</option>';
 
         // Loop through each item in medicinesData and add it as an option
         medicinesData.forEach(item => {
           const option = document.createElement('option');
-          option.value = item.mediName + " - " + item.name; // Set the value of the option
-          option.text = item.name + " - " + item.mediName; // Set the text of the option
+          option.value = String(item.medicine_id); // Exact medicine ID
+          option.text = item.name + " - " + item.mediName; // Display text unchanged
           selectElement.appendChild(option); // Append the option to the select element
         });
 
         // Initialize Choices.js for the select element to make it searchable
-        new Choices(selectElement, {
+        const choicesInstance = new Choices(selectElement, {
           searchEnabled: true,
           placeholder: true,
+          placeholderValue: 'SELECT',
           itemSelectText: '',
+          shouldSort: false,
+          position: 'auto',
           classNames: {
               containerOuter: 'choices',
               listDropdown: 'choices__list',
               itemChoice: 'choices__item',
           }
         });
+        selectElement.choices = choicesInstance;
+
+        if (!hasSelectedSerial()) {
+          selectElement.disabled = true;
+          try { choicesInstance.disable(); } catch(e) {}
+        }
+
+        // When dropdown opens/closes, toggle class on the parent tr for rock-solid z-index stacking
+        const parentRow = selectElement.closest('tr');
+        selectElement.addEventListener('showDropdown', function() {
+            if (parentRow) parentRow.classList.add('has-open-choices');
+        });
+        selectElement.addEventListener('hideDropdown', function() {
+            if (parentRow) parentRow.classList.remove('has-open-choices');
+        });
 
         // Add event listener to update cost input field when selection changes
         selectElement.addEventListener('change', function(event) {
         const selectedOptionValue = event.target.value;
-        //console.log('selectedOptionValue', selectedOptionValue);
         let selectedMedicine;
-        let selectedOptionTrimmed;
-
         if (selectedOptionValue) {
-          selectedOptionTrimmed = selectedOptionValue.trim();
-
-          medicinesData.forEach(item => {
-            const valueBeingChecked = (item.mediName + " - " + item.name).trim();
-            
-            //console.log('Checking:', valueBeingChecked, 'against:', selectedOptionTrimmed);
-            //console.log('Lengths:', valueBeingChecked.length, 'vs', selectedOptionTrimmed.length);
-            
-            if (valueBeingChecked === selectedOptionTrimmed) {
-              //console.log('Match found:', item);
-              selectedMedicine = item; // Assign the found item to selectedMedicine
-            }
-          });
+          selectedMedicine = medicinesById[String(selectedOptionValue).trim()] || null;
 
           // Now selectedMedicine is available here
           if (selectedMedicine) {
-            //console.log('Selected Medicine:', selectedMedicine);
-      // Set the cost value in the input field    staticQty_0
-            document.getElementById(`cost_${number[0]}`).value = selectedMedicine.cost;
-                          document.getElementById(`up_${number[0]}`).value = selectedMedicine.cost;
+            if (number) {
+              const costInput = document.getElementById(`cost_${number[0]}`);
+              const upInput = document.getElementById(`up_${number[0]}`);
+              const staticQtyInput = document.getElementById(`staticQty_${number[0]}`);
+              if (costInput) costInput.value = parseFloat(selectedMedicine.cost || 0).toFixed(2);
+              if (upInput) upInput.value = parseFloat(selectedMedicine.cost || 0).toFixed(2);
+              if (staticQtyInput) staticQtyInput.value = selectedMedicine.qt;
+              const selectedStockInput = document.getElementById('selectedStock');
+              if (selectedStockInput) selectedStockInput.value = selectedMedicine.qt ?? 0;
 
-                          document.getElementById(`staticQty_${number[0]}`).value = selectedMedicine.qt;
-                          //console.log("testing Number:", number[0]);
-
-                          // Fetch the corresponding row element
-                          const row = document.getElementById(`row_${number[0]}`);
-                          if (row) {
-                            // Call the function with the row element and fetchCost
-                            const fetchCost = selectedMedicine.cost;
-                            captureInputValuesAndCalculateSum(row, fetchCost);
-                              //console.log("testing Fetch Cost:", fetchCost);
-                          } else {
-                            //console.log("Row element not found.");
-                          }
-          } else {
-            console.log('No matching medicine found for the selected option value.');
+              // Fetch the corresponding row element
+              const row = document.getElementById(`row_${number[0]}`);
+              if (row) {
+                const fetchCost = selectedMedicine.cost;
+                captureInputValuesAndCalculateSum(row, fetchCost);
+              }
+            }
           }
         } else {
           // Clear cost value if no option is selected
-          document.getElementById('cost_0').value = '';
+          const selectedStockInput = document.getElementById('selectedStock');
+          if (selectedStockInput) selectedStockInput.value = '';
+          if (number) {
+            const costElem = document.getElementById(`cost_${number[0]}`);
+            if (costElem) costElem.value = '';
+          }
+          updateTotalCost();
         }
 
         });
-      } else {
-        //console.log("Medicines data not fetched yet."); // Handle case where data is not fetched yet
       }
     }
 
-    // Call the function to populate the select element
-    populateSelectWithMedicines('mediName_0');
-    captureInputValuesAndCalculateSum(document.getElementById('row_0'), null);
+    // Call the function to fetch medicines and populate initial row
+    fetchMedicinesData().then(() => {
+        populateSelectWithMedicines('mediName_0');
+        captureInputValuesAndCalculateSum(document.getElementById('row_0'), null);
+    });
 
 
 // Initialize an empty array to hold the data globally

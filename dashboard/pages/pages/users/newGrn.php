@@ -1,172 +1,33 @@
 <?php
 session_start();
-
-// Include connection file
-require_once '../../../../connection.php';
-
-// Check if user_id is set in session
-if (isset($_SESSION["user_id"])) {
-
-
-    // Get the user ID from the session
-    $user_id = $_SESSION["user_id"];
-
-    // Prepare SQL query
-    $sql = "SELECT fullName FROM system_user WHERE id = ?";
-
-    // Prepare and execute statement
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("i", $user_id);
-    $stmt->execute();
-
-    // Get result
-    $result = $stmt->get_result();
-
-    // Check if data is found
-    if ($row = $result->fetch_assoc()) {
-        // Extract and display full name
-        $fullName = $row["fullName"];
-    } else {
-        // User not found, display error message
-        echo "Error: User information not found.";
-    }
-
-    // Close statement and connection
-    $stmt->close();
-    $conn->close();
-} else {
-    // User not logged in, redirect to login page
+if (!isset($_SESSION["user_id"])) {
     header("Location: ../../../../index.php");
     exit();
 }
+// Extract page title from old file if possible
+$pageTitle = "NEWGRN";
 ?>
-
-<?php
-$grnId;
-// Check if the 'grnId' parameter is set in the URL
-if (isset($_GET['grnId'])) {
-    // Get the value of the 'grnId' parameter
-    $grnId = 'hidden';
-    // Echo the value
-    //echo "The GRN ID is: " . htmlspecialchars($grnId);
-} else {
-    // If 'grnId' is not set, display an error message
-    // echo "GRN ID is not set in the URL.";
-    $grnId = 'enabled';
-}
-?>
-
-
-
-
-
-
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <link rel="apple-touch-icon" sizes="76x76" href="../../../assets/img/apple-icon.png">
-    <link rel="icon" type="image/png" href="../../../assets/img/favicon.png">
-    <title>
-        NEW GRN
-    </title>
-    <!--     Fonts and icons     -->
-    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700,900|Roboto+Slab:400,700" />
-    <!-- Nucleo Icons -->
-    <link href="../../../assets/css/nucleo-icons.css" rel="stylesheet" />
-    <link href="../../../assets/css/nucleo-svg.css" rel="stylesheet" />
-    <!-- Font Awesome Icons -->
-    <script src="https://kit.fontawesome.com/42d5adcbca.js" crossorigin="anonymous"></script>
-    <!-- Material Icons -->
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-    <!-- CSS Files -->
-    <link id="pagestyle" href="../../../assets/css/material-dashboard.css?v=3.0.6" rel="stylesheet" />
-    <style>
-        /* CSS for the modal content */
-        .modal-content {
-            width: 80%;
-            /* Adjust the width as needed */
-            max-width: 600px;
-            /* Set a maximum width if desired */
-            margin: 0 auto;
-            /* Center the modal content horizontally */
-        }
-
-        /* CSS for the input fields within the modal rows */
-        #userRows .form-control {
-            width: 100%;
-            /* Make the input fields fill the entire width of their container */
-        }
-
-        .bordered-input {
-            border: 1px solid #ced4da;
-            /* Bootstrap's default input border color */
-            border-radius: 0.25rem;
-            /* Bootstrap's default border radius */
-        }
-
-        th {
-            font-size: smaller;
-            text-align: center;
-        }
-
-        input {
-            font-size: smaller;
-            text-align: center;
-        }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title><?= $pageTitle ?></title>
+  <?php include '../../../includes/head.php'; ?>
+  <!-- Retain original Head scripts (Handsontable, etc.) if any were present -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
 </head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased overflow-x-hidden">
+  
+  <?php include '../../../includes/sidebar.php'; ?>
+  <?php include '../../../includes/navbar.php'; ?>
 
-<body class="  bg-gray-200">
-
-    <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg ">
-        <!-- Navbar -->
-        <nav class="navbar navbar-main navbar-expand-lg position-sticky px-0 mx-4 shadow-none border-radius-xl z-index-sticky" id="navbarBlur" data-scroll="true">
-            <div class="container-fluid px-3">
-                <h2 class="ms-4">GRN</h2>
-                <div class="collapse navbar-collapse mt-sm-0 me-md-0 me-sm-4" id="navbar">
-                    <ul class="navbar-nav  justify-content-end">
-                        <li class="nav-item d-xl-none ps-3 d-flex align-items-center">
-                            <a href="javascript:;" class="nav-link text-body p-0" id="iconNavbarSidenav">
-                                <div class="sidenav-toggler-inner">
-                                    <i class="sidenav-toggler-line"></i>
-                                    <i class="sidenav-toggler-line"></i>
-                                    <i class="sidenav-toggler-line"></i>
-                                </div>
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-                <a class="navbar-brand active" href="./grn.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-                    target="_blank">
-                    GRN LIST
-                </a>
-                <a class="navbar-brand" href="./items.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-                    target="_blank">
-                    ITEMS
-                </a>
-                <a class="navbar-brand" href="./companies.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-                    target="_blank">
-                    COMPANIES
-                </a>
-                <a class="navbar-brand" href="./reportGenerator.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-                    target="_blank">
-                    REPORTS
-                </a>
-
-                <ul class="navbar-nav  justify-content-end">
-                    <li class="nav-item px-3">
-                        <a href="../../../../index.php" class="nav-link text-body p-0" data-toggle="tooltip" data-placement="top" title="Log Out">
-                            LOG OUT <i class="fa fa-sign-out" aria-hidden="true"></i>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-        </nav>
-        <!-- End Navbar -->
+  <main class="xl:ml-64 pt-16 min-h-screen flex flex-col transition-all duration-300">
+    <div class="p-6 flex-grow">
+      
+      <!-- Start Migrated Content -->
+      <!-- End Navbar -->
         <div class="container-fluid">
             <div class="row">
                 <div class="col-12">
@@ -328,7 +189,7 @@ if (isset($_GET['grnId'])) {
 
                             <!--   Core JS Files   -->
                             <script src="../../../assets/js/core/popper.min.js"></script>
-                            <script src="../../../assets/js/core/bootstrap.min.js"></script>
+
                             <!-- Your script using Select2 -->
                             <script>
                                 document.addEventListener("DOMContentLoaded", function() {
@@ -1313,6 +1174,9 @@ if (isset($_GET['grnId'])) {
     <!-- Github buttons -->
     <script async defer src="https://buttons.github.io/buttons.js"></script>
     <!-- Control Center for Material Dashboard: parallax effects, scripts for the example pages etc -->
-</body>
+      <!-- End Migrated Content -->
 
-</html>
+    </div>
+  </main>
+
+  <?php include '../../../includes/footer.php'; ?>

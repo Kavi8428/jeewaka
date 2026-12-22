@@ -73,189 +73,23 @@ try {
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <link rel="apple-touch-icon" sizes="76x76" href="../../../assets/img/apple-icon.png">
-  <link rel="icon" type="image/png" href="../../../assets/img/favicon.png">
-  <title>
-    User Details
-  </title>
-  <!--     Fonts and icons     -->
-  <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700,900|Roboto+Slab:400,700" />
-  <!-- Nucleo Icons -->
-  <link href="../../../assets/css/nucleo-icons.css" rel="stylesheet" />
-  <link href="../../../assets/css/nucleo-svg.css" rel="stylesheet" />
-  <!-- Font Awesome Icons -->
-  <script src="https://kit.fontawesome.com/42d5adcbca.js" crossorigin="anonymous"></script>
-  <!-- Material Icons -->
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-  <!-- CSS Files -->
-  <link id="pagestyle" href="../../../assets/css/material-dashboard.css?v=3.0.6" rel="stylesheet" />
-  <!-- Nepcha Analytics (nepcha.com) -->
-  <!-- Nepcha is a easy-to-use web analytics. No cookies and fully compliant with GDPR, CCPA and PECR. -->
-  <script defer data-site="YOUR_DOMAIN_HERE" src="https://api.nepcha.com/js/nepcha-analytics.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <!-- Bootstrap CSS -->
+  <title>Refresh DB</title>
+  <?php include '../../../includes/head.php'; ?>
+  
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
-
-  <!-- Bootstrap JavaScript -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
-
 </head>
 
-<body class="g-sidenav-show  bg-gray-200">
-  <aside class="sidenav navbar navbar-vertical navbar-expand-xs border-0 border-radius-xl my-3 fixed-start ms-3   bg-gradient-dark" id="sidenav-main">
-    <div class="sidenav-header">
-      <i class="fas fa-times p-3 cursor-pointer text-white opacity-5 position-absolute end-0 top-0 d-none d-xl-none" aria-hidden="true" id="iconSidenav"></i>
-      <a class="navbar-brand m-0" href="../../../dashboard.php" target="_blank">
-        <span class="ms-1 font-weight-bold text-white">JEEWAKA MEDICAL CENTER</span>
-      </a>
-    </div>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased overflow-x-hidden">
+  
+  <?php include '../../../includes/sidebar.php'; ?>
+  <?php include '../../../includes/navbar.php'; ?>
 
-
-    <div class="collapse navbar-collapse  w-auto h-auto" id="sidenav-collapse-main">
-      <ul class="navbar-nav">
-        <hr class="horizontal light mt-0 mb-2">
-
-
-        <li class="nav-item mb-2 mt-0">
-          <a data-bs-toggle="collapse" href="#ProfileNav" class="nav-link text-white" aria-controls="ProfileNav" role="button" aria-expanded="false">
-            <i class="material-icons-round {% if page.brand == 'RTL' %}ms-2{% else %} me-2{% endif %}">receipt_long</i>
-            <span class="nav-link-text ms-2 ps-1">REPORTS</span>
-          </a>
-          <div class="collapse" id="ProfileNav" style="">
-            <ul class="nav ">
-              <li class="nav-item" <?php if ($fullName != 'RAVI  NANAYAKKARA') {
-                                      echo 'hidden';
-                                    } ?>>
-                <a class="nav-link text-white" href="./saleReport.php">
-                  <span class="sidenav-mini-icon"> S </span>
-                  <span class="sidenav-normal  ms-3  ps-1">SALE REPORT</span>
-                </a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link text-white " href="./grnView.php">
-                  <span class="sidenav-mini-icon"> GRN </span>
-                  <span class="sidenav-normal  ms-3  ps-1">GRN REPORT</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link " href="./reports.php" target="_blank">
-            <i class=" fa fa-user "></i>
-            <span class="nav-link-text ms-2 ps-1">USERS</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="./patients.php" target="_blank">
-            <i class=" fa fa-user "></i>
-            <span class="nav-link-text ms-2 ps-1">PATIENTS</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="./items.php" target="_blank">
-            <i class="bi bi-capsule"></i>
-            <span class="nav-link-text ms-2 ps-1">ITEMS</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="./medicalRep.php" target="_blank">
-            <i class="bi bi-building"></i>
-            <span class="nav-link-text ms-2 ps-1">MEDICAL REP</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link " href="./companies.php" target="_blank">
-            <i class="bi bi-building"></i>
-            <span class="nav-link-text ms-2 ps-1">COMPANIES</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a data-bs-toggle="collapse" href="#dashboardsExamples" class="nav-link text-white " aria-controls="dashboardsExamples" role="button" aria-expanded="false">
-            <i class="material-icons-round opacity-10">inventory</i>
-            <span class="nav-link-text ms-2 ps-1">INVENTORY</span>
-          </a>
-          <div class="collapse" id="dashboardsExamples">
-            <ul class="nav ">
-              <li class="nav-item ">
-                <a class="nav-link text-white " href="./grn.php">
-                  <span class="sidenav-mini-icon"> G</span>
-                  <span class="sidenav-normal  ms-2  ps-1"> GRN </span>
-                </a>
-              </li>
-              <li class="nav-item ">
-                <a class="nav-link text-white " href="./stock.php">
-                  <span class="sidenav-mini-icon"> S</span>
-                  <span class="sidenav-normal  ms-2  ps-1"> STOCK </span>
-                </a>
-              </li>
-              <li class="nav-item">
-                <a class="nav-link text-white " href="./orderForcast.php">
-                  <span class="sidenav-mini-icon">C</span>
-                  <span class="sidenav-normal  ms-3  ps-1">ORDER FORCAST</span>
-                </a>
-              </li>
-            </ul>
-          </div>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link" href="./logs.php" target="_blank">
-            <i class="material-icons-round {% if page.brand == 'RTL' %}ms-2{% else %} me-2{% endif %}">receipt_long</i>
-            <span class="nav-link-text ms-2 ps-1">logs</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-  </aside>
-  <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg ">
-    <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg ">
-      <!-- Navbar -->
-      <nav class="navbar navbar-main navbar-expand-lg position-sticky top-1 px-0 mx-4 shadow-none border-radius-xl z-index-sticky" id="navbarBlur" data-scroll="true">
-        <div class="container-fluid py-1 px-3">
-
-          <div class="sidenav-toggler sidenav-toggler-inner d-xl-block d-none ">
-            <a href="javascript:;" class="nav-link text-body p-0">
-              <div class="sidenav-toggler-inner">
-                <i class="sidenav-toggler-line"></i>
-                <i class="sidenav-toggler-line"></i>
-                <i class="sidenav-toggler-line"></i>
-              </div>
-            </a>
-          </div>
-
-          <h5 class="m-2">REFRESH DATABASE</h5>
-
-          <div class="collapse navbar-collapse mt-sm-0 mt-2 me-md-0 me-sm-4" id="navbar">
-
-            <ul class="navbar-nav  justify-content-end">
-
-              <li class="nav-item d-xl-none ps-3 d-flex align-items-center">
-                <a href="javascript:;" class="nav-link text-body p-0" id="iconNavbarSidenav">
-                  <div class="sidenav-toggler-inner">
-                    <i class="sidenav-toggler-line"></i>
-                    <i class="sidenav-toggler-line"></i>
-                    <i class="sidenav-toggler-line"></i>
-                  </div>
-                </a>
-              </li>
-            </ul>
-          </div>
-          
-
-          <ul class="navbar-nav  justify-content-end">
-            <li class="nav-item px-3">
-              <a href="../../../../index.php" class="nav-link text-body p-0" data-toggle="tooltip" data-placement="top" title="Log Out">
-                <i class="fa fa-sign-out" aria-hidden="true"></i>
-              </a>
-            </li>
-          </ul>
-        </div>
-      </nav>
-      <!-- End Navbar -->
+  <main class="xl:ml-64 pt-16 min-h-screen flex flex-col transition-all duration-300">
+    <div class="p-6 flex-grow">
       <div class="container-fluid">
         <div class="card p-4">
           <div class="row">
@@ -403,5 +237,7 @@ try {
           }
         });
       </script>
-
-
+    </div>
+  </main>
+  
+  <?php include '../../../includes/footer.php'; ?>

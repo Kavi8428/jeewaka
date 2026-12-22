@@ -1,136 +1,33 @@
-
-
 <?php
 session_start();
-
-// Include connection file
-include '../../../../connection.php';
-
-// Check if user_id is set in session
-if (isset($_SESSION["user_id"])) {
-
-    
-  // Get the user ID from the session
-  $user_id = $_SESSION["user_id"];
-
-  // Prepare SQL query
-  $sql = "SELECT fullName FROM system_user WHERE id = ?";
-
-  // Prepare and execute statement
-  $stmt = $conn->prepare($sql);
-  $stmt->bind_param("i", $user_id);
-  $stmt->execute();
-
-  // Get result
-  $result = $stmt->get_result();
-
-  // Check if data is found
-  if ($row = $result->fetch_assoc()) {
-    // Extract and display full name
-    $fullName = $row["fullName"];
-    
-  } else {
-    // User not found, display error message
-    echo "Error: User information not found.";
-  }
-
-  // Close statement and connection
-  $stmt->close();
-  $conn->close();
-} else {
-  // User not logged in, redirect to login page
-  header("Location: ../../../../index.php");
-  exit();
+if (!isset($_SESSION["user_id"])) {
+    header("Location: ../../../../index.php");
+    exit();
 }
+// Extract page title from old file if possible
+$pageTitle = "REPORTGENERATOR";
 ?>
-
-
-
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <link rel="apple-touch-icon" sizes="76x76" href="../../../assets/img/apple-icon.png">
-  <link rel="icon" type="image/png" href="../../../assets/img/favicon.png">
-  <title>
-    Reports
-  </title>
-  <!--     Fonts and icons     -->
-  <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700,900|Roboto+Slab:400,700" />
-  <!-- Nucleo Icons -->
-  <link href="../../../assets/css/nucleo-icons.css" rel="stylesheet" />
-  <link href="../../../assets/css/nucleo-svg.css" rel="stylesheet" />
-  <!-- Font Awesome Icons -->
-  <script src="https://kit.fontawesome.com/42d5adcbca.js" crossorigin="anonymous"></script>
-  <!-- Material Icons -->
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-  <!-- CSS Files -->
-  <link id="pagestyle" href="../../../assets/css/material-dashboard.css?v=3.0.6" rel="stylesheet" />
-  <!-- Nepcha Analytics (nepcha.com) -->
-  <!-- Nepcha is a easy-to-use web analytics. No cookies and fully compliant with GDPR, CCPA and PECR. -->
-  <script defer data-site="YOUR_DOMAIN_HERE" src="https://api.nepcha.com/js/nepcha-analytics.js"></script>
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-
-
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <style>
-    /* CSS for the modal content */
-.modal-content {
-    width: 80%; /* Adjust the width as needed */
-    max-width: 600px; /* Set a maximum width if desired */
-    margin: 0 auto; /* Center the modal content horizontally */
-}
-
-/* CSS for the input fields within the modal rows */
-#userRows .form-control {
-    width: 100%; /* Make the input fields fill the entire width of their container */
-}
-
-  </style>
+  <title><?= $pageTitle ?></title>
+  <?php include '../../../includes/head.php'; ?>
+  <!-- Retain original Head scripts (Handsontable, etc.) if any were present -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
 </head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased overflow-x-hidden">
+  
+  <?php include '../../../includes/sidebar.php'; ?>
+  <?php include '../../../includes/navbar.php'; ?>
 
-<body class="g-sidenav-show  bg-gray-200">
-  <main class="main-content position-relative max-height-vh-100 h-100 border-radius-lg ">
-    <!-- Navbar -->
-    <nav class="navbar navbar-main navbar-expand-lg position-sticky mt-4 top-1 px-0 mx-4 shadow-none border-radius-xl z-index-sticky" id="navbarBlur" data-scroll="true">
-      <div class="container-fluid py-1 px-3">
-        
-        <div class="sidenav-toggler sidenav-toggler-inner d-xl-block d-none ">
-          <a href="javascript:;" class="nav-link text-body p-0">
-            <div class="sidenav-toggler-inner">
-              <i class="sidenav-toggler-line"></i>
-              <i class="sidenav-toggler-line"></i>
-              <i class="sidenav-toggler-line"></i>
-            </div>
-          </a>
-        </div>
-        <div class="collapse navbar-collapse mt-sm-0 mt-2 me-md-0 me-sm-4" id="navbar">
-         
-          <ul class="navbar-nav  justify-content-end">
-           
-            <li class="nav-item d-xl-none ps-3 d-flex align-items-center">
-              <a href="javascript:;" class="nav-link text-body p-0" id="iconNavbarSidenav">
-                <div class="sidenav-toggler-inner">
-                  <i class="sidenav-toggler-line"></i>
-                  <i class="sidenav-toggler-line"></i>
-                  <i class="sidenav-toggler-line"></i>
-                </div>
-              </a>
-            </li>
-          </ul>
-        </div>
-        <ul class="navbar-nav  justify-content-end">
-          <li class="nav-item px-3">
-            
-            </a>
-          </li>
-        </ul>
-      </div>
-    </nav>
-    <!-- End Navbar -->
+  <main class="xl:ml-64 pt-16 min-h-screen flex flex-col transition-all duration-300">
+    <div class="p-6 flex-grow">
+      
+      <!-- Start Migrated Content -->
+      <!-- End Navbar -->
     <div class="container-fluid py-4">
       <div class="row">
         <div class="col-12">
@@ -479,7 +376,7 @@ window.onload = fetchData;
   </div>
   <!--   Core JS Files   -->
   <script src="../../../assets/js/core/popper.min.js"></script>
-  <script src="../../../assets/js/core/bootstrap.min.js"></script>
+
   <script src="../../../assets/js/plugins/perfect-scrollbar.min.js"></script>
   <script src="../../../assets/js/plugins/smooth-scrollbar.min.js"></script>
   <script src="../../../assets/js/plugins/datatables.js"></script>
@@ -500,6 +397,9 @@ window.onload = fetchData;
   <script async defer src="https://buttons.github.io/buttons.js"></script>
   <!-- Control Center for Material Dashboard: parallax effects, scripts for the example pages etc -->
   <script src="../../../assets/js/material-dashboard.min.js?v=3.0.6"></script>
-</body>
+      <!-- End Migrated Content -->
 
-</html>
+    </div>
+  </main>
+
+  <?php include '../../../includes/footer.php'; ?>

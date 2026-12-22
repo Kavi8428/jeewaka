@@ -1,47 +1,38 @@
 <?php
 include '../connection.php';
+header('Content-Type: application/json');
 
-// Get today's date
-$today = date("Y-m-d");
-
-//echo 'today',$today;
-// Doctor's name (you should pass this as a parameter)
-$doctorName = $_GET['doctor'];
-
-// SQL query to fetch patient count for today where doctor is the specified one and lv is 0
-$sql = "SELECT COUNT(*) AS patientCount FROM patient WHERE DATE(created_at) = CURDATE() AND doctor = '$doctorName' AND lv = 0";
-
-$result = $conn->query($sql);
-
-if ($result) {
-    if ($result->num_rows > 0) {
-        // Fetch result
-        $row = $result->fetch_assoc();
-        $response = array(
-            'success' => true,
-            'patientCount' => $row['patientCount']
-        );
-        // Convert response to JSON and output
-        echo json_encode($response);
-    } else {
-        // No patients found for today with the specified doctor and level
-        $response = array(
-            'success' => false,
-            'error' => 'No patients found for today with the specified doctor and level'
-        );
-        // Convert response to JSON and output
-        echo json_encode($response);
-    }
-} else {
-    // Error executing query
-    $response = array(
-        'success' => false,
-        'error' => 'Error executing query: ' . $conn->error
-    );
-    // Convert response to JSON and output
-    echo json_encode($response);
+if ($conn->connect_error) {
+    die(json_encode(["success" => false, "error" => "Connection failed: " . $conn->connect_error]));
 }
 
-// Close connection
+date_default_timezone_set('Asia/Colombo');
+
+$doctorCode = $_GET['doctor'] ?? '';
+
+if (empty($doctorCode)) {
+    echo json_encode(["success" => false, "error" => "Doctor code parameter missing"]);
+    exit();
+}
+
+$sql = "SELECT COUNT(ms.id) AS patientCount 
+        FROM medical_session ms
+        JOIN user u ON u.id = ms.doctor_id
+        WHERE (u.user_code = ? OR u.name = ?) 
+          AND DATE(ms.created_at) = CURDATE()";
+
+$stmt = $conn->prepare($sql);
+$stmt->bind_param("ss", $doctorCode, $doctorCode);
+$stmt->execute();
+$result = $stmt->get_result();
+
+$patientCount = 0;
+if ($row = $result->fetch_assoc()) {
+    $patientCount = intval($row['patientCount']);
+}
+
+echo json_encode(["success" => true, "patientCount" => $patientCount]);
+
+$stmt->close();
 $conn->close();
 ?>

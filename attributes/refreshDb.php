@@ -1,76 +1,73 @@
 <?php
-session_start();
-include '../connection.php';
+// attributes/refreshDb.php - Permanently purge transactional records before a cutoff date
+error_reporting(E_ALL);
+ini_set('display_errors', 0);
+header('Content-Type: application/json');
 
-// Auth check
-if (!isset($_SESSION["user_id"])) {
-    echo json_encode(['success' => false, 'message' => 'Unauthorized']);
-    exit();
+require_once __DIR__ . '/../connection.php';
+if (session_status() === PHP_SESSION_NONE) {
+    @session_start();
+}
+require_once __DIR__ . '/../dashboard/includes/access_control.php';
+
+if (!can_access('action:system_purge')) {
+    echo json_encode(['success' => false, 'message' => 'Permission denied.']);
+    exit;
 }
 
-$user_id = $_SESSION["user_id"];
-$sql = "SELECT fullName FROM system_user WHERE id = ?";
-$stmt = $conn->prepare($sql);
-$stmt->bind_param("i", $user_id);
-$stmt->execute();
-$result = $stmt->get_result();
-$fullName = "";
-if ($row = $result->fetch_assoc()) {
-    $fullName = $row["fullName"];
-}
-$stmt->close();
+$input = json_decode(file_get_contents('php://input'), true);
+$cutoff = isset($input['cutoff_date']) ? trim($input['cutoff_date']) : '';
 
-if (trim($fullName) !== 'RAVI  NANAYAKKARA') {
-    echo json_encode(['success' => false, 'message' => 'Forbidden']);
-    exit();
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $cutoff)) {
+    echo json_encode(['success' => false, 'message' => 'Invalid cutoff date.']);
+    exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $data = json_decode(file_get_contents('php://input'), true);
-    $cutoff_date = isset($data['cutoff_date']) ? $data['cutoff_date'] : '';
+$cutoffDateTime = $cutoff . ' 00:00:00';
+$tables = [
+    'cashier',
+    'pharmacy_data',
+    'pharmacy_session',
+    'medical_session',
+    'grn_mr_bonus_log',
+    'grn_items',
+    'grn',
+    'activity_logs'
+];
 
-    if (empty($cutoff_date) || strtotime($cutoff_date) === false) {
-        echo json_encode(['success' => false, 'message' => 'Invalid date']);
-        exit();
-    }
-    
-    // Ensure the date is not in the future
-    if (strtotime($cutoff_date) > time()) {
-        echo json_encode(['success' => false, 'message' => 'Date cannot be in the future']);
-        exit();
-    }
+$conn->begin_transaction();
+$deleted = [];
+$totalDeleted = 0;
 
-    $deletedCounts = [];
-    $tables = ['pharmacy', 'pharmacygeneraldata'];
-    $conn->begin_transaction();
+try {
+    foreach ($tables as $tbl) {
+        $existsRes = $conn->query("SHOW TABLES LIKE '$tbl'");
+        if (!$existsRes || $existsRes->num_rows === 0) continue;
 
-    try {
-        foreach ($tables as $table) {
-            // First get the count to be deleted
-            $countQuery = "SELECT COUNT(*) as count FROM $table WHERE created_at < ?";
-            $stmtCount = $conn->prepare($countQuery);
-            $stmtCount->bind_param("s", $cutoff_date);
-            $stmtCount->execute();
-            $resultCount = $stmtCount->get_result();
-            $count = $resultCount->fetch_assoc()['count'];
-            $stmtCount->close();
+        $colRes = $conn->query("SHOW COLUMNS FROM `$tbl` LIKE 'created_at'");
+        if (!$colRes || $colRes->num_rows === 0) continue;
 
-            $deletedCounts[$table] = $count;
-
-            // Then delete
-            $deleteQuery = "DELETE FROM $table WHERE created_at < ?";
-            $stmtDel = $conn->prepare($deleteQuery);
-            $stmtDel->bind_param("s", $cutoff_date);
-            $stmtDel->execute();
-            $stmtDel->close();
+        $stmt = $conn->prepare("DELETE FROM `$tbl` WHERE created_at < ?");
+        if (!$stmt) continue;
+        $stmt->bind_param('s', $cutoffDateTime);
+        if (!$stmt->execute()) {
+            throw new Exception("Failed purging $tbl: " . $stmt->error);
         }
-        $conn->commit();
-        echo json_encode(['success' => true, 'counts' => $deletedCounts, 'message' => 'Database refreshed successfully']);
-    } catch (Exception $e) {
-        $conn->rollback();
-        echo json_encode(['success' => false, 'message' => 'Database error: ' . $e->getMessage()]);
+        $affected = $stmt->affected_rows;
+        $deleted[$tbl] = $affected;
+        $totalDeleted += $affected;
+        $stmt->close();
     }
-} else {
-    echo json_encode(['success' => false, 'message' => 'Invalid request method']);
+
+    $conn->commit();
+    echo json_encode([
+        'success' => true,
+        'message' => "Purged $totalDeleted record(s) created before $cutoff.",
+        'deleted' => $deleted
+    ]);
+} catch (Throwable $e) {
+    $conn->rollback();
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
 }
-?>
+
+$conn->close();

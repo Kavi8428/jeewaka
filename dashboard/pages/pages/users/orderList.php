@@ -1,167 +1,33 @@
-
-
-
 <?php
 session_start();
-
-// Include connection file
-require_once '../../../../connection.php';
-
-// Check if user_id is set in session
-if (isset($_SESSION["user_id"])) {
-
-    
-  // Get the user ID from the session
-  $user_id = $_SESSION["user_id"];
-
-  // Prepare SQL query
-  $sql = "SELECT fullName FROM system_user WHERE id = ?";
-
-  // Prepare and execute statement
-  $stmt = $conn->prepare($sql);
-  $stmt->bind_param("i", $user_id);
-  $stmt->execute();
-
-  // Get result
-  $result = $stmt->get_result();
-
-  // Check if data is found
-  if ($row = $result->fetch_assoc()) {
-    // Extract and display full name
-    $fullName = $row["fullName"];
-    
-  } else {
-    // User not found, display error message
-    echo "Error: User information not found.";
-  }
-
-  // Close statement and connection
-  $stmt->close();
-  $conn->close();
-} else {
-  // User not logged in, redirect to login page
-  header("Location: ../../../../index.php");
-  exit();
+if (!isset($_SESSION["user_id"])) {
+    header("Location: ../../../../index.php");
+    exit();
 }
+// Extract page title from old file if possible
+$pageTitle = "ORDERLIST";
 ?>
-
-
-
-
-
-
-
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <link rel="apple-touch-icon" sizes="76x76" href="../../../assets/img/apple-icon.png">
-  <link rel="icon" type="image/png" href="../../../assets/img/favicon.png">
-  <title>
-    ORDER LIST
-  </title>
-  <!--     Fonts and icons     -->
-  <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700,900|Roboto+Slab:400,700" />
-  <!-- Nucleo Icons -->
-  <link href="../../../assets/css/nucleo-icons.css" rel="stylesheet" />
-  <link href="../../../assets/css/nucleo-svg.css" rel="stylesheet" />
-  <!-- Font Awesome Icons -->
-  <script src="https://kit.fontawesome.com/42d5adcbca.js" crossorigin="anonymous"></script>
-  <!-- Material Icons -->
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-  <!-- CSS Files -->
-  <link id="pagestyle" href="../../../assets/css/material-dashboard.css?v=3.0.6" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.19/jspdf.plugin.autotable.min.js"></script>
-    <link href="https://stackpath.bootstrapcdn.com/bootstrap/5.1.0/css/bootstrap.min.css" rel="stylesheet">
-  <!-- Include jsPDF and html2canvas -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.4.1/html2canvas.min.js"></script>
-  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/hyperformula/dist/hyperformula.full.min.js"></script>
-  
-  <style>
-    /* CSS for the modal content */
-.modal-content {
-    width: 80%; /* Adjust the width as needed */
-    max-width: 600px; /* Set a maximum width if desired */
-    margin: 0 auto; /* Center the modal content horizontally */
-}
-
-/* CSS for the input fields within the modal rows */
-#userRows .form-control {
-    width: 100%; /* Make the input fields fill the entire width of their container */
-}
-.bordered-input {
-        border: 1px solid #ced4da; /* Bootstrap's default input border color */
-        border-radius: 0.25rem; /* Bootstrap's default border radius */
-    }
-th{
-  font-size: smaller;
-  text-align: center;
-}
-input{
-  font-size: smaller;
-  text-align: center;
-}
-  </style>
+  <title><?= $pageTitle ?></title>
+  <?php include '../../../includes/head.php'; ?>
+  <!-- Retain original Head scripts (Handsontable, etc.) if any were present -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/handsontable/dist/handsontable.full.min.js"></script>
 </head>
+<body class="bg-gray-50 text-gray-800 font-sans antialiased overflow-x-hidden">
+  
+  <?php include '../../../includes/sidebar.php'; ?>
+  <?php include '../../../includes/navbar.php'; ?>
 
-<body >
-
-    <nav class="navbar navbar-main navbar-expand-lg position-sticky mt-4 top-1 px-0 mx-4 shadow-none border-radius-xl z-index-sticky" id="navbarBlur" data-scroll="true">
-      <div class="container-fluid py-1 px-3">
-        
-          <h5>ORDER DETAILS</h5>
+  <main class="xl:ml-64 pt-16 min-h-screen flex flex-col transition-all duration-300">
+    <div class="p-6 flex-grow">
       
-        <div class="collapse navbar-collapse mt-sm-0 mt-2 me-md-0 me-sm-4" id="navbar">
-         
-          <ul class="navbar-nav  justify-content-end">
-           
-            <li class="nav-item d-xl-none ps-3 d-flex align-items-center">
-              <a href="javascript:;" class="nav-link text-body p-0" id="iconNavbarSidenav">
-                <div class="sidenav-toggler-inner">
-                  <i class="sidenav-toggler-line"></i>
-                  <i class="sidenav-toggler-line"></i>
-                  <i class="sidenav-toggler-line"></i>
-                </div>
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <a class="navbar-brand " href="./grn.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-          target="_blank">
-          GRN LIST
-        </a>
-        <a class="navbar-brand" href="./items.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-          target="_blank">
-         ITEMS
-        </a>
-        <a class="navbar-brand" href="./companies.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-          target="_blank">
-         COMPANIES
-        </a>
-        <a class="navbar-brand" href="./reportGenerator.php" rel="tooltip" title="Designed and Coded by Creative Tim" data-placement="bottom"
-          target="_blank">
-         REPORTS
-        </a>
-        <ul class="navbar-nav  justify-content-end">
-          <li class="nav-item px-3">
-            <a href="../../../../index.php" class="nav-link text-body p-0" data-toggle="tooltip" data-placement="top" title="Log Out" >
-           LOG OUT <i class="fa fa-sign-out" aria-hidden="true"></i>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </nav>
-    <!-- End Navbar -->
+      <!-- Start Migrated Content -->
+      <!-- End Navbar -->
     <div class="py-4">
         <div id ="hot"></div>
     </div>
@@ -335,8 +201,9 @@ document.getElementById('download').addEventListener('click', function() {
       <i class="material-icons py-2">download</i>
     </a>
     </div>
+      <!-- End Migrated Content -->
 
- 
-</body>
+    </div>
+  </main>
 
-</html>
+  <?php include '../../../includes/footer.php'; ?>

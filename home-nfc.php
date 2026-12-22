@@ -1,44 +1,11 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-// Include connection file
-require_once './connection.php';
+require_once './proxy.php';
+$currentUser = verifySession();
+$fullName = $currentUser['name'];
+$userCode = $currentUser['user_code'];
 
-// Check if user_id is set in session
-if (isset($_SESSION["user_id"])) {
-    // Get the user ID from the session
-    $user_id = $_SESSION["user_id"];
-
-    // Prepare SQL query
-    $sql = "SELECT fullName, userCode FROM system_user WHERE id = ?";
-
-    // Prepare and execute statement
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("i", $user_id);
-    $stmt->execute();
-
-    // Get result
-    $result = $stmt->get_result();
-
-    // Check if data is found
-    if ($row = $result->fetch_assoc()) {
-        // Extract and display full name
-        $fullName = $row["fullName"];
-        $userCode =$row['userCode'];
-
-    } else {
-        // User not found, display error message
-        echo "Error: User information not found.";
-    }
-
-    // Close statement and connection
-  
-} else {
-    // User not logged in, redirect to login page using JavaScript
-    echo '<script>window.location.href = "./index.php";</script>';
-    exit();
-}
+require_once __DIR__ . '/dashboard/includes/access_control.php';
+require_access('page:register');
 ?>
 
 
@@ -47,7 +14,7 @@ if (isset($_SESSION["user_id"])) {
  include './connection.php';
 
 // Query to fetch the last serial number
-$sql = "SELECT serial FROM patient ORDER BY serial DESC LIMIT 1";
+$sql = "SELECT id AS serial FROM medical_session ORDER BY id DESC LIMIT 1";
 $result = $conn->query($sql);
 
 if ($result->num_rows > 0) {
@@ -189,8 +156,33 @@ if ($result->num_rows > 0) {
 }
 
 .table-container {
+    position: relative;
     max-height: 500px; /* Adjust the maximum height as needed */
     overflow-y: auto; /* Enable vertical scrolling when content exceeds the height */
+    min-height: 220px;
+}
+
+.table-blurred {
+    filter: blur(4px);
+    opacity: 0.5;
+    pointer-events: none;
+    transition: filter 0.3s ease, opacity 0.3s ease;
+}
+
+.table-loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(3px);
+    border-radius: 8px;
 }
 .hidden-column {
     display: none;
@@ -209,7 +201,37 @@ if ($result->num_rows > 0) {
             /* Show the hidden table only for printing */
             #hiddenTable {
                 display: block;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 8px 12px !important;
+                box-sizing: border-box !important;
             }
+
+            #hideTable {
+                width: 100% !important;
+                table-layout: fixed;
+                border-collapse: collapse;
+            }
+
+            #hideTable th,
+            #hideTable td {
+                padding: 4px 6px !important;
+                text-align: left;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            #hideTable th:nth-child(1),  #hideTable td:nth-child(1)  { width: 9%; }  /* S */
+            #hideTable th:nth-child(2),  #hideTable td:nth-child(2)  { width: 13%; } /* LV */
+            #hideTable th:nth-child(3),  #hideTable td:nth-child(3)  { width: 7%; }  /* Dr */
+            #hideTable th:nth-child(4),  #hideTable td:nth-child(4)  { width: 13%; } /* MP */
+            #hideTable th:nth-child(5),  #hideTable td:nth-child(5)  { width: 7%; }  /* CN */
+            #hideTable th:nth-child(6),  #hideTable td:nth-child(6)  { width: 7%; }  /* PN */
+            #hideTable th:nth-child(7),  #hideTable td:nth-child(7)  { width: 14%; } /* NV */
+            #hideTable th:nth-child(8),  #hideTable td:nth-child(8)  { width: 10%; } /* JMC */
+            #hideTable th:nth-child(9),  #hideTable td:nth-child(9)  { width: 10%; } /* JD */
+            #hideTable th:nth-child(10), #hideTable td:nth-child(10) { width: 10%; } /* NP */
 
             /* Hide everything else on the page for printing */
             body > *:not(#hiddenTable) {
@@ -219,9 +241,7 @@ if ($result->num_rows > 0) {
             /* Set up the print area to match dot matrix print sheet dimensions */
             @page {
                 size: 21.59cm 27.94cm; /* Set page size to match dot matrix print sheet */
-                margin-top: 8px; /* Remove default margin */
-                
-                orientation: landscape; /* Force portrait orientation */
+                margin: 12mm 14mm;
             }
 
             /* Optionally, you can adjust the font size and other styles for printing */
@@ -287,12 +307,20 @@ if ($result->num_rows > 0) {
 
 </style>
 
+    <!-- Loaders & API Service Layer -->
+    <link rel="stylesheet" href="assets/css/loader.css?v=1.6">
+    <script src="assets/js/loader.js?v=1.6"></script>
+    <script src="assets/js/api/patient.js?v=1.6"></script>
+    <script src="assets/js/api/doctors.js?v=1.6"></script>
+    <script src="assets/js/api/allergies.js?v=1.6"></script>
+    <script src="assets/js/api/visits.js?v=1.6"></script>
+    <script src="assets/js/api/auth.js?v=1.6"></script>
 </head>
 
 <body>
 
 
-<div class="conatiner h-25 mt-2 " id="hiddenTable">
+<div class="conatiner h-25 mt-1 " id="hiddenTable">
     <div class="row ms-1">
         <div style=" font-size: 20px; " class="col-2 text-start mt-1">
             <b><?php echo $serialNum +1 ;?>  <label id="star"> </label></b>
@@ -319,9 +347,7 @@ if ($result->num_rows > 0) {
          <div class="form-floating mb-1 col-6 text-start text-sm">
             <input type="text" name="inMedi" class="form-control border-0 " id="inMedi" value=" " >
             <label for="inMedi">In Medicine:</label>
-        </div>
-       
-       
+        </div>   
     </div>
     <div style="position: absolute; top:17%; " >
         <div class="row"  >
@@ -397,7 +423,7 @@ if ($result->num_rows > 0) {
       </ul>
       <ul class="navbar-nav me-auto mb-2 mb-lg-0">
         <li class="nav-item">
-          <a class="nav-link text-sm btn btn-outline-dark " aria-current="page" href="./dashboard/pages/pages/users/patients.php">PATIENT'S LOOCKUP</a>
+          <a class="nav-link text-sm btn btn-outline-dark " aria-current="page" href="./dashboard/index.php?page=patients">PATIENT'S LOOKUP</a>
         </li>
       </ul>
 
@@ -456,9 +482,9 @@ if ($result->num_rows > 0) {
             <div class="container-fluid" > 
                 
                
-                <div class="row mt-2">
+                <div class="row mt-1">
                     <div class=" col-7">
-                        <div class=" card mt-2 container-fluid " style="width: 100%; height:100% ; color: black; border:none;" >
+                        <div class=" card mt-1 container-fluid " style="width: 100%; height:100% ; color: black; border:none;" >
                             <div>
                                 <div  class="row head"  >
                                     <div class="col-1">
@@ -637,7 +663,7 @@ if ($result->num_rows > 0) {
                                     </div>
                                 </div>
                             </div>
-                            <div class="row mt-4">
+                            <div class="row mt-1">
                                 <div class="col-3">
                                     <button id="submit" class="btn btn-outline-dark ">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-download" viewBox="0 0 16 16">
@@ -683,7 +709,7 @@ if ($result->num_rows > 0) {
                                         <h3 for="">PAST PATIENT'S DETAILS</h3>
                                     </div> 
                                 </div>
-                                <div class="row mt-4 ms-1 table-container">
+                                <div class="row mt-4 ms-1 table-responsive" style="height: 580px; overflow-y: auto;" >
                                    <table class="table table-hover col-12" id="regTable">
                                     <thead>
                                         <tr>
@@ -733,8 +759,10 @@ function handleInputChange(inputValue) {
             let formattedValue = inputValue.replace(/-/g, '');
 
             // Assuming calculateAge is a function that calculates age based on the date
-            const { years, months } = calculateAge(inputValue);
-            document.getElementById('age').value = `${years} Y ${months} M`; // Set the age field
+            if (inputValue.length >= 4) {
+                const { years, months } = calculateAge(inputValue);
+                document.getElementById('age').value = `${years} Y ${months} M`; // Set the age field
+            }
 
             // Format the date value with hyphens
             if (formattedValue.length > 4) {
@@ -747,20 +775,18 @@ function handleInputChange(inputValue) {
             // Update the input field with the formatted value
             document.getElementById('dateInput').value = formattedValue;
 
-            // Filtering logic
-            const tbody = document.getElementById('pastPatient');
-            const rows = tbody.getElementsByTagName('tr');
+            // Clear previous timeout if user keeps typing
+            if (window.dobDebounceTimeout) {
+                clearTimeout(window.dobDebounceTimeout);
+            }
 
-            for (let i = 0; i < rows.length; i++) {
-                const dobCell = rows[i].getElementsByTagName('td')[0];
-                if (dobCell) {
-                    const rowDate = dobCell.textContent || dobCell.innerText;
-                    if (rowDate.startsWith(formattedValue)) {
-                        rows[i].style.display = '';
-                    } else {
-                        rows[i].style.display = 'none';
-                    }
-                }
+            // Trigger server-side fetch: immediately if 10 chars or empty, or debounced (300ms) if length >= 4
+            if (formattedValue.length === 10 || formattedValue.length === 0) {
+                fetchPatients(formattedValue);
+            } else if (formattedValue.length >= 4) {
+                window.dobDebounceTimeout = setTimeout(() => {
+                    fetchPatients(formattedValue);
+                }, 300);
             }
         }
 
@@ -774,17 +800,13 @@ function handleInputChange(inputValue) {
       // Clear existing options
       $('.js-example-medical-history').empty();
 
-      // Use a Set to store unique medical history options
-      var uniqueOptions = new Set();
-
-      // Populate select options excluding empty values and duplicates
+      // Populate select options
       options.forEach(function(item) {
-        if (item.medicalHistory !== '' && !uniqueOptions.has(item.medicalHistory)) {
+        if (item.medicalHistory && item.medicalHistory !== '') {
           $('.js-example-medical-history').append($('<option>', {
-            value: item.medicalHistory, // Use the value directly
-            text: item.medicalHistory // Use the value directly
+            value: item.id, 
+            text: item.medicalHistory 
           }));
-          uniqueOptions.add(item.medicalHistory); // Add the option to the Set to track duplicates
         }
       });
 
@@ -802,17 +824,12 @@ function handleInputChange(inputValue) {
     }
     // Function to fetch medical history from PHP script
     function fetchMedicalHistory() {
-      $.ajax({
-        url: './attributes/fetchMediHis.php', // Path to your PHP script
-        dataType: 'json',
-        success: function(data) {
-          // Call initializeSelect2 with medical history values
-          initializeMedicalHistorySelect2(data);
-        },
-        error: function(xhr, status, error) {
-          console.error(xhr.responseText); // Log error message
-          alert('SOMTHING NOT OK. PLEASE CONTACT DEVELOPER.'); // Show error message
-        }
+      Loader.showSelect2Loading('.js-example-medical-history');
+      AllergyAPI.fetchMedicalHistory().then(data => {
+        initializeMedicalHistorySelect2(data);
+        Loader.enableSelect2('.js-example-medical-history');
+      }).catch(err => {
+        console.error('Error fetching medical history:', err);
       });
     }
 
@@ -825,12 +842,12 @@ function initializeSelect2(options) {
   // Clear existing options
   $('.js-example-basic-multiple').empty();
 
-  // Populate select options excluding empty values
+  // Populate select options
   options.forEach(function(item) {
-    if (item !== '') { // Exclude empty values
+    if (item.allergies && item.allergies !== '') {
       $('.js-example-basic-multiple').append($('<option>', {
-        value: item, // Use the value directly
-        text: item // Use the value directly
+        value: item.id,
+        text: item.allergies
       }));
     }
   });
@@ -851,16 +868,10 @@ function initializeSelect2(options) {
 // Function to fetch allergies from PHP script
 function fetchAllergies() {
   $.ajax({
-    url: './attributes/fetchAllergies.php', // Path to your PHP script
+    url: './api/allergies/fetch.php', // Path to your PHP script
     dataType: 'json',
     success: function(data) {
-      //console.log('Fetched data:', data); // Log fetched data
-      // Filter out duplicate values
-      var uniqueAllergies = [...new Set(data.map(item => item.allergies))]; // Use Set to filter out duplicates
-      //console.log('Unique allergies:', uniqueAllergies); // Log unique allergies
-      
-      // Call initializeSelect2 with unique allergy values
-      initializeSelect2(uniqueAllergies);
+      initializeSelect2(data);
     },
     error: function(xhr, status, error) {
       console.error(xhr.responseText); // Log error message
@@ -931,48 +942,95 @@ function getSelectedOptions(selectElement) {
     return { years, months };
 }
 
-function fetchPatients() {
-    fetch('./attributes/fetchPatientNfc.php')
-        .then(response => response.json())
+let fetchPatientsLoadingInterval;
+
+function fetchPatients(dob = '') {
+    const table = document.getElementById('regTable');
+    const tableContainer = document.querySelector('.table-container');
+    const tbody = document.getElementById('pastPatient');
+    
+    // Add blurred class to table
+    if (table) table.classList.add('table-blurred');
+
+    // Create skeleton placeholder rows if empty so blur effect is visually apparent
+    if (tbody && tbody.children.length === 0) {
+        tbody.innerHTML = Array(6).fill(0).map(() => `
+            <tr>
+                <td class="dob-hidden-column">--</td>
+                <td>46400</td>
+                <td>Patient Name...</td>
+                <td>2026/07/28</td>
+                <td>SG</td>
+                <td>--</td>
+                <td>Male</td>
+            </tr>
+        `).join('');
+    }
+
+    // Create or locate overlay container element
+    let overlay = document.getElementById('pastPatientOverlay');
+    if (!overlay && tableContainer) {
+        overlay = document.createElement('div');
+        overlay.id = 'pastPatientOverlay';
+        overlay.className = 'table-loading-overlay';
+        tableContainer.appendChild(overlay);
+    }
+
+    const messages = [
+        "Loading...",
+        "Fetching patient records...",
+        "Almost there..."
+    ];
+    let msgIndex = 0;
+
+    if (overlay) {
+        overlay.innerHTML = `
+            <div style="background: rgba(30, 41, 59, 0.9); color: #ffffff; padding: 14px 24px; border-radius: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.25); font-weight: 600; font-size: 1.05rem; display: flex; align-items: center; gap: 12px; backdrop-filter: blur(4px);">
+                <i class="fas fa-circle-notch fa-spin" style="color: #f59e0b; font-size: 1.25rem;"></i>
+                <span id="pastPatient-msg" style="transition: opacity 0.3s ease;">${messages[0]}</span>
+            </div>
+        `;
+
+        if (window.fetchPatientsLoadingInterval) clearInterval(window.fetchPatientsLoadingInterval);
+
+        window.fetchPatientsLoadingInterval = setInterval(() => {
+            msgIndex = (msgIndex + 1) % messages.length;
+            const msgEl = document.getElementById('pastPatient-msg');
+            if (msgEl) {
+                msgEl.style.opacity = 0;
+                setTimeout(() => {
+                    msgEl.textContent = messages[msgIndex];
+                    msgEl.style.opacity = 1;
+                }, 300);
+            } else {
+                clearInterval(window.fetchPatientsLoadingInterval);
+            }
+        }, 2500);
+    }
+
+    function removeLoader() {
+        if (window.fetchPatientsLoadingInterval) clearInterval(window.fetchPatientsLoadingInterval);
+        const existingOverlay = document.getElementById('pastPatientOverlay');
+        if (existingOverlay) existingOverlay.remove();
+        if (table) table.classList.remove('table-blurred');
+    }
+
+    PatientAPI.fetchAllNfc(dob)
         .then(data => {
-            window.patientsData = data; // Store globally for NFC lookups
+            removeLoader();
             // Process the fetched data and populate the table
             populateSearchableTable(data);
         })
-        .catch(error => console.error('Error fetching data:', error));
+        .catch(error => {
+            removeLoader();
+            console.error('Error fetching data:', error);
+            Loader.showTableError('pastPatient', 6, 'Failed to load past patients.');
+        });
 }
 
 fetchPatients();
 
 function populateSearchableTable(data) {
-    // Create a Map to track the latest entry for each unique combination of name, dob, and sex
-    const latestMap = new Map();
-
-    data.forEach(patient => {
-        // Create a unique key based on name, dob, and sex
-        const key = `${patient.name}|${patient.dob}|${patient.sex}`;
-        
-        // Check if the key is already in the map
-        if (latestMap.has(key)) {
-            // Compare created_at to keep the latest entry
-            const existingPatient = latestMap.get(key);
-            if (new Date(patient.created_at) > new Date(existingPatient.created_at)) {
-                latestMap.set(key, patient);
-            }
-        } else {
-            latestMap.set(key, patient);
-        }
-    });
-
-    // Convert Map values to an array
-    const uniqueData = Array.from(latestMap.values());
-
-    // Sort the uniqueData array in descending order based on the serial field
-    uniqueData.sort((a, b) => {
-        // Convert serial to numbers for comparison
-        return (b.serial || 0) - (a.serial || 0);
-    });
-
     // Get the table body element
     const tableBody = document.getElementById('pastPatient');
 
@@ -980,8 +1038,9 @@ function populateSearchableTable(data) {
     tableBody.innerHTML = '';
 
     // Add new rows
-    uniqueData.forEach(patient => {
+    data.forEach(patient => {
         const row = document.createElement('tr');
+        row.setAttribute('data-patient-id', patient.patient_id);
 
         // Create cells for each field
         const dobCell = document.createElement('td');
@@ -991,41 +1050,45 @@ function populateSearchableTable(data) {
 
         const serialCell = document.createElement('td');
         serialCell.textContent = patient.serial;
-        //serialCell.className = 'hidden-column'; // Add class to hide the column
         row.appendChild(serialCell);
 
         const nameCell = document.createElement('td');
         nameCell.textContent = patient.name;
-        nameCell.className = 'name'; // Add class to hide the column
+        nameCell.className = 'name';
         row.appendChild(nameCell);
 
-
         const lvCell = document.createElement('td');
-        lvCell.textContent =formatDate(patient.created_at) || 'N/A'; // Display lv if it exists
+        lvCell.textContent = formatDate(patient.created_at) || 'N/A'; // Display lv if it exists
         row.appendChild(lvCell);
 
         const doctorCell = document.createElement('td');
-        doctorCell.textContent = patient.doctor || 'N/A'; // Handle possible missing value
+        doctorCell.textContent = patient.doctor_code || patient.doctor || 'N/A';
         row.appendChild(doctorCell);
 
         const remainCell = document.createElement('td');
-        remainCell.textContent = patient.remain !== null ? patient.remain : 'N/A'; // Handle possible missing value
+        remainCell.textContent = patient.remain !== null ? patient.remain : 'N/A';
         row.appendChild(remainCell);
 
         const sexCell = document.createElement('td');
-        sexCell.textContent = patient.sex === '0' ? 'Male' : 'Female'; // Assuming '0' is Male and '1' is Female
-        sexCell.className = 'sex'; // Add class to hide the column
+        sexCell.textContent = patient.sex === '0' ? 'Male' : 'Female';
+        sexCell.className = 'sex';
         row.appendChild(sexCell);
 
-        // Add click event listener to the row
+        // Add click event listener to the row to fetch history on demand
         row.addEventListener('click', () => {
-            // Find the serial cell within the clicked row
-            const name = row.querySelector('.name').textContent;
-            const bod = row.querySelector('.dob-hidden-column').textContent;
-            const sex = row.querySelector('.sex').textContent === 'Male' ? '0' : '1';
-            // /console.log('Clicked Serial:', serial);
-
-            populateInputFields(data, name, bod, sex);
+            const patientId = patient.patient_id;
+            
+            // Show loading indicator in target areas
+            document.querySelector('#hideTable tbody').innerHTML = `<tr><td colspan="10" class="text-center"><i class="fas fa-spinner fa-spin"></i> Loading history...</td></tr>`;
+            
+            PatientAPI.fetchHistory(patientId)
+                .then(historyData => {
+                    populateInputFields(historyData);
+                })
+                .catch(err => {
+                    console.error('Error fetching patient history:', err);
+                    document.querySelector('#hideTable tbody').innerHTML = `<tr><td colspan="10" class="text-center text-danger">Failed to load history</td></tr>`;
+                });
         });
 
         // Append the row to the table body
@@ -1033,98 +1096,84 @@ function populateSearchableTable(data) {
     });
 }
 
-function populateInputFields(data, name, dob, sex) {
-   // console.log('Selected Criteria:', { name, dob, sex });
-
-    // Find all patients that match the given name, dob, and sex
-    const matchingPatients = data.filter(patient => 
-        patient.name === name && 
-        patient.dob === dob &&
-        patient.sex === sex
-    );
-
-    // Sort patients by created_at in descending order
-    matchingPatients.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-    // Limit to the latest 4 rows
-    const latestPatients = matchingPatients.slice(0, 4);
-
-    // Find the latest visit (first entry in the sorted list)
-    const latestVisit = matchingPatients[0];
-
-    // Check if any patients are found
-    if (latestPatients.length > 0) {
-        //console.log('Latest Visits (up to 4):', latestPatients);
-        populateHiddenTable(latestPatients);
-    } else {
-        console.log('No patients found with the specified criteria:', { name, dob, sex });
+function populateInputFields(historyData) {
+    if (!historyData || historyData.length === 0) {
+        console.log('No visits found for the patient.');
+        return;
     }
 
-    // Check if there is at least one matching patient to determine the latest visit
-    if (latestVisit) {
-        // Calculate age
-        const { years, months } = calculateAge(latestVisit.dob);
-        const currentTime = new Date();
-        const formattedDate = `${currentTime.getFullYear()}-${currentTime.getMonth() + 1}-${currentTime.getDate()}`;
-        const rt = `${currentTime.getHours()}:${currentTime.getMinutes()}`;
+    const latestPatients = historyData; // Limited to max 4 on backend
+    const latestVisit = historyData[0];
 
+    // Populate history table
+    populateHiddenTable(latestPatients);
 
+    // Calculate age
+    const { years, months } = calculateAge(latestVisit.dob);
+    const currentTime = new Date();
+    const formattedDate = `${currentTime.getFullYear()}-${currentTime.getMonth() + 1}-${currentTime.getDate()}`;
+    const rt = `${currentTime.getHours()}:${currentTime.getMinutes()}`;
 
-        // Update fields with the latest visit data
-        document.getElementById('oppointment').value = latestVisit.oppointment || '';
-        selectMediHis(latestVisit.medicalHistory);
+    // Update fields with the latest visit data
+    document.getElementById('oppointment').value = latestVisit.oppointment || '';
+    
+    // Keep the nurse's selected session doctor unchanged
+
+    if (latestVisit.allergy_ids) {
+        const allergyIdArr = latestVisit.allergy_ids.split(',').filter(Boolean);
+        $('.js-example-basic-multiple').val(allergyIdArr).trigger('change');
+    } else if (latestVisit.allergies) {
         selectAllergie(latestVisit.allergies);
-        document.getElementById('tel').value = latestVisit.tel || '';
-        document.getElementById('name').value = latestVisit.name || '';
-        document.getElementById('dateInput').value = latestVisit.dob || '';
-        document.getElementById('age').value = `${years} Y ${months} M`; // Set the age field
-        
-        // Populate NFC fields
-        document.getElementById('nfc_card_id').value = latestVisit.nfc_card_id || '';
-        if (latestVisit.nfc_card_id && latestVisit.tier) {
-            document.getElementById('loyalty_points').value = `${latestVisit.tier.toUpperCase()} - ${latestVisit.points || 0} pts`;
-            document.getElementById('nfc-badge').textContent = 'EXISTS';
-            document.getElementById('nfc-badge').style.color = '#10b981'; // Green
-        } else {
-            document.getElementById('loyalty_points').value = 'No Card';
-            document.getElementById('nfc-badge').textContent = 'NEW';
-            document.getElementById('nfc-badge').style.color = '#374151';
-        }
-
-        const state = latestVisit.status;
-
-        document.getElementById('special').checked = state === '0';
-        document.getElementById('n-special').checked = state === '1';
-        document.getElementById('male').checked = latestVisit.sex === '0';
-        document.getElementById('female').checked = latestVisit.sex === '1';
-
-        //<-----Populate hidden fields start-------->
-
-        document.getElementById('hideName').value = latestVisit.name || '';
-        document.getElementById('tel').value = latestVisit.tel;
-        document.getElementById('hideAllergies').value = latestVisit.allergies;
-        document.getElementById('hidePastMediHis').value = latestVisit.medicalHistory;
-        document.getElementById('hideBday').value = `${latestVisit.dob}   ( ${latestVisit.sex === '1' ? 'F' : 'M'} )  ${formattedDate} ${rt}`;
-        document.getElementById('hideAge').value = `${years} Y ${months} M      ${document.getElementById('doctor').value}`;
-        document.getElementById('hideTel').value = latestVisit.tel;
-
-
-        //<-----------Populate hidden fields end-------------->
-
-
-    } else {
-        console.log('No visit found for the specified criteria:', { name, dob, sex });
     }
+
+    if (latestVisit.condition_ids) {
+        const conditionIdArr = latestVisit.condition_ids.split(',').filter(Boolean);
+        $('.js-example-medical-history').val(conditionIdArr).trigger('change');
+    } else if (latestVisit.medicalHistory) {
+        selectMediHis(latestVisit.medicalHistory);
+    }
+
+    document.getElementById('tel').value = latestVisit.tel || '';
+    document.getElementById('name').value = latestVisit.name || '';
+    document.getElementById('dateInput').value = latestVisit.dob || '';
+    document.getElementById('age').value = `${years} Y ${months} M`; // Set the age field
+    
+    // Populate NFC fields
+    if (document.getElementById('nfc_card_id')) document.getElementById('nfc_card_id').value = latestVisit.nfc_card_id || '';
+    if (latestVisit.nfc_card_id) {
+        if (document.getElementById('nfc-badge')) document.getElementById('nfc-badge').textContent = 'EXISTS';
+        if (document.getElementById('nfc-badge')) document.getElementById('nfc-badge').style.color = '#10b981'; // Green
+    } else {
+        if (document.getElementById('nfc-badge')) document.getElementById('nfc-badge').textContent = 'NEW';
+        if (document.getElementById('nfc-badge')) document.getElementById('nfc-badge').style.color = '#374151';
+    }
+
+    const state = latestVisit.status;
+
+    document.getElementById('special').checked = state === '0';
+    document.getElementById('n-special').checked = state === '1';
+    document.getElementById('male').checked = latestVisit.sex === '0';
+    document.getElementById('female').checked = latestVisit.sex === '1';
+
+    //<-----Populate hidden fields start-------->
+    document.getElementById('hideName').value = latestVisit.name || '';
+    document.getElementById('tel').value = latestVisit.tel;
+    document.getElementById('hideAllergies').value = latestVisit.allergies || '';
+    document.getElementById('hidePastMediHis').value = latestVisit.medicalHistory || '';
+    document.getElementById('hideBday').value = `${latestVisit.dob}   ( ${latestVisit.sex === '1' ? 'F' : 'M'} )  ${formattedDate} ${rt}`;
+    document.getElementById('hideAge').value = `${years} Y ${months} M      ${document.getElementById('doctor').value}`;
+    document.getElementById('hideTel').value = latestVisit.tel;
+    //<-----------Populate hidden fields end-------------->
 }
 
 function populateHiddenTable(latestPatients) {
     const filteredPatients = latestPatients.map(patient => ({
         serial: patient.serial,
         created_at: formatDate(patient.created_at),
-        doctor: patient.doctor,
+        doctor: patient.doctor_code || patient.doctor || '',
         medicalProblem: patient.medicalProblem,
-        cashNurse: patient.cashNurse,
-        pharmacyNurse: patient.pharmacyNurse,
+        cashNurse: patient.cashNurse_code || patient.cashNurse || '',
+        pharmacyNurse: patient.pharmacyNurse_code || patient.pharmacyNurse || '',
         nextVisitDate: patient.nextVisitDate,
         jmc: patient.jmc,
         jd: patient.jd,
@@ -1170,14 +1219,7 @@ var namesInput = document.getElementById('name');
 function logout() {
         // Perform AJAX request to logout.php
         var xhr = new XMLHttpRequest();
-        xhr.open("GET", "./attributes/logout.php", true);
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState == 4 && xhr.status == 200) {
-                // Redirect to index.php after successful logout
-                window.location.href = "./index.php";
-            }
-        };
-        xhr.send();
+        AuthAPI.logout().then(() => window.location.href = "./index.php");
     }
     $(document).ready(function() {
   $('#dropdownMenuButton').click(function() {
@@ -1189,8 +1231,7 @@ function logout() {
 // Variable to store the fetched data
 var data;
 // Fetch data from the PHP script
-fetch('./attributes/fetchLastTen.php')
-    .then(response => response.json())
+PatientAPI.fetchLastTen()
     .then(initialData => {
         // Log the data to the console
         //console.log("data", initialData);
@@ -1241,20 +1282,7 @@ function formatDate(dateString) {
     // Function to fetch data from the PHP file using AJAX
     function fetchDoctors() {
         // Make an AJAX request to the PHP file
-        var xhr = new XMLHttpRequest();
-        xhr.open("GET", "./attributes/fetchDoctors.php", true);
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState == 4 && xhr.status == 200) {
-                // Parse the JSON response
-                var data = JSON.parse(xhr.responseText);
-                //console.log(data);
-                // Log the data in the console
-
-                // Call a function to populate the select options
-                populateSelectOptions(data);
-            }
-        };
-        xhr.send();
+        DoctorAPI.fetchAll().then(data => { populateSelectOptions(data); }).catch(err => console.error(err));
     }
 
     // Call the fetchData function
@@ -1265,9 +1293,8 @@ function formatDate(dateString) {
     var selectElement = document.getElementById("doctor");
     var docNameInput = document.getElementById("docName");
 
-    //console.log('test data',data)
-
-    // Retrieve the selected index from localStorage
+    // Retrieve the saved doctor ID from localStorage
+    var savedDoctorId = localStorage.getItem("selectedDoctorId");
     var savedIndex = localStorage.getItem("selectedDoctorIndex");
 
     // Clear existing options and set a default option
@@ -1275,30 +1302,32 @@ function formatDate(dateString) {
 
     // Loop through the data and add options to the select element
     for (var i = 0; i < data.length; i++) {
-
-        console.log('data',data);
         var option = document.createElement("option");
-        option.value = data[i].userCode; // You can modify this as needed
+        option.value = data[i].id; // Primary key ID
         option.text = data[i].userCode;
         selectElement.add(option);
     }
 
-    // Set the selected index based on localStorage or default to 0
-    selectElement.selectedIndex = savedIndex ? parseInt(savedIndex, 10) : 0;
+    // Restore the saved doctor ID if it exists in the options
+    if (savedDoctorId) {
+        selectElement.value = savedDoctorId;
+    }
+    if (!selectElement.value && savedIndex) {
+        selectElement.selectedIndex = parseInt(savedIndex, 10) || 0;
+    }
 
     // Update the input field with the selected doctor's full name
     updateDocNameInput();
 
     // Add an event listener for the 'change' event on the select element
     selectElement.addEventListener("change", function () {
-        // Save the selected index to localStorage
+        // Save the selected doctor ID and index to localStorage
+        localStorage.setItem("selectedDoctorId", selectElement.value);
         localStorage.setItem("selectedDoctorIndex", selectElement.selectedIndex);
 
         // Update the input field with the selected doctor's full name
         updateDocNameInput();
     });
-
-    
 
     function updateDocNameInput() {
     // Get the selected index
@@ -1307,45 +1336,24 @@ function formatDate(dateString) {
     // Update the input field with the selected doctor's full name
     if (selectedIndex > 0) {
         var selectedDoctor = data[selectedIndex - 1].fullName;
-        docNameInput.value =  selectedDoctor;
+        var selectedDoctorId = data[selectedIndex - 1].id;
+        docNameInput.value = selectedDoctor;
 
-        
-
-       // console.log(selectedDoctor )
-        fetchPatientCount(selectedDoctor);
+        fetchPatientCount(selectedDoctorId);
     } else {
         // Clear the input field if no doctor is selected
         docNameInput.value = "";
     }
   }
-  function fetchPatientCount(doctorName) {
-    // Fetch patient count from the server using AJAX
-    var xhr = new XMLHttpRequest();
-    xhr.onreadystatechange = function () {
-        if (xhr.readyState === XMLHttpRequest.DONE) {
-            if (xhr.status === 200) {
-                var response = JSON.parse(xhr.responseText);
-                //console.log('Patient response:', response);
-                //console.log('Doc Name:', doctorName);
 
-                if (response.success) {
-                   // console.log('Patient Count:', response.patientCount);
-                    document.getElementById('patientCount').value = response.patientCount;
-
-
-                } else {
-                    console.error('Error fetching patient count:', response.error);
-                }
-            } else {
-                console.error('Failed to fetch patient count. HTTP status:', xhr.status);
-            }
+  function fetchPatientCount(doctorId) {
+    PatientAPI.fetchCount(doctorId).then(response => { 
+        if(response && response.success) {
+            document.getElementById('patientCount').value = response.patientCount; 
         }
-    };
-
-    // Send a GET request to the PHP script
-    xhr.open('GET', './attributes/fetchPatientCount.php?doctor=' + encodeURIComponent(doctorName), true);
-    xhr.send();
-}}
+    });
+  }
+}
 
 
 //<-----------------Send Data To Data Base Start------------------------->
@@ -1447,7 +1455,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function sendData(data, callback) {
         var xhr = new XMLHttpRequest();
-        xhr.open('POST', './attributes/sendPatientDataNfc.php', true);
+        xhr.open('POST', './api/patient/send-nfc.php', true);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
         xhr.onload = function() {
             if (xhr.status === 200) {
@@ -1562,8 +1570,7 @@ document.addEventListener('DOMContentLoaded', function() {
         nfcBadge.style.color = '#d97706';
         nfcInput.style.borderColor = '#d97706';
 
-        fetch('./attributes/fetchPatientByNfc.php?card_uid=' + encodeURIComponent(uid))
-            .then(response => response.json())
+        PatientAPI.fetchByNfc(uid)
             .then(data => {
                 if (data.found && data.patient) {
                     populateFromNfc(data.patient);
@@ -1615,11 +1622,24 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('male').checked = patient.sex == '0';
         document.getElementById('female').checked = patient.sex == '1';
 
-        // Select2 fields (medical history & allergies) - ensure they receive an array
-        const allergyArr = (patient.allergies || '').split(',').map(s => s.trim()).filter(Boolean);
-        const mediArr = (patient.medicalHistory || '').split(',').map(s => s.trim()).filter(Boolean);
-        $('.js-example-basic-multiple').val(allergyArr).trigger('change');
-        $('.js-example-medical-history').val(mediArr).trigger('change');
+        // Keep the nurse's selected session doctor unchanged
+
+        // Select2 fields (medical history & allergies) - pre-select by ID if available, else by name
+        if (patient.allergy_ids) {
+            const allergyIdArr = patient.allergy_ids.split(',').filter(Boolean);
+            $('.js-example-basic-multiple').val(allergyIdArr).trigger('change');
+        } else {
+            const allergyArr = (patient.allergies || '').split(',').map(s => s.trim()).filter(Boolean);
+            $('.js-example-basic-multiple').val(allergyArr).trigger('change');
+        }
+
+        if (patient.condition_ids) {
+            const conditionIdArr = patient.condition_ids.split(',').filter(Boolean);
+            $('.js-example-medical-history').val(conditionIdArr).trigger('change');
+        } else {
+            const mediArr = (patient.medicalHistory || '').split(',').map(s => s.trim()).filter(Boolean);
+            $('.js-example-medical-history').val(mediArr).trigger('change');
+        }
 
         // === Set hidden print fields directly ===
         const currentTime = new Date();
@@ -1649,8 +1669,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Fetch visit count → populate display & check milestone
         if (patient.nfc_card_id) {
-            fetch('./attributes/getVisitCount.php?nfc_card_id=' + encodeURIComponent(patient.nfc_card_id))
-                .then(response => response.json())
+            VisitAPI.getCount(patient.nfc_card_id)
                 .then(data => {
                     if (data.success) {
                         const suffix = data.current_visit === 1 ? 'st' : data.current_visit === 2 ? 'nd' : data.current_visit === 3 ? 'rd' : 'th';
@@ -1668,7 +1687,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Filter the history table to show this patient's past visits
         if (typeof window.patientsData !== 'undefined') {
             const matchingPatients = window.patientsData.filter(p => 
-                p.name === patient.name && p.dob === patient.dob && p.sex == patient.sex
+                p.name == patient.name && p.dob == patient.dob && p.sex == patient.sex
             );
             matchingPatients.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
             const latestPatients = matchingPatients.slice(0, 4);

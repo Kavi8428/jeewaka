@@ -1,106 +1,171 @@
 <?php
-// your_php_script.php
-
 include '../connection.php';
+header('Content-Type: application/json');
 
+if ($conn->connect_error) {
+    die(json_encode(["status" => "error", "message" => "Connection failed: " . $conn->connect_error]));
+}
 
-// Receive data from frontend
-$data = json_decode(file_get_contents('php://input'), true);
+date_default_timezone_set('Asia/Colombo');
 
-// Extract relevant fields from data
-$serialNumber = $data['serialNumber'];
-$cashNurse = $data['userCode'];
-$doctor = $data['doctor'];
-$card = $data['card'];
-$patient = $data['patientNameInput'];
-$jd = $data['jdInput'];
-$jmc = $data['jmcInput'];
-$np = $data['npInput'];
-$received = $data['receivedInput'];
-$remain = $data['remainInput'];
-$total = $data['totalInput'];
-$nv = $data['nextVisitDateInput'];
-$medicalHistory = $data['medicalHistory'];
-$medicalProblem = $data['medicalProblem'];
-$allergies = $data['allergies'];
-$remark = $data['remark'];
-$paymentMethod = $data['paymentMethod'];
+$rawInput = file_get_contents('php://input');
+$data = json_decode($rawInput, true);
 
-$sql = "UPDATE patient SET name ='$patient',cashNurse='$cashNurse',	allergies='$allergies',doctor='$doctor',medicalHistory='$medicalHistory', lv='1', jd ='$jd',jmc ='$jmc',np='$np',total ='$total', received ='$received',remain ='$remain',	medicalProblem ='$medicalProblem', nextVisitDate ='$nv', remark ='$remark',	paymentMethod ='$paymentMethod', card = '$card'	WHERE serial = '$serialNumber'";
+if (!$data) {
+    echo json_encode(["status" => "error", "message" => "Invalid JSON payload"]);
+    exit();
+}
 
-// Execute SQL query
-if ($conn->query($sql) === TRUE) {
-    $response = array(
-        'success' => true,
-        'message' => 'Data updated successfully'
+$medicalSessionId = intval($data['serialNumber'] ?? 0);
+$userCode = trim($data['userCode'] ?? '');
+$doctorCode = trim($data['doctor'] ?? '');
+
+$jd = floatval($data['jdInput'] ?? 0);
+$jmc = floatval($data['jmcInput'] ?? 0);
+$np = floatval($data['npInput'] ?? 0);
+$total = floatval($data['totalInput'] ?? 0);
+$received = floatval($data['receivedInput'] ?? 0);
+$remain = floatval($data['remainInput'] ?? 0);
+$card = floatval($data['card'] ?? 0);
+$nextVisitDate = trim($data['nextVisitDateInput'] ?? '');
+$medicalProblem = trim($data['medicalProblem'] ?? '');
+$remarks = trim($data['remark'] ?? '');
+$paymentMethodStr = trim($data['paymentMethod'] ?? 'cash');
+
+if ($medicalSessionId <= 0) {
+    echo json_encode(["status" => "error", "message" => "Invalid Medical Session ID"]);
+    exit();
+}
+
+// 1. Resolve cashier_nurse_id from userCode
+$cashierNurseId = 0;
+$stmtUser = $conn->prepare("SELECT id FROM user WHERE user_code = ? OR name = ? LIMIT 1");
+$stmtUser->bind_param("ss", $userCode, $userCode);
+$stmtUser->execute();
+$resUser = $stmtUser->get_result();
+if ($rowUser = $resUser->fetch_assoc()) {
+    $cashierNurseId = intval($rowUser['id']);
+}
+$stmtUser->close();
+
+// 2. Resolve payment_method_id
+$paymentMethodId = 1; // Default to cash
+$stmtPm = $conn->prepare("SELECT id FROM payment_method WHERE LOWER(name) = LOWER(?) LIMIT 1");
+$stmtPm->bind_param("s", $paymentMethodStr);
+$stmtPm->execute();
+$resPm = $stmtPm->get_result();
+if ($rowPm = $resPm->fetch_assoc()) {
+    $paymentMethodId = intval($rowPm['id']);
+}
+$stmtPm->close();
+
+// 3. Resolve doctor_id if provided & update medical_session
+if (!empty($doctorCode)) {
+    $stmtDoc = $conn->prepare("SELECT id FROM user WHERE user_code = ? LIMIT 1");
+    $stmtDoc->bind_param("s", $doctorCode);
+    $stmtDoc->execute();
+    $resDoc = $stmtDoc->get_result();
+    if ($rowDoc = $resDoc->fetch_assoc()) {
+        $docId = intval($rowDoc['id']);
+        $stmtUpdMs = $conn->prepare("UPDATE medical_session SET doctor_id = ? WHERE id = ?");
+        $stmtUpdMs->bind_param("ii", $docId, $medicalSessionId);
+        $stmtUpdMs->execute();
+        $stmtUpdMs->close();
+    }
+    $stmtDoc->close();
+}
+
+// Format date for nextVisitDate if empty
+$nvdFormatted = !empty($nextVisitDate) ? date('Y-m-d', strtotime(str_replace('/', '-', $nextVisitDate))) : date('Y-m-d');
+
+// 4. Check if cashier record exists
+$stmtCheck = $conn->prepare("SELECT id FROM cashier WHERE medical_session_id = ? LIMIT 1");
+$stmtCheck->bind_param("i", $medicalSessionId);
+$stmtCheck->execute();
+$resCheck = $stmtCheck->get_result();
+
+if ($rowCheck = $resCheck->fetch_assoc()) {
+    // UPDATE
+    $cashierId = $rowCheck['id'];
+    $stmtUpd = $conn->prepare("UPDATE cashier SET 
+        cashier_nurse_id = ?, 
+        pharmacy_charge = ?, 
+        service_charge = ?, 
+        not_paid_value = ?, 
+        total = ?, 
+        received = ?, 
+        remain = ?, 
+        payment_method_id = ?, 
+        card_value = ?, 
+        next_visit_date = ?, 
+        medical_problem = ?, 
+        remarks = ?, 
+        status = 1 
+        WHERE id = ?");
+    $stmtUpd->bind_param(
+        "iddddddiddssi", 
+        $cashierNurseId, 
+        $jd, 
+        $jmc, 
+        $np, 
+        $total, 
+        $received, 
+        $remain, 
+        $paymentMethodId, 
+        $card, 
+        $nvdFormatted, 
+        $medicalProblem, 
+        $remarks, 
+        $cashierId
     );
+    if ($stmtUpd->execute()) {
+        echo json_encode(["status" => "success", "message" => "Cashier payment updated successfully"]);
+    } else {
+        echo json_encode(["status" => "error", "message" => "Update failed: " . $conn->error]);
+    }
+    $stmtUpd->close();
 } else {
-    $response = array(
-        'success' => false,
-        'message' => 'Error updating data: ' . $conn->error
+    // INSERT
+    $stmtIns = $conn->prepare("INSERT INTO cashier (
+        medical_session_id, 
+        cashier_nurse_id, 
+        pharmacy_charge, 
+        service_charge, 
+        not_paid_value, 
+        total, 
+        received, 
+        remain, 
+        payment_method_id, 
+        card_value, 
+        next_visit_date, 
+        medical_problem, 
+        remarks, 
+        status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
+    $stmtIns->bind_param(
+        "iiddddddiddss", 
+        $medicalSessionId, 
+        $cashierNurseId, 
+        $jd, 
+        $jmc, 
+        $np, 
+        $total, 
+        $received, 
+        $remain, 
+        $paymentMethodId, 
+        $card, 
+        $nvdFormatted, 
+        $medicalProblem, 
+        $remarks
     );
+    if ($stmtIns->execute()) {
+        echo json_encode(["status" => "success", "message" => "Cashier payment saved successfully"]);
+    } else {
+        echo json_encode(["status" => "error", "message" => "Insert failed: " . $conn->error]);
+    }
+    $stmtIns->close();
 }
 
-
-
-//$fieldsToUpdate = array();
-
-// Check which fields are present in the received data and add them to the fields to update
-/*
-if (isset($data['userCode'])) {
-    $fieldsToUpdate[] = "cashNurse = '" . $data['userCode'] . "'";
-}
-
-if (isset($data['allergies'])) {
-    $fieldsToUpdate[] = "allergies = '" . $data['allergies'] . "'";
-}
-if (isset($data['doctor'])) {
-    $fieldsToUpdate[] = "doctor = '" . $data['doctor'] . "'";
-}
-$fieldsToUpdate[] = "lv = '1'";
-
-
-if (isset($data['jdInput'])) {
-    $fieldsToUpdate[] = "jd = '" . $data['jdInput']/2 . "'";
-
-}
-
-if (isset($data['jmcInput'])) {
-    $fieldsToUpdate[] = "jmc = '" . $data['jmcInput']/2 . "'";
-}
-if (isset($data['npInput'])) {
-    $fieldsToUpdate[] = "np = '" . $data['npInput']/2 . "'";
-}
-if (isset($data['totalInput'])) {
-    $fieldsToUpdate[] = "total = '" . $data['totalInput']/2 . "'";
-}
-if (isset($data['receivedInput'])) {
-    $fieldsToUpdate[] = "received = '" . $data['receivedInput']/2 . "'";
-}
-if (isset($data['remainInput'])) {
-    $fieldsToUpdate[] = "remain = '" . $data['remainInput'] . "'";
-}
-if (isset($data['medicalProblem'])) {
-    $fieldsToUpdate[] = "medicalProblem = '" . $data['medicalProblem'] . "'";
-}
-if (isset($data['nextVisitDateInput'])) {
-    $fieldsToUpdate[] = "nextVisitDate = '" . $data['nextVisitDateInput'] . "'";
-}
-if (isset($data['remark'])) {
-    $fieldsToUpdate[] = "remark = '" . $data['remark'] . "'";
-}
-if (isset($data['paymentMethod'])) {
-    $fieldsToUpdate[] = "paymentMethod = '" . $data['paymentMethod'] . "'";
-}*/
-
-
-
-// Construct SQL query to update relevant fields based on serial number
-
-
-// Send response back to frontend
-echo json_encode($response);
-
-// Close database connection
+$stmtCheck->close();
 $conn->close();
 ?>
