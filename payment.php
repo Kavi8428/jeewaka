@@ -356,6 +356,17 @@ if (isset($_SESSION["user_id"])) {
         margin: 0 !important;
         line-height: 1.2 !important;
     }
+    #pageContent #docName {
+        font-size: 1.35rem !important;
+        font-weight: 800 !important;
+        height: 2.6rem !important;
+        line-height: 2.6rem !important;
+    }
+    #pageContent select#doctor {
+        font-size: 1.05rem !important;
+        font-weight: 700 !important;
+        height: 2.6rem !important;
+    }
 </style>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 </head>
