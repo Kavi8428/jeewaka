@@ -54,6 +54,7 @@ try {
         FROM rep_item ri 
         JOIN medicine m ON ri.medi_id = m.id 
         WHERE ri.rep_id = ?
+          AND m.status = 1
         ORDER BY m.name ASC
     ");
     $stmtMed->bind_param("i", $id);

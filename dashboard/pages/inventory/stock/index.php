@@ -425,6 +425,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     label: 'Adjust Item Quantity',
                     icon: 'edit-3',
                     action: () => openAdjustModalForMedicine(item)
+                }, {
+                    label: 'Hide Medicine',
+                    icon: 'eye-off',
+                    danger: true,
+                    action: () => confirmHideMedicine(item)
                 }] : []),
                 {
                     label: 'View Medicine Profile',
@@ -810,6 +815,11 @@ function openRowContextMenu(e, index) {
             label: 'Adjust Item Quantity',
             icon: 'edit-3',
             action: () => openAdjustModalForMedicine(item)
+        }, {
+            label: 'Hide Medicine',
+            icon: 'eye-off',
+            danger: true,
+            action: () => confirmHideMedicine(item)
         }] : []),
         {
             label: 'View Medicine Profile',
@@ -821,6 +831,34 @@ function openRowContextMenu(e, index) {
     ];
 
     ContextMenu.show(rect.left - 120, rect.bottom + 5, items);
+}
+
+function confirmHideMedicine(item) {
+    if (!item || !item.id) return;
+    const stockQty = parseFloat(item.total_qty || 0);
+    let msg = `Hide "${item.name}" from the entire system?\n\nThis will mark it as Inactive and remove it from Stock Levels, Pharmacy, GRN, Order Forecast, and Dashboard totals. Historical records will remain intact.`;
+    if (stockQty > 0) {
+        msg += `\n\nWARNING: This medicine currently has ${stockQty} item(s) in stock.`;
+    }
+    if (!confirm(msg)) return;
+
+    fetch('../api/medicine/status.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ medicine_id: item.id, status: 0 })
+    })
+        .then(res => res.json())
+        .then(res => {
+            if (!res.success) {
+                showToast(res.error || 'Failed to hide medicine', 'error');
+                return;
+            }
+            showToast(res.message || 'Medicine hidden successfully', 'success');
+            fetchStockData();
+        })
+        .catch(() => {
+            showToast('Network error while hiding medicine', 'error');
+        });
 }
 
 function handleSort(column) {

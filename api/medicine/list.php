@@ -13,7 +13,7 @@ if (!isset($conn) || $conn->connect_error) {
 $simple = isset($_GET['simple']) && $_GET['simple'] == '1';
 
 if ($simple) {
-    $res = $conn->query("SELECT id, name FROM medicine ORDER BY name ASC");
+    $res = $conn->query("SELECT id, name FROM medicine WHERE status = 1 ORDER BY name ASC");
     $data = [];
     if ($res) {
         while ($row = $res->fetch_assoc()) {
@@ -34,7 +34,16 @@ $offset = ($page - 1) * $per_page;
 $search = isset($_GET['search']) ? $conn->real_escape_string(trim($_GET['search'])) : '';
 $brand_id = isset($_GET['brand_id']) ? (int)$_GET['brand_id'] : 0;
 $rep_id = isset($_GET['rep_id']) ? (int)$_GET['rep_id'] : 0;
-$status = isset($_GET['status']) ? $_GET['status'] : 'all'; // all, 1, 0
+$status = isset($_GET['status']) ? $_GET['status'] : '1'; // 1 (default), 0, all
+if ($status !== '1') {
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    require_once '../../dashboard/includes/access_control.php';
+    if (!can_access('action:stock_adjust')) {
+        $status = '1';
+    }
+}
 $stock_status = isset($_GET['stock_status']) ? $_GET['stock_status'] : 'all'; // all, in_stock, low_stock, out_stock
 
 $sort = isset($_GET['sort']) ? $_GET['sort'] : 'name';

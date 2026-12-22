@@ -26,7 +26,7 @@ if (!in_array($sort, $validSorts)) {
     $sort = 'name';
 }
 
-$where = ["1=1"];
+$where = ["m.status = 1"];
 
 if ($search !== '') {
     $where[] = "(
@@ -95,18 +95,22 @@ try {
             (
                 SELECT COUNT(DISTINCT m2.id) 
                 FROM medicine m2 
-                WHERE (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) > 0 
+                WHERE m2.status = 1
+                  AND (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) > 0 
                   AND (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) < 10
             ) as low_stock_count,
             (
                 SELECT COUNT(DISTINCT s3.id) 
                 FROM stock s3 
-                WHERE s3.quantity > 0 
+                JOIN medicine m3 ON s3.medicine_id = m3.id
+                WHERE m3.status = 1
+                  AND s3.quantity > 0 
                   AND s3.expire_date IS NOT NULL 
                   AND s3.expire_date < CURDATE()
             ) as expired_count
         FROM medicine m
         LEFT JOIN stock s ON m.id = s.medicine_id
+        WHERE m.status = 1
     ";
     $kpiRes = $conn->query($kpiSql);
     if ($kpiRes && $kpiRow = $kpiRes->fetch_assoc()) {

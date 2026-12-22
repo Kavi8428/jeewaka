@@ -110,6 +110,8 @@ $sql = "
 
 if (!$showAll) {
     $sql .= " WHERE sales.total_qty > 0 ";
+} else {
+    $sql .= " WHERE (m.status = 1 OR sales.total_qty > 0) ";
 }
 
 $sql .= " ORDER BY qty_sold DESC, total_discounted_sale DESC, m.name ASC";
