@@ -128,7 +128,7 @@ $query = "
         ) as allergies
     FROM patient p
     WHERE $where_clause
-    ORDER BY $sort $dir
+    ORDER BY $sort $dir" . ($sort === 'created_at' ? ", p.id $dir" : "") . "
     LIMIT ?, ?
 ";
 

@@ -194,9 +194,9 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                                     <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 font-bold uppercase text-[10px] tracking-wider select-none sticky top-0 z-10 shadow-sm">
                                         <tr>
                                             <th class="px-4 py-2.5 bg-gray-50">Date & Time</th>
-                                            <th class="px-4 py-2.5 bg-gray-50 text-center">DR Code</th>
-                                            <th class="px-4 py-2.5 bg-gray-50 text-center">CN Code</th>
-                                            <th class="px-4 py-2.5 bg-gray-50 text-center">PN Code</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-center">DR </th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-center">CN </th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-center">PN </th>
                                             <th class="px-4 py-2.5 bg-gray-50">Reason</th>
                                             <th class="px-4 py-2.5 bg-gray-50 text-center">Billing Status</th>
                                             <th class="px-4 py-2.5 bg-gray-50 text-right">Total Bill</th>
@@ -311,7 +311,7 @@ let state = {
     gender: 0,
     dob: '',
     has_visits: 'all',
-    sort: 'id',
+    sort: 'created_at',
     dir: 'desc',
     currentPatientId: null,
     sessionPage: 1
