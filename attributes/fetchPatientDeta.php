@@ -12,6 +12,9 @@ $whereClauses = [];
 if ((isset($_GET['unbilled_today']) && $_GET['unbilled_today'] == '1') || (isset($_GET['unbilled_30days']) && $_GET['unbilled_30days'] == '1')) {
     $whereClauses[] = "ms.created_at >= NOW() - INTERVAL 30 DAY";
     $whereClauses[] = "c.id IS NULL";
+} elseif (isset($_GET['quotations_today']) && $_GET['quotations_today'] == '1') {
+    $whereClauses[] = "DATE(latest_ps.created_at) = CURDATE()";
+    $whereClauses[] = "latest_ps.print_status_id = 2";
 } elseif (isset($_GET['from']) && isset($_GET['to'])) {
     $from = $conn->real_escape_string($_GET['from']);
     $to = $conn->real_escape_string($_GET['to']);
@@ -65,6 +68,8 @@ $sql = "SELECT
     u_nurse.name AS nurse,
     u_cnurse.name AS cashNurse,
     CASE WHEN c.id IS NOT NULL THEN '1' ELSE '0' END AS lv,
+    latest_ps.print_status_id AS print_status_id,
+    latest_ps.created_at AS quotation_date,
     pps.name AS jmcStatus,
     GROUP_CONCAT(DISTINCT a.name SEPARATOR ', ') AS allergies,
     GROUP_CONCAT(DISTINCT mc.name SEPARATOR ', ') AS medicalHistory,
