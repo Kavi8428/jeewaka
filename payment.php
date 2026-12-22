@@ -1898,20 +1898,7 @@ if (isset($_SESSION["user_id"])) {
             if (dpEl) dpEl.value = '';
             if (typeof updateSaveButtonState === 'function') updateSaveButtonState();
             
-            // Select correct doctor in dropdown
-            const docSelect = document.getElementById('doctor');
-            if (selectedPatient.doctor) {
-                for (let i = 0; i < docSelect.options.length; i++) {
-                    if (docSelect.options[i].value === selectedPatient.doctor) {
-                        docSelect.selectedIndex = i;
-                        break;
-                    }
-                }
-                document.getElementById('docName').value = selectedPatient.doctor;
-            } else {
-                docSelect.selectedIndex = 0;
-                document.getElementById('docName').value = '';
-            }
+            // Keep the currently selected session doctor locked (do not override from serial number)
             
             allergies.value = selectedPatient.allergies || '';
             medicalProblemTextarea.value = selectedPatient.medicalHistory || '';
