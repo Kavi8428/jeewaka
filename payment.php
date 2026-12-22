@@ -377,7 +377,7 @@ if (isset($_SESSION["user_id"])) {
     <nav class="relative flex flex-row items-center justify-between px-4 py-1 shadow-md text-gray-900 bg-[#17a2b8]">
         <a style="font-family: cursive ; color:purple;" class="inline-block pt-1 pb-1 mr-4 text-lg font-bold whitespace-nowrap" href="#">Jeewaka Medical Centre</a>
 
-        <div class="flex flex-row items-center justify-start gap-6 flex-grow" id="navbarSupportedContent">
+        <div class="flex flex-row items-center justify-between flex-grow" id="navbarSupportedContent">
             <ul class="flex flex-row pl-0 mb-0 list-none gap-2">
                 <li class="list-none flex items-center gap-2">
                     <a class="block py-1 px-3 text-gray-800 hover:text-gray-900 font-bold text-sm cursor-pointer" aria-current="page" onclick="openDocReportModal()">DOC REPORT</a>
@@ -482,7 +482,8 @@ if (isset($_SESSION["user_id"])) {
                         value="<?php echo $fullName;?>" readonly>
                     <input style="background:transparent; border: none; width: 100px;" class="font-bold text-gray-800 text-sm focus:outline-none text-right" type="text" id="handCash"
                         name="handCash" value="0.00" readonly title="Cash in hand for logged-in nurse today">
-                    <span class="text-sm font-bold text-gray-800 ml-2" id="date&time"></span>
+                </div>
+                <span class="text-sm font-bold text-gray-800 ml-2 whitespace-nowrap" id="date&time"></span>
                     <script>
                     // Function to update date and time
                     function updateDateTime() {
