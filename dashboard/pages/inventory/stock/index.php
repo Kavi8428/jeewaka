@@ -311,7 +311,7 @@ $canAdjustStock = can_access('action:stock_adjust');
                                 <th class="py-2.5 px-3 text-right bg-gray-50">Cost</th>
                                 <th class="py-2.5 px-3 text-right bg-gray-50">Retail Price</th>
                                 <th class="py-2.5 px-3 text-center bg-gray-50">Pack Size</th>
-                                <th class="py-2.5 px-3 text-right bg-gray-50">Stock Remaining</th>
+                                <th class="py-2.5 px-3 text-right bg-gray-50">Item Received</th>
                             </tr>
                         </thead>
                         <tbody id="batch-modal-tbody" class="divide-y divide-gray-100">
@@ -728,7 +728,7 @@ function renderBatchModalPage() {
                     <td class="py-2.5 px-3 text-right font-mono text-gray-900 whitespace-nowrap">Rs. ${Number(b.retail_price || 0).toFixed(2)}</td>
                     <td class="py-2.5 px-3 text-center text-gray-600">${Number(b.pack_size || 1)}</td>
                     <td class="py-2.5 px-3 text-right font-bold text-gray-900 whitespace-nowrap">
-                        ${Number(b.quantity).toLocaleString()} <span class="text-[10px] text-gray-400 font-normal">items</span>
+                        ${Number(b.received_qty ?? b.quantity).toLocaleString()} <span class="text-[10px] text-gray-400 font-normal">items</span>
                     </td>
                 </tr>
             `;
