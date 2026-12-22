@@ -90,13 +90,12 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
     </div>
 </div>
 
-<!-- Patient Profile Modal Dialog -->
-<div id="profile-modal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="profile-modal-title" role="dialog" aria-modal="true">
-    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-        <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" aria-hidden="true" onclick="closeProfileModal()"></div>
-        <div class="inline-block align-middle bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:max-w-2xl w-full relative z-10 flex flex-col">
+<!-- Patient Profile Full-Screen Modal Dialog -->
+<div id="profile-modal" class="fixed inset-0 z-50 hidden overflow-hidden" aria-labelledby="profile-modal-title" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" aria-hidden="true" onclick="closeProfileModal()"></div>
+    <div class="relative z-10 flex flex-col w-screen h-screen bg-white overflow-hidden">
             <!-- Modal Header -->
-            <div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between shadow-md">
+            <div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between shadow-md shrink-0">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white font-bold text-lg border border-white/30" id="panel-avatar">P</div>
                     <div>
@@ -109,8 +108,8 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                 </button>
             </div>
 
-            <!-- Modal Content (Non-scrolling body, fixed summary) -->
-            <div class="p-6 space-y-4">
+            <!-- Modal Content (Full-screen scrollable area) -->
+            <div class="p-6 space-y-4 flex-1 overflow-y-auto bg-gray-50/40">
                 <!-- Loading State -->
                 <div id="slide-over-loading" class="flex justify-center items-center py-12">
                     <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-blue-600"></i>
@@ -190,13 +189,16 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
 
                         <!-- Dedicated Scrollable Table Container -->
                         <div class="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm">
-                            <div class="overflow-y-auto max-h-48">
+                            <div class="overflow-x-auto overflow-y-auto max-h-[calc(100vh-380px)] min-h-[220px]">
                                 <table class="w-full text-left text-xs whitespace-nowrap">
                                     <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 font-bold uppercase text-[10px] tracking-wider select-none sticky top-0 z-10 shadow-sm">
                                         <tr>
                                             <th class="px-4 py-2.5 bg-gray-50">Date & Time</th>
-                                            <th class="px-4 py-2.5 bg-gray-50">Doctor</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-center">DR Code</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-center">CN Code</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-center">PN Code</th>
                                             <th class="px-4 py-2.5 bg-gray-50">Reason</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-center">Billing Status</th>
                                             <th class="px-4 py-2.5 bg-gray-50 text-right">Total Bill</th>
                                         </tr>
                                     </thead>
@@ -226,7 +228,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
             </div>
 
             <!-- Modal Footer -->
-            <div class="px-6 py-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center rounded-b-2xl">
+            <div class="px-6 py-3 bg-gray-50 border-t border-gray-200 flex justify-between items-center shrink-0">
                 <button type="button" onclick="if(state.currentPatientId) editPatient(state.currentPatientId)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
                     <i data-lucide="edit-3" class="w-3.5 h-3.5 text-gray-500"></i> Edit Details
                 </button>
@@ -234,7 +236,6 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                     Close
                 </button>
             </div>
-        </div>
     </div>
 </div>
 
@@ -580,7 +581,7 @@ function closeSlideOver() {
 
 function loadProfileSessions() {
     const tbody = document.getElementById('panel-sessions-tbody');
-    tbody.innerHTML = `<tr><td colspan="4" class="text-center py-6 text-gray-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto text-blue-500"></i></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-gray-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto text-blue-500"></i></td></tr>`;
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
     fetch(getApiBaseUrl() + `patient/view.php?id=${state.currentPatientId}&sessions=all&page=${profileSessionState.page}&per_page=${profileSessionState.per_page}`)
@@ -601,17 +602,30 @@ function renderProfileSessionsTable(res) {
     let html = '';
     
     if (sessions.length === 0) {
-        html = `<tr><td colspan="4" class="text-center py-6 text-gray-400 italic">No visit history found.</td></tr>`;
+        html = `<tr><td colspan="7" class="text-center py-6 text-gray-400 italic">No visit history found.</td></tr>`;
     } else {
         sessions.forEach(s => {
+            const drCode = s.doctor_code || '-';
+            const cnCode = s.cashier_nurse_code || '-';
+            const pnCode = s.pharmacy_nurse_code || '-';
+            const printStatus = s.print_status_id !== null && s.print_status_id !== undefined ? parseInt(s.print_status_id) : null;
+            let billingBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 border border-gray-200">-</span>`;
+            if (printStatus === 2) {
+                billingBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">Quotation</span>`;
+            } else if (s.cashier_id || printStatus === 1 || printStatus === 3) {
+                billingBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Paid</span>`;
+            }
             html += `
             <tr class="hover:bg-blue-50/40 transition-colors">
                 <td class="px-4 py-2">${formatDateTime(s.created_at)}</td>
-                <td class="px-4 py-2 font-medium text-gray-800">${s.doctor_name || 'Unassigned'}</td>
-                <td class="px-4 py-2 text-gray-600 max-w-[180px] truncate" title="${s.medical_problem || ''}">
+                <td class="px-4 py-2 text-center font-bold text-indigo-700">${drCode}</td>
+                <td class="px-4 py-2 text-center font-bold text-sky-700">${cnCode}</td>
+                <td class="px-4 py-2 text-center font-bold text-emerald-700">${pnCode}</td>
+                <td class="px-4 py-2 text-gray-600 max-w-[220px] truncate" title="${s.medical_problem || ''}">
                     ${s.medical_problem || '-'}
                     ${s.remarks ? `<div class="text-[10px] text-gray-400 italic truncate" title="${s.remarks}">"${s.remarks}"</div>` : ''}
                 </td>
+                <td class="px-4 py-2 text-center">${billingBadge}</td>
                 <td class="px-4 py-2 text-right font-medium text-gray-900">
                     ${formatCurrency(s.total_charge)}
                 </td>

@@ -84,6 +84,24 @@ $stmt_s = $conn->prepare("
         ms.created_at, 
         ms.status, 
         u.name as doctor_name, 
+        u.user_code as doctor_code,
+        cn.user_code as cashier_nurse_code,
+        (
+            SELECT u_pn.user_code
+            FROM pharmacy_session ps_pn
+            LEFT JOIN user u_pn ON ps_pn.user_id = u_pn.id
+            WHERE ps_pn.medical_session_id = ms.id
+            ORDER BY ps_pn.id DESC
+            LIMIT 1
+        ) as pharmacy_nurse_code,
+        (
+            SELECT ps_st.print_status_id
+            FROM pharmacy_session ps_st
+            WHERE ps_st.medical_session_id = ms.id
+            ORDER BY ps_st.id DESC
+            LIMIT 1
+        ) as print_status_id,
+        c.id as cashier_id,
         c.medical_problem, 
         c.remarks, 
         c.next_visit_date, 
@@ -91,6 +109,7 @@ $stmt_s = $conn->prepare("
     FROM medical_session ms
     LEFT JOIN user u ON ms.doctor_id = u.id
     LEFT JOIN cashier c ON ms.id = c.medical_session_id
+    LEFT JOIN user cn ON c.cashier_nurse_id = cn.id
     WHERE ms.patient_id = ?
     ORDER BY ms.id DESC
     LIMIT ?, ?
