@@ -77,19 +77,6 @@ $canAdjustStock = can_access('action:stock_adjust');
                 <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-rose-600 mt-0.5 tracking-tight truncate" id="kpi-expired">-</h3>
             </div>
         </div>
-
-        <!-- Total Valuation -->
-        <?php if (can_access('action:view_revenue')): ?>
-        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 min-w-0 col-span-2 sm:col-span-1 lg:col-span-3 xl:col-span-1">
-            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <i data-lucide="banknote" class="w-5 h-5"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Stock Valuation</p>
-                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-indigo-700 mt-0.5 tracking-tight truncate" id="kpi-stock-value">-</h3>
-            </div>
-        </div>
-        <?php endif; ?>
     </div>
 
     <!-- Filter & Search Toolbar -->
