@@ -12,6 +12,7 @@ require_access('page:register');
 <?php
 
  include './connection.php';
+ //This comment is for testing the git hub deployment
 
 // Query to fetch the last serial number
 $sql = "SELECT id AS serial FROM medical_session ORDER BY id DESC LIMIT 1";
