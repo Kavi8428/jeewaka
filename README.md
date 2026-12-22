@@ -20,3 +20,6 @@ This project is a medical center management system. Follow the steps below to se
 - **Option A**: Clone the repository using Git:
   ```bash
   git clone https://github.com/Kavi8428/Jeewaka-Medical-Center.git
+
+  Lets test its working
+  
