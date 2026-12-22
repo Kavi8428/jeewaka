@@ -321,32 +321,40 @@ if (isset($_SESSION["user_id"])) {
     .toastify, .toast-container, #toast-container {
         z-index: 999999 !important;
     }
-    #visitDetailsArea label {
+    #pageContent #visitDetailsArea label {
         font-size: 0.95rem !important;
         font-weight: 700 !important;
         display: inline-block !important;
-        margin-top: 0.4rem !important;
+        margin-top: 0.3rem !important;
+        margin-bottom: 0.1rem !important;
     }
-    #visitDetailsArea .form-control {
+    #pageContent #visitDetailsArea .form-control {
         height: 2.7rem !important;
         font-size: 1.15rem !important;
         font-weight: 700 !important;
         padding: 0.35rem 0.55rem !important;
     }
-    #visitDetailsArea input[type="radio"] {
+    #pageContent #visitDetailsArea input[type="radio"] {
         transform: scale(1.3) !important;
         margin-right: 0.35rem !important;
         cursor: pointer !important;
     }
-    #visitDetailsArea label.cursor-pointer {
+    #pageContent #visitDetailsArea label.cursor-pointer {
         font-size: 0.95rem !important;
         font-weight: 700 !important;
         margin-top: 0 !important;
     }
-    #visitDetailsArea textarea.form-control {
-        height: 3.5rem !important;
-        min-height: 3.5rem !important;
+    #pageContent #visitDetailsArea textarea.form-control {
+        height: 3.4rem !important;
+        min-height: 3.4rem !important;
         font-size: 1.1rem !important;
+    }
+    #pageContent h1,
+    #pageContent h2.patient-details-title {
+        font-size: 1.1rem !important;
+        font-weight: 700 !important;
+        margin: 0 !important;
+        line-height: 1.2 !important;
     }
 </style>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
