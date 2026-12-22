@@ -21,5 +21,3 @@ This project is a medical center management system. Follow the steps below to se
   ```bash
   git clone https://github.com/Kavi8428/Jeewaka-Medical-Center.git
 
-  Lets test its working
-  
