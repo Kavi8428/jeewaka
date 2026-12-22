@@ -2151,7 +2151,7 @@ if (isset($_SESSION["user_id"])) {
             .then(patientData => {
                 resetLogoutButton();
                 const filteredData = patientData.filter(patient => {
-                    return patient.lv === '0' && patient.jmcStatus != 'QUOTATION';
+                    return patient.lv === '0';
                 });
 
                 if (filteredData.length > 0) {
