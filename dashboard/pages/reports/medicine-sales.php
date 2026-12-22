@@ -754,7 +754,7 @@ function renderTable() {
     const marginBadgeClass = marginVal >= 0 ? 'profit-pill-positive' : 'profit-pill-negative';
 
     return `
-      <tr>
+      <tr class="cursor-pointer" onclick="openSoldHistoryModal(${item.medicine_id}, ${idx})" title="Click to view sold history">
         <td class="text-center text-slate-400 font-mono text-[11px] sticky-col-idx" style="width: 44px; min-width: 44px; max-width: 44px;">${idx + 1}</td>
         <td class="font-bold text-slate-800 sticky-col-brand" style="min-width: 170px;">${item.brand_name}</td>
         <td class="text-slate-600 font-medium">${item.generic_name}</td>
@@ -1122,4 +1122,276 @@ function exportReportToCSV() {
 $(document).ready(function() {
   loadSalesReport();
 });
+
+// =========================================================================
+// FULL-SCREEN SOLD HISTORY MODAL
+// =========================================================================
+let soldHistoryState = {
+  medicineId: 0,
+  medicineName: '',
+  page: 1,
+  perPage: 50,
+  totalPages: 1,
+  canViewRevenue: false,
+  rows: []
+};
+
+function getSalesIsoDateOffset(daysAgo = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+
+function openSoldHistoryModal(medicineId, rowIdx) {
+  const item = (typeof filteredData !== 'undefined' && filteredData[rowIdx]) ? filteredData[rowIdx] : null;
+  soldHistoryState.medicineId = medicineId;
+  soldHistoryState.medicineName = item ? (item.generic_name || item.brand_name || 'Medicine') : 'Medicine';
+  soldHistoryState.page = 1;
+
+  document.getElementById('sold-modal-med-name').textContent = soldHistoryState.medicineName;
+  document.getElementById('sold-modal-med-meta').textContent = item ? `${item.brand_name || 'Generic'} • Rep: ${item.medi_rep || '-'}` : '';
+
+  const repFrom = document.getElementById('fromDate')?.value || getSalesIsoDateOffset(30);
+  const repTo = document.getElementById('toDate')?.value || getSalesIsoDateOffset(0);
+  document.getElementById('sold-from').value = repFrom;
+  document.getElementById('sold-to').value = repTo;
+
+  document.getElementById('sold-history-modal').classList.remove('hidden');
+  loadSoldHistory(1);
+}
+
+function closeSoldHistoryModal() {
+  document.getElementById('sold-history-modal').classList.add('hidden');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const m = document.getElementById('sold-history-modal');
+    if (m && !m.classList.contains('hidden')) closeSoldHistoryModal();
+  }
+});
+
+function setSoldPreset(preset) {
+  const fromEl = document.getElementById('sold-from');
+  const toEl = document.getElementById('sold-to');
+  if (preset === 'today') {
+    fromEl.value = getSalesIsoDateOffset(0);
+    toEl.value = getSalesIsoDateOffset(0);
+  } else if (preset === '7d') {
+    fromEl.value = getSalesIsoDateOffset(7);
+    toEl.value = getSalesIsoDateOffset(0);
+  } else if (preset === '30d') {
+    fromEl.value = getSalesIsoDateOffset(30);
+    toEl.value = getSalesIsoDateOffset(0);
+  } else {
+    fromEl.value = '';
+    toEl.value = '';
+  }
+  loadSoldHistory(1);
+}
+
+function resetSoldHistoryFilters() {
+  setSoldPreset('all');
+}
+
+function loadSoldHistory(page = 1) {
+  soldHistoryState.page = page;
+  const tbody = document.getElementById('sold-history-tbody');
+  tbody.innerHTML = '<tr><td colspan="10" class="py-10 text-center text-gray-400">Loading sold history...</td></tr>';
+
+  const params = new URLSearchParams({
+    medicine_id: soldHistoryState.medicineId,
+    from: document.getElementById('sold-from').value,
+    to: document.getElementById('sold-to').value,
+    page: soldHistoryState.page,
+    per_page: soldHistoryState.perPage
+  });
+
+  fetch('../api/stock/sold-history.php?' + params.toString())
+    .then(res => res.json())
+    .then(res => {
+      if (!res.success) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-rose-500">${res.error || 'Failed to load sold history'}</td></tr>`;
+        return;
+      }
+
+      soldHistoryState.canViewRevenue = Boolean(res.can_view_revenue);
+      soldHistoryState.rows = res.data || [];
+      const sum = res.summary || {};
+      const pag = res.pagination || { page: 1, per_page: 50, total: 0, total_pages: 1 };
+      soldHistoryState.totalPages = pag.total_pages || 1;
+
+      document.getElementById('sold-kpi-txns').textContent = Number(sum.total_transactions || 0).toLocaleString();
+      document.getElementById('sold-kpi-qty').textContent = Number(sum.total_qty_sold || 0).toLocaleString();
+
+      const revCard = document.getElementById('sold-kpi-rev-card');
+      const netCol = document.getElementById('sold-th-net');
+      if (soldHistoryState.canViewRevenue) {
+        revCard.classList.remove('hidden');
+        if (netCol) netCol.classList.remove('hidden');
+        document.getElementById('sold-kpi-rev').textContent = 'Rs. ' + Number(sum.total_net_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      } else {
+        revCard.classList.add('hidden');
+        if (netCol) netCol.classList.add('hidden');
+      }
+
+      if (soldHistoryState.rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="py-10 text-center text-gray-400">No sold records found for the selected date range.</td></tr>';
+      } else {
+        tbody.innerHTML = soldHistoryState.rows.map(r => {
+          let billBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">Payment</span>';
+          if (parseInt(r.print_status_id, 10) === 2) {
+            billBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">Quotation</span>';
+          } else if (parseInt(r.print_status_id, 10) === 3 || (r.bill_type || '').toUpperCase().includes('QUOTATION')) {
+            billBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">Sale Print</span>';
+          }
+          return `
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.sold_at}</td>
+              <td class="px-3 py-2.5 font-mono font-bold text-gray-700">${r.serial ? '#' + r.serial : '-'}</td>
+              <td class="px-3 py-2.5 font-semibold text-gray-900">${r.patient_name || '-'}</td>
+              <td class="px-3 py-2.5 text-center font-bold text-indigo-700">${r.doc_code || '-'}</td>
+              <td class="px-3 py-2.5 text-center font-bold text-teal-700">${r.pn_code || '-'}</td>
+              <td class="px-3 py-2.5 text-center font-mono text-gray-600 whitespace-nowrap">${r.dosage || '-'}</td>
+              <td class="px-3 py-2.5 text-right font-extrabold text-gray-900">${Number(r.qty).toLocaleString()}</td>
+              <td class="px-3 py-2.5 text-right text-gray-600">${Number(r.discount_percent || 0).toFixed(1)}%</td>
+              ${soldHistoryState.canViewRevenue ? `<td class="px-3 py-2.5 text-right font-mono font-semibold text-emerald-700">Rs. ${Number(r.net_price || 0).toFixed(2)}</td>` : ''}
+              <td class="px-3 py-2.5 text-center">${billBadge}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const start = pag.total === 0 ? 0 : (pag.page - 1) * pag.per_page + 1;
+      const end = Math.min(pag.page * pag.per_page, pag.total);
+      document.getElementById('sold-pag-info').textContent = `Showing ${start} to ${end} of ${pag.total} records`;
+      document.getElementById('sold-btn-prev').disabled = pag.page <= 1;
+      document.getElementById('sold-btn-next').disabled = pag.page >= pag.total_pages;
+    })
+    .catch(() => {
+      tbody.innerHTML = '<tr><td colspan="10" class="py-10 text-center text-rose-500">Network error loading sold history.</td></tr>';
+    });
+}
+
+function soldHistoryPrevPage() {
+  if (soldHistoryState.page > 1) loadSoldHistory(soldHistoryState.page - 1);
+}
+
+function soldHistoryNextPage() {
+  if (soldHistoryState.page < soldHistoryState.totalPages) loadSoldHistory(soldHistoryState.page + 1);
+}
+
+function exportSoldHistoryCsv() {
+  const params = new URLSearchParams({
+    medicine_id: soldHistoryState.medicineId,
+    from: document.getElementById('sold-from').value,
+    to: document.getElementById('sold-to').value,
+    per_page: 'all'
+  });
+  fetch('../api/stock/sold-history.php?' + params.toString())
+    .then(res => res.json())
+    .then(res => {
+      if (!res.success || !res.data || res.data.length === 0) return alert('No sold history data to export');
+      let csv = '\uFEFFDate & Time,Serial,Patient,DOC,PN,Dosage,Qty Sold,Discount %,' + (res.can_view_revenue ? 'Net Price (Rs.),' : '') + 'Bill Status\n';
+      res.data.forEach(r => {
+        const name = `"${String(r.patient_name || '').replace(/"/g, '""')}"`;
+        csv += `${r.sold_at},${r.serial || ''},${name},${r.doc_code},${r.pn_code},${r.dosage},${r.qty},${r.discount_percent},${res.can_view_revenue ? Number(r.net_price || 0).toFixed(2) + ',' : ''}${r.bill_type}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = soldHistoryState.medicineName.replace(/[^a-zA-Z0-9_-]/g, '_');
+      a.download = `Sold_History_${safeName}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+}
 </script>
+
+<!-- Full-Screen Sold History Modal -->
+<div id="sold-history-modal" class="fixed inset-0 z-[1050] hidden bg-white flex flex-col">
+  <div class="px-6 py-4 border-b border-gray-200 bg-slate-50 flex items-center justify-between shrink-0">
+    <div class="min-w-0">
+      <h2 class="text-lg font-extrabold text-gray-900 truncate m-0" id="sold-modal-med-name">Medicine Name</h2>
+      <p class="text-xs text-gray-500 m-0" id="sold-modal-med-meta">Brand • Rep</p>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" onclick="exportSoldHistoryCsv()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5">
+        <i class="fa fa-download"></i> Export CSV
+      </button>
+      <button type="button" onclick="closeSoldHistoryModal()" class="px-3 py-1.5 text-gray-500 hover:text-gray-800 hover:bg-gray-200 rounded-xl text-lg font-bold">&times;</button>
+    </div>
+  </div>
+
+  <div class="flex-1 overflow-hidden flex flex-col p-4 sm:p-6 gap-4 bg-slate-100">
+    <div class="bg-white rounded-xl border border-gray-200 p-3.5 flex flex-wrap items-end justify-between gap-3 shrink-0 shadow-sm">
+      <div class="flex flex-wrap items-end gap-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-gray-500 mb-1">From Date</label>
+          <input type="date" id="sold-from" class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-gray-500 mb-1">To Date</label>
+          <input type="date" id="sold-to" class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+        </div>
+        <button type="button" onclick="loadSoldHistory(1)" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg">Apply</button>
+        <button type="button" onclick="resetSoldHistoryFilters()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-lg">Reset</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="setSoldPreset('today')" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-lg">Today</button>
+        <button type="button" onclick="setSoldPreset('7d')" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-lg">Last 7 Days</button>
+        <button type="button" onclick="setSoldPreset('30d')" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-lg">Last 30 Days</button>
+        <button type="button" onclick="setSoldPreset('all')" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-lg">All Time</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 shrink-0">
+      <div class="bg-white rounded-xl border border-gray-200 p-3.5 shadow-sm">
+        <div class="text-[11px] font-bold uppercase text-gray-400">Transactions</div>
+        <div class="text-xl font-black text-gray-800 mt-0.5" id="sold-kpi-txns">0</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-3.5 shadow-sm">
+        <div class="text-[11px] font-bold uppercase text-blue-600">Total Qty Sold</div>
+        <div class="text-xl font-black text-blue-700 mt-0.5" id="sold-kpi-qty">0</div>
+      </div>
+      <div class="bg-white rounded-xl border border-gray-200 p-3.5 shadow-sm" id="sold-kpi-rev-card">
+        <div class="text-[11px] font-bold uppercase text-emerald-600">Total Net Sales</div>
+        <div class="text-xl font-black text-emerald-700 mt-0.5" id="sold-kpi-rev">Rs. 0.00</div>
+      </div>
+    </div>
+
+    <div class="flex-1 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
+      <div class="flex-1 overflow-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="sticky top-0 z-10 bg-gray-50 border-b border-gray-200 text-gray-600 uppercase text-[11px] font-bold">
+            <tr>
+              <th class="px-3 py-3">Date &amp; Time</th>
+              <th class="px-3 py-3">Serial #</th>
+              <th class="px-3 py-3">Patient</th>
+              <th class="px-3 py-3 text-center">DOC</th>
+              <th class="px-3 py-3 text-center">PN</th>
+              <th class="px-3 py-3 text-center">Dosage</th>
+              <th class="px-3 py-3 text-right">Qty Sold</th>
+              <th class="px-3 py-3 text-right">Discount %</th>
+              <th class="px-3 py-3 text-right" id="sold-th-net">Net Price</th>
+              <th class="px-3 py-3 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody id="sold-history-tbody" class="divide-y divide-gray-100"></tbody>
+        </table>
+      </div>
+      <div class="px-4 py-2.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between text-xs text-gray-600 shrink-0">
+        <span id="sold-pag-info">Showing 0 to 0 of 0 records</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="sold-btn-prev" onclick="soldHistoryPrevPage()" class="px-3 py-1 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">Prev</button>
+          <button type="button" id="sold-btn-next" onclick="soldHistoryNextPage()" class="px-3 py-1 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
