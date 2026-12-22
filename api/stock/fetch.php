@@ -26,7 +26,7 @@ if (!in_array($sort, $validSorts)) {
     $sort = 'name';
 }
 
-$where = ["1=1"];
+$where = ["m.status = 1"];
 
 if ($search !== '') {
     $where[] = "(
@@ -46,6 +46,12 @@ if ($stock_status === 'in_stock') {
     $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 5";
 } elseif ($stock_status === 'low_stock') {
     $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 10";
+} elseif ($stock_status === 'low_100') {
+    $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 100";
+} elseif ($stock_status === 'low_300') {
+    $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 300";
+} elseif ($stock_status === 'low_500') {
+    $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) > 0 AND IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) < 500";
 } elseif ($stock_status === 'out_stock') {
     $where[] = "IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) = 0";
 }
@@ -89,18 +95,22 @@ try {
             (
                 SELECT COUNT(DISTINCT m2.id) 
                 FROM medicine m2 
-                WHERE (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) > 0 
+                WHERE m2.status = 1
+                  AND (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) > 0 
                   AND (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) < 10
             ) as low_stock_count,
             (
                 SELECT COUNT(DISTINCT s3.id) 
                 FROM stock s3 
-                WHERE s3.quantity > 0 
+                JOIN medicine m3 ON s3.medicine_id = m3.id
+                WHERE m3.status = 1
+                  AND s3.quantity > 0 
                   AND s3.expire_date IS NOT NULL 
                   AND s3.expire_date < CURDATE()
             ) as expired_count
         FROM medicine m
         LEFT JOIN stock s ON m.id = s.medicine_id
+        WHERE m.status = 1
     ";
     $kpiRes = $conn->query($kpiSql);
     if ($kpiRes && $kpiRow = $kpiRes->fetch_assoc()) {
@@ -246,6 +256,8 @@ try {
                     s.created_at,
                     g.id as grn_id,
                     g.inv_number,
+                    DATE(g.created_at) as grn_date,
+                    gi.total_received_item,
                     gi.retail_price,
                     gi.pack_size
                 FROM stock s
@@ -263,7 +275,9 @@ try {
                             'stock_id' => (int)$bRow['stock_id'],
                             'grn_id' => $bRow['grn_id'] ? (int)$bRow['grn_id'] : null,
                             'inv_number' => $bRow['inv_number'] ?? 'N/A',
+                            'grn_date' => $bRow['grn_date'] ?? null,
                             'quantity' => (float)$bRow['quantity'],
+                            'received_qty' => $bRow['total_received_item'] !== null ? (float)$bRow['total_received_item'] : (float)$bRow['quantity'],
                             'cost' => (float)$bRow['cost'],
                             'retail_price' => (float)($bRow['retail_price'] ?? 0),
                             'pack_size' => (float)($bRow['pack_size'] ?? 1),

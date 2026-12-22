@@ -302,9 +302,11 @@ if (isset($_SESSION["user_id"])) {
         font-size: 1.25rem !important;
         height: 2.5rem !important;
     }
+    #pageContent #amount,
     #amount {
-        font-size: 1.75rem !important;
-        height: 3rem !important;
+        font-size: 2.5rem !important;
+        font-weight: 800 !important;
+        height: 4rem !important;
     }
     #pageContent .btn-outline-info, #pageContent .btn-outline-danger, #pageContent #submitBtn, #pageContent .btn-outline-danger {
         height: 2.2rem !important;
@@ -321,32 +323,51 @@ if (isset($_SESSION["user_id"])) {
     .toastify, .toast-container, #toast-container {
         z-index: 999999 !important;
     }
-    #visitDetailsArea label {
+    #pageContent #visitDetailsArea label {
         font-size: 0.95rem !important;
         font-weight: 700 !important;
         display: inline-block !important;
-        margin-top: 0.4rem !important;
+        margin-top: 0.3rem !important;
+        margin-bottom: 0.1rem !important;
     }
-    #visitDetailsArea .form-control {
+    #pageContent #visitDetailsArea .form-control {
         height: 2.7rem !important;
         font-size: 1.15rem !important;
         font-weight: 700 !important;
         padding: 0.35rem 0.55rem !important;
     }
-    #visitDetailsArea input[type="radio"] {
+    #pageContent #visitDetailsArea input[type="radio"] {
         transform: scale(1.3) !important;
         margin-right: 0.35rem !important;
         cursor: pointer !important;
     }
-    #visitDetailsArea label.cursor-pointer {
+    #pageContent #visitDetailsArea label.cursor-pointer {
         font-size: 0.95rem !important;
         font-weight: 700 !important;
         margin-top: 0 !important;
     }
-    #visitDetailsArea textarea.form-control {
-        height: 3.5rem !important;
-        min-height: 3.5rem !important;
+    #pageContent #visitDetailsArea textarea.form-control {
+        height: 3.4rem !important;
+        min-height: 3.4rem !important;
         font-size: 1.1rem !important;
+    }
+    #pageContent h1,
+    #pageContent h2.patient-details-title {
+        font-size: 1.1rem !important;
+        font-weight: 700 !important;
+        margin: 0 !important;
+        line-height: 1.2 !important;
+    }
+    #pageContent #docName {
+        font-size: 1.35rem !important;
+        font-weight: 800 !important;
+        height: 2.6rem !important;
+        line-height: 2.6rem !important;
+    }
+    #pageContent select#doctor {
+        font-size: 1.05rem !important;
+        font-weight: 700 !important;
+        height: 2.6rem !important;
     }
 </style>
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
@@ -357,8 +378,8 @@ if (isset($_SESSION["user_id"])) {
         <a style="font-family: cursive ; color:purple;" class="inline-block pt-1 pb-1 mr-4 text-lg font-bold whitespace-nowrap" href="#">Jeewaka Medical Centre</a>
 
         <div class="flex flex-row items-center justify-between flex-grow" id="navbarSupportedContent">
-            <ul class="flex flex-row pl-0 mb-0 list-none gap-2 me-auto">
-                <li class="list-none">
+            <ul class="flex flex-row pl-0 mb-0 list-none gap-2">
+                <li class="list-none flex items-center gap-2">
                     <a class="block py-1 px-3 text-gray-800 hover:text-gray-900 font-bold text-sm cursor-pointer" aria-current="page" onclick="openDocReportModal()">DOC REPORT</a>
                 </li>
                     <div id="docReport" class="fixed inset-0 z-[99999] hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
@@ -459,9 +480,95 @@ if (isset($_SESSION["user_id"])) {
                         onclick="openCashReportModal()">
                     <input style="background:transparent; border: none; width: 85px;" class="font-bold text-gray-800 text-sm focus:outline-none" type="text" id="nurseName1"
                         value="<?php echo $fullName;?>" readonly>
-                    <input style="background:transparent; border: none; width: 85px;" class="font-bold text-gray-800 text-sm focus:outline-none text-right" type="text" id="handCash"
-                        name="handCash" value="0" readonly>
-                    <span class="text-sm font-bold text-gray-800 ml-2" id="date&time"></span>
+                    <input style="background:transparent; border: none; width: 100px;" class="font-bold text-gray-800 text-sm focus:outline-none text-right" type="text" id="handCash"
+                        name="handCash" value="0.00" readonly title="Cash in hand for logged-in nurse today">
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-sm font-bold text-gray-800 ml-2 whitespace-nowrap" id="date&time"></span>
+                    <button type="button" onclick="openQuotationModal()" id="quotationMeterBtn"
+                        class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-900 font-bold text-xs cursor-pointer transition shadow-sm whitespace-nowrap"
+                        title="Click to view today's quotation bills">
+                        <span>Q:</span>
+                        <span id="quotationCount">0</span>
+                    </button>
+                </div>
+                    <div id="quotationModal" class="fixed inset-0 z-[99999] hidden flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+                        <div class="bg-white rounded-2xl shadow-2xl border border-amber-200 w-full max-w-4xl overflow-hidden flex flex-col max-h-[85vh]">
+                            <div class="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-6 py-4 flex justify-between items-center shadow-md">
+                                <div>
+                                    <h3 class="font-bold text-lg leading-tight uppercase tracking-wide text-white">Today's Quotation Bills</h3>
+                                    <p class="text-xs text-amber-100 mt-0.5">Bills printed as quotations today (not deducted from stock).</p>
+                                </div>
+                                <button type="button" onclick="closeQuotationModal()" class="text-white hover:text-amber-100 font-bold text-2xl leading-none px-2">&times;</button>
+                            </div>
+                            <div class="p-4 overflow-y-auto flex-1">
+                                <table class="w-full text-left text-xs border-collapse">
+                                    <thead class="bg-amber-50 border-b border-amber-200 text-amber-900 uppercase">
+                                        <tr>
+                                            <th class="py-2.5 px-3">Serial #</th>
+                                            <th class="py-2.5 px-3">Patient</th>
+                                            <th class="py-2.5 px-3">Doctor</th>
+                                            <th class="py-2.5 px-3">Time</th>
+                                            <th class="py-2.5 px-3 text-right">Amount</th>
+                                            <th class="py-2.5 px-3 text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="quotationModalBody" class="divide-y divide-gray-100">
+                                        <tr><td colspan="6" class="py-6 text-center text-gray-400">Loading quotations...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="px-6 py-3 bg-gray-50 border-t border-gray-200 flex justify-end">
+                                <button type="button" onclick="closeQuotationModal()" class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg text-xs font-bold">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                    <script>
+                    let todayQuotations = [];
+                    function loadTodayQuotations() {
+                        fetch('./attributes/fetchPatientDeta.php?quotations_today=1')
+                            .then(r => r.json())
+                            .then(rows => {
+                                todayQuotations = Array.isArray(rows) ? rows : [];
+                                const countEl = document.getElementById('quotationCount');
+                                if (countEl) countEl.textContent = todayQuotations.length;
+                                renderQuotationModalTable();
+                            })
+                            .catch(err => console.error('Error loading quotations:', err));
+                    }
+                    function renderQuotationModalTable() {
+                        const tbody = document.getElementById('quotationModalBody');
+                        if (!tbody) return;
+                        if (!todayQuotations.length) {
+                            tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-gray-400 italic">No quotation bills for today.</td></tr>';
+                            return;
+                        }
+                        tbody.innerHTML = todayQuotations.map(q => {
+                            const statusBadge = q.cashier_id
+                                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Paid</span>'
+                                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Unpaid Quotation</span>';
+                            const timeStr = (q.quotation_date || q.created_at || '').substring(11, 16) || '-';
+                            return `<tr class="hover:bg-amber-50/40">
+                                <td class="py-2.5 px-3 font-bold text-gray-900">#${q.serial || q.serial_id}</td>
+                                <td class="py-2.5 px-3 font-medium text-gray-800">${q.name || '-'}</td>
+                                <td class="py-2.5 px-3 font-semibold text-indigo-700">${q.doctor || '-'}</td>
+                                <td class="py-2.5 px-3 text-gray-600">${timeStr}</td>
+                                <td class="py-2.5 px-3 text-right font-bold text-gray-900">Rs. ${(parseFloat(q.jd || q.total || 0)).toFixed(2)}</td>
+                                <td class="py-2.5 px-3 text-center">${statusBadge}</td>
+                            </tr>`;
+                        }).join('');
+                    }
+                    function openQuotationModal() {
+                        loadTodayQuotations();
+                        const m = document.getElementById('quotationModal');
+                        if (m) m.classList.remove('hidden');
+                    }
+                    function closeQuotationModal() {
+                        const m = document.getElementById('quotationModal');
+                        if (m) m.classList.add('hidden');
+                    }
+                    loadTodayQuotations();
+                    </script>
                     <script>
                     // Function to update date and time
                     function updateDateTime() {
@@ -1877,20 +1984,7 @@ if (isset($_SESSION["user_id"])) {
             if (dpEl) dpEl.value = '';
             if (typeof updateSaveButtonState === 'function') updateSaveButtonState();
             
-            // Select correct doctor in dropdown
-            const docSelect = document.getElementById('doctor');
-            if (selectedPatient.doctor) {
-                for (let i = 0; i < docSelect.options.length; i++) {
-                    if (docSelect.options[i].value === selectedPatient.doctor) {
-                        docSelect.selectedIndex = i;
-                        break;
-                    }
-                }
-                document.getElementById('docName').value = selectedPatient.doctor;
-            } else {
-                docSelect.selectedIndex = 0;
-                document.getElementById('docName').value = '';
-            }
+            // Keep the currently selected session doctor locked (do not override from serial number)
             
             allergies.value = selectedPatient.allergies || '';
             medicalProblemTextarea.value = selectedPatient.medicalHistory || '';
@@ -1909,7 +2003,7 @@ if (isset($_SESSION["user_id"])) {
             serialList.innerHTML = '';
 
             const filteredData = data.filter(patient => {
-                if (!patient || !patient.serial || patient.jmcStatus === 'QUOTATION') {
+                if (!patient || !patient.serial) {
                     return false;
                 }
 
@@ -1922,7 +2016,9 @@ if (isset($_SESSION["user_id"])) {
 
             filteredData.forEach(patient => {
                 var li = document.createElement('li');
-                li.innerHTML = `<strong>${patient.serial}</strong> <span class="text-xs text-gray-600">— ${patient.name}</span>`;
+                const isQuotation = (patient.jmcStatus === 'QUOTATION' || parseInt(patient.print_status_id) === 2);
+                const quoteBadge = isQuotation ? ' <span class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded">QUOTATION</span>' : '';
+                li.innerHTML = `<strong>${patient.serial}</strong> <span class="text-xs text-gray-600">— ${patient.name}</span>${quoteBadge}`;
                 li.addEventListener('click', function() {
                     selectPatient(patient);
                     serialList.innerHTML = '';
@@ -2057,7 +2153,7 @@ if (isset($_SESSION["user_id"])) {
             .then(patientData => {
                 resetLogoutButton();
                 const filteredData = patientData.filter(patient => {
-                    return patient.lv === '0' && patient.jmcStatus != 'QUOTATION';
+                    return patient.lv === '0';
                 });
 
                 if (filteredData.length > 0) {
@@ -2115,7 +2211,7 @@ if (isset($_SESSION["user_id"])) {
                 }
             });
 
-            handCash.value = totalCash.toFixed(2);
+            handCash.value = (totalCash / 2).toFixed(2);
         })
         .catch(error => {
             console.error("Error fetching patient data:", error);

@@ -110,6 +110,8 @@ $sql = "
 
 if (!$showAll) {
     $sql .= " WHERE sales.total_qty > 0 ";
+} else {
+    $sql .= " WHERE (m.status = 1 OR sales.total_qty > 0) ";
 }
 
 $sql .= " ORDER BY qty_sold DESC, total_discounted_sale DESC, m.name ASC";
@@ -164,6 +166,7 @@ while ($row = $result->fetch_assoc()) {
 
     $itemData = [
         'id' => (int)$row['medicine_id'],
+        'medicine_id' => (int)$row['medicine_id'],
         'brand_name' => $row['brand_name'] ?: '-',
         'generic_name' => $row['generic_name'] ?: 'Unknown Generic',
         'medi_rep' => $row['rep_name'] ?: '-',

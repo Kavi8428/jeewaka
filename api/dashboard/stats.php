@@ -113,11 +113,12 @@ try {
     $resTotals = $conn->query("
         SELECT 
             (SELECT COUNT(id) FROM patient) as total_patients,
-            (SELECT COUNT(id) FROM medicine) as total_medicines,
+            (SELECT COUNT(id) FROM medicine WHERE status = 1) as total_medicines,
             (
                 SELECT COUNT(DISTINCT m2.id)
                 FROM medicine m2
-                WHERE (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) > 0
+                WHERE m2.status = 1
+                  AND (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) > 0
                   AND (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) < 10
             ) as low_stock_count
     ");

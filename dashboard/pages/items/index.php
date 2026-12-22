@@ -2,6 +2,7 @@
 // pages/items/index.php - Items & Medicines Directory
 $pageTitle = "Items & Medicines Directory";
 $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
+$canManageStatus = can_access('action:stock_adjust');
 ?>
 
 <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -51,6 +52,16 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                 <option value="out_stock">Out of Stock</option>
             </select>
         </div>
+        <?php if ($canManageStatus): ?>
+        <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Visibility</label>
+            <select id="filter-status" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
+                <option value="1" selected>Active Only</option>
+                <option value="0">Hidden / Inactive</option>
+                <option value="all">All Medicines</option>
+            </select>
+        </div>
+        <?php endif; ?>
         <div>
             <button onclick="clearFilters()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
                 Clear
@@ -269,6 +280,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
 
 <script>
 const isAdmin = <?php echo $isAdmin ? 'true' : 'false'; ?>;
+const canManageStatus = <?php echo $canManageStatus ? 'true' : 'false'; ?>;
 let allBrands = [];
 let allReps = [];
 let tableData = [];
@@ -302,6 +314,24 @@ document.addEventListener('DOMContentLoaded', () => {
                     action: () => openEditModal(item)
                 }
             ];
+
+            if (canManageStatus) {
+                items.push({ separator: true });
+                if (item.status === 0) {
+                    items.push({
+                        label: 'Unhide / Restore Medicine',
+                        icon: 'eye',
+                        action: () => toggleMedicineStatus(item.id, item.name, 1)
+                    });
+                } else {
+                    items.push({
+                        label: 'Hide Medicine',
+                        icon: 'eye-off',
+                        danger: true,
+                        action: () => toggleMedicineStatus(item.id, item.name, 0)
+                    });
+                }
+            }
 
             if (isAdmin) {
                 items.push({ separator: true });
@@ -402,7 +432,8 @@ async function fetchTableData() {
     const brand_id = document.getElementById('filter-brand').value;
     const rep_id = document.getElementById('filter-rep').value;
     const stock_status = document.getElementById('filter-stock').value;
-    // We don't have a status filter in UI but could add one. Hardcode to all for now or check if exists.
+    const statusEl = document.getElementById('filter-status');
+    const status = statusEl ? statusEl.value : '1';
     
     const params = new URLSearchParams({
         page: currentPage,
@@ -413,7 +444,7 @@ async function fetchTableData() {
         brand_id: brand_id,
         rep_id: rep_id,
         stock_status: stock_status,
-        status: 'all'
+        status: status
     });
 
     try {
@@ -433,6 +464,31 @@ async function fetchTableData() {
     }
 }
 
+async function toggleMedicineStatus(medicineId, name, targetStatus) {
+    const actionText = targetStatus === 0 ? 'hide' : 'restore';
+    const confirmMsg = targetStatus === 0
+        ? `Hide "${name}" from the entire system?`
+        : `Restore "${name}" so it is active across the system again?`;
+    if (!confirm(confirmMsg)) return;
+
+    let basePath = window.location.pathname.includes('/pages/') ? '../../../' : '../';
+    try {
+        const res = await fetch(`${basePath}api/medicine/status.php`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ medicine_id: medicineId, status: targetStatus })
+        });
+        const json = await res.json();
+        if (!json.success) {
+            alert(json.error || `Failed to ${actionText} medicine`);
+            return;
+        }
+        fetchTableData();
+    } catch (e) {
+        alert(`Network error while trying to ${actionText} medicine.`);
+    }
+}
+
 function renderTable(data) {
     const tbody = document.getElementById('items-tbody');
     if (data.length === 0) {
@@ -444,7 +500,10 @@ function renderTable(data) {
     data.forEach((item, index) => {
         const statusBadge = item.status === 1 
             ? `<span class="px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-200">Active</span>`
-            : `<span class="px-2.5 py-1 bg-gray-100 text-gray-600 rounded-full text-xs font-bold border border-gray-200">Inactive</span>`;
+            : `<span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">Hidden</span>`;
+        const rowClass = item.status === 0
+            ? 'bg-rose-50/40 hover:bg-rose-50 transition-colors cursor-context-menu group'
+            : 'hover:bg-blue-50/50 transition-colors cursor-context-menu group';
             
         let qtyClass = "text-gray-900";
         if (item.total_qty <= 0) qtyClass = "text-red-600 font-bold";
@@ -459,7 +518,7 @@ function renderTable(data) {
         }
 
         html += `
-        <tr class="hover:bg-blue-50/50 transition-colors cursor-context-menu group" data-index="${index}">
+        <tr class="${rowClass}" data-index="${index}">
             <td class="px-6 py-4">
                 <div class="font-bold text-gray-900 group-hover:text-blue-700 transition-colors">${item.name}</div>
             </td>

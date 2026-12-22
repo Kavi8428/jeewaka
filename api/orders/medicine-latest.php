@@ -42,6 +42,7 @@ $sql = "
         ) gi_max ON gi1.id = gi_max.max_id
     ) gi ON m.id = gi.medi_id
     LEFT JOIN medi_rep mr ON gi.medi_rep_id = mr.id
+    WHERE m.status = 1
     GROUP BY m.id
     ORDER BY m.name ASC
 ";

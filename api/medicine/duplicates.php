@@ -160,6 +160,7 @@ $sql = "SELECT
             COALESCE((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) AS stock_qty,
             COALESCE((SELECT COUNT(*) FROM grn_items gi WHERE gi.medi_id = m.id), 0) AS grn_count
         FROM medicine m
+        WHERE m.status = 1
         ORDER BY m.name ASC, m.id ASC";
 
 $res = $conn->query($sql);
