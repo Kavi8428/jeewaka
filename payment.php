@@ -2003,7 +2003,7 @@ if (isset($_SESSION["user_id"])) {
             serialList.innerHTML = '';
 
             const filteredData = data.filter(patient => {
-                if (!patient || !patient.serial || patient.jmcStatus === 'QUOTATION') {
+                if (!patient || !patient.serial) {
                     return false;
                 }
 
@@ -2016,7 +2016,9 @@ if (isset($_SESSION["user_id"])) {
 
             filteredData.forEach(patient => {
                 var li = document.createElement('li');
-                li.innerHTML = `<strong>${patient.serial}</strong> <span class="text-xs text-gray-600">— ${patient.name}</span>`;
+                const isQuotation = (patient.jmcStatus === 'QUOTATION' || parseInt(patient.print_status_id) === 2);
+                const quoteBadge = isQuotation ? ' <span class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded">QUOTATION</span>' : '';
+                li.innerHTML = `<strong>${patient.serial}</strong> <span class="text-xs text-gray-600">— ${patient.name}</span>${quoteBadge}`;
                 li.addEventListener('click', function() {
                     selectPatient(patient);
                     serialList.innerHTML = '';
