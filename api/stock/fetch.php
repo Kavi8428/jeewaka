@@ -252,6 +252,7 @@ try {
                     s.created_at,
                     g.id as grn_id,
                     g.inv_number,
+                    DATE(g.created_at) as grn_date,
                     gi.retail_price,
                     gi.pack_size
                 FROM stock s
@@ -269,6 +270,7 @@ try {
                             'stock_id' => (int)$bRow['stock_id'],
                             'grn_id' => $bRow['grn_id'] ? (int)$bRow['grn_id'] : null,
                             'inv_number' => $bRow['inv_number'] ?? 'N/A',
+                            'grn_date' => $bRow['grn_date'] ?? null,
                             'quantity' => (float)$bRow['quantity'],
                             'cost' => (float)$bRow['cost'],
                             'retail_price' => (float)($bRow['retail_price'] ?? 0),

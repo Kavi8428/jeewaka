@@ -280,7 +280,7 @@ $canAdjustStock = can_access('action:stock_adjust');
 <div id="batch-modal" class="fixed inset-0 z-50 hidden">
     <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity opacity-0" id="batch-modal-bg" onclick="closeBatchModal()"></div>
     <div class="absolute inset-0 flex items-center justify-center p-3 sm:p-4 pointer-events-none">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl p-4 sm:p-6 transform scale-95 opacity-0 transition-all pointer-events-auto flex flex-col max-h-[85vh]" id="batch-modal-panel">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl p-4 sm:p-6 transform scale-95 opacity-0 transition-all pointer-events-auto flex flex-col max-h-[85vh]" id="batch-modal-panel">
             <div class="flex items-center justify-between pb-3.5 border-b border-gray-100 shrink-0">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -306,7 +306,9 @@ $canAdjustStock = can_access('action:stock_adjust');
                             <tr class="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
                                 <th class="py-2.5 px-3 text-center w-16 bg-gray-50">GRN</th>
                                 <th class="py-2.5 px-3 bg-gray-50">INVOICE NO</th>
+                                <th class="py-2.5 px-3 text-center bg-gray-50">GRN Date</th>
                                 <th class="py-2.5 px-3 text-center bg-gray-50">Expiry</th>
+                                <th class="py-2.5 px-3 text-right bg-gray-50">Cost</th>
                                 <th class="py-2.5 px-3 text-right bg-gray-50">Retail Price</th>
                                 <th class="py-2.5 px-3 text-center bg-gray-50">Pack Size</th>
                                 <th class="py-2.5 px-3 text-right bg-gray-50">Item Received</th>
@@ -720,7 +722,9 @@ function renderBatchModalPage() {
                 <tr class="hover:bg-blue-50/30 transition-colors text-xs">
                     <td class="py-2.5 px-3 text-center whitespace-nowrap">${grnDisplay}</td>
                     <td class="py-2.5 px-3 whitespace-nowrap">${invDisplay}</td>
+                    <td class="py-2.5 px-3 text-center text-gray-600 whitespace-nowrap">${b.grn_date || '-'}</td>
                     <td class="py-2.5 px-3 text-center whitespace-nowrap">${bExpHtml}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-gray-700 whitespace-nowrap">Rs. ${Number(b.cost || 0).toFixed(2)}</td>
                     <td class="py-2.5 px-3 text-right font-mono text-gray-900 whitespace-nowrap">Rs. ${Number(b.retail_price || 0).toFixed(2)}</td>
                     <td class="py-2.5 px-3 text-center text-gray-600">${Number(b.pack_size || 1)}</td>
                     <td class="py-2.5 px-3 text-right font-bold text-gray-900 whitespace-nowrap">
