@@ -89,7 +89,7 @@ $stmt_s = $conn->prepare("
         (
             SELECT u_pn.user_code
             FROM pharmacy_session ps_pn
-            LEFT JOIN user u_pn ON ps_pn.user_id = u_pn.id
+            LEFT JOIN user u_pn ON ps_pn.pharmacy_nurse_id = u_pn.id
             WHERE ps_pn.medical_session_id = ms.id
             ORDER BY ps_pn.id DESC
             LIMIT 1
