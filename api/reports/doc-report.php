@@ -18,9 +18,10 @@ $canViewRevenue = can_access('action:view_revenue');
 
 date_default_timezone_set('Asia/Colombo');
 
-// --- Date range params ---
-$from = isset($_GET['from']) ? trim($_GET['from']) : date('Y-m-01');
-$to   = isset($_GET['to'])   ? trim($_GET['to'])   : date('Y-m-d');
+// --- Date range & doctor params ---
+$from   = isset($_GET['from']) ? trim($_GET['from']) : date('Y-m-01');
+$to     = isset($_GET['to'])   ? trim($_GET['to'])   : date('Y-m-d');
+$doctor = isset($_GET['doctor']) ? trim($_GET['doctor']) : 'ALL';
 
 // Validate date format
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) $from = date('Y-m-01');
@@ -30,27 +31,30 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to))   $to   = date('Y-m-d');
 $toDatetime   = $to . ' 23:59:59';
 $fromDatetime = $from . ' 00:00:00';
 
+$doctorFilterSql = '';
+$types = 'ss';
+$params = [$fromDatetime, $toDatetime];
+if ($doctor !== '' && strtoupper($doctor) !== 'ALL') {
+    $doctorFilterSql = " AND COALESCE(NULLIF(u_doc.user_code, ''), u_doc.name, 'Unassigned') = ? ";
+    $types .= 's';
+    $params[] = $doctor;
+}
+
 $sql = "SELECT 
-            CAST(ms.id AS CHAR)          AS serial,
-            u_doc.user_code              AS doctor,
-            u_nurse.user_code            AS nurse,
-            p.name                       AS patient_name,
-            IFNULL(c.pharmacy_charge, 0)  AS jd,
-            IFNULL(c.service_charge,  0)  AS jmc,
-            IFNULL(c.total,           0)  AS total,
-            IFNULL(c.remain,          0)  AS remain,
-            pm.name                      AS payment_method,
-            c.next_visit_date            AS next_visit_date,
-            DATE(ms.created_at)          AS session_date,
-            ms.created_at
+            DATE(ms.created_at) AS session_date,
+            COALESCE(NULLIF(u_doc.user_code, ''), u_doc.name, 'Unassigned') AS doctor,
+            COUNT(ms.id) AS session_count,
+            SUM(IFNULL(c.pharmacy_charge, 0)) AS jd,
+            SUM(IFNULL(c.service_charge,  0)) AS jmc,
+            SUM(IFNULL(c.remain,          0)) AS remain,
+            SUM(IFNULL(c.total,           0)) AS total
         FROM medical_session ms
-        JOIN patient p   ON p.id  = ms.patient_id
-        JOIN cashier  c  ON c.medical_session_id = ms.id
-        LEFT JOIN payment_method pm ON pm.id = c.payment_method_id
-        LEFT JOIN user u_doc   ON u_doc.id  = ms.doctor_id
-        LEFT JOIN user u_nurse ON u_nurse.id = ms.nurse_id
+        JOIN cashier c ON c.medical_session_id = ms.id
+        LEFT JOIN user u_doc ON u_doc.id = ms.doctor_id
         WHERE ms.created_at BETWEEN ? AND ?
-        ORDER BY ms.created_at DESC";
+        $doctorFilterSql
+        GROUP BY DATE(ms.created_at), doctor
+        ORDER BY session_date ASC, doctor ASC";
 
 $stmt = $conn->prepare($sql);
 if (!$stmt) {
@@ -58,7 +62,7 @@ if (!$stmt) {
     exit;
 }
 
-$stmt->bind_param('ss', $fromDatetime, $toDatetime);
+$stmt->bind_param($types, ...$params);
 $stmt->execute();
 $result = $stmt->get_result();
 
@@ -71,6 +75,9 @@ $sessionCount = 0;
 
 if ($result && $result->num_rows > 0) {
     while ($row = $result->fetch_assoc()) {
+        $rowSessions = (int)$row['session_count'];
+        $row['session_count'] = $rowSessions;
+
         if ($canViewRevenue) {
             $row['jd']     = (float)$row['jd'];
             $row['jmc']    = (float)$row['jmc'];
@@ -88,7 +95,7 @@ if ($result && $result->num_rows > 0) {
             $row['remain'] = null;
         }
 
-        $sessionCount++;
+        $sessionCount += $rowSessions;
         $data[] = $row;
     }
 }
@@ -98,6 +105,7 @@ echo json_encode([
     "can_view_revenue" => $canViewRevenue,
     "data"    => $data,
     "summary" => [
+        "row_count"     => count($data),
         "session_count" => $sessionCount,
         "total_jd"      => $canViewRevenue ? $totalJd : null,
         "total_jmc"     => $canViewRevenue ? $totalJmc : null,

@@ -290,7 +290,7 @@ $extraHead = '
         <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
           <i class="fa-solid fa-magnifying-glass text-xs"></i>
         </span>
-        <input type="text" id="table-search" placeholder="Search doctor, patient, nurse..." class="w-full pl-9 pr-8 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition">
+        <input type="text" id="table-search" placeholder="Search date or doctor..." class="w-full pl-9 pr-8 py-1.5 text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition">
         <button type="button" id="clear-search" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600">
           <i class="fa-solid fa-xmark text-xs"></i>
         </button>
@@ -318,16 +318,12 @@ $extraHead = '
         <thead>
           <tr>
             <th class="text-center sticky-col-idx" style="width:44px;min-width:44px;max-width:44px;">#</th>
-            <th onclick="sortTable('session_date')" class="sticky-col-date" style="min-width:100px;">Date <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('doctor')" style="min-width:100px;">Doctor <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('nurse')" style="min-width:100px;">Nurse <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('patient_name')" style="min-width:160px;">Patient Name <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('jd')" class="text-right" style="min-width:110px;">JD <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('jmc')" class="text-right" style="min-width:110px;">JMC <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('total')" class="text-right" style="min-width:110px;">Total <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('remain')" class="text-right" style="min-width:90px;">Remaining <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('payment_method')" class="text-center" style="min-width:100px;">Payment <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('next_visit_date')" class="text-center" style="min-width:100px;">Next Visit <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('session_date')" class="sticky-col-date" style="min-width:120px;">Date <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('doctor')" style="min-width:120px;">Doctor <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('jd')" class="text-right" style="min-width:130px;">JD <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('jmc')" class="text-right" style="min-width:130px;">JMC <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('remain')" class="text-right" style="min-width:120px;">Remain <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('total')" class="text-right" style="min-width:140px;">Total <i class="fa-solid fa-sort sort-icon"></i></th>
           </tr>
         </thead>
         <tbody id="doctor-tbody">
@@ -335,12 +331,11 @@ $extraHead = '
         </tbody>
         <tfoot id="doctor-tfoot">
           <tr>
-            <td colspan="5" class="text-right font-black uppercase tracking-wider text-slate-400">Grand Totals:</td>
+            <td colspan="3" class="text-right font-black uppercase tracking-wider text-slate-400">Grand Totals:</td>
             <td class="text-right font-black text-blue-300" id="tf-jd">0.00</td>
             <td class="text-right font-black text-emerald-400" id="tf-jmc">0.00</td>
-            <td class="text-right font-black text-amber-300" id="tf-total">0.00</td>
             <td class="text-right font-black text-rose-300" id="tf-remain">0.00</td>
-            <td colspan="2"></td>
+            <td class="text-right font-black text-amber-300" id="tf-total">0.00</td>
           </tr>
         </tfoot>
       </table>
@@ -353,7 +348,8 @@ $extraHead = '
 // ── State ─────────────────────────────────────────────────────
 let rawData      = [];
 let filteredData = [];
-let currentSort  = { column: 'session_date', dir: 'desc' };
+let currentSort  = { column: 'session_date', dir: 'asc' };
+let canViewRevenueGlobal = true;
 
 // ── Date Helpers ──────────────────────────────────────────────
 const fmt = (d) => {
@@ -444,14 +440,15 @@ async function loadDoctorReport() {
     if (!json.success) throw new Error(json.error || 'Failed to fetch data');
 
     rawData = json.data || [];
-    updateKPIs(json.summary || {}, from, to, json.can_view_revenue);
+    canViewRevenueGlobal = !!json.can_view_revenue;
+    updateKPIs(json.summary || {}, from, to, canViewRevenueGlobal);
     populateDoctorFilter();
     applyFilters();
   } catch (err) {
     console.error(err);
     document.getElementById('doctor-tbody').innerHTML = `
       <tr>
-        <td colspan="11" class="text-center py-12 text-rose-500">
+        <td colspan="7" class="text-center py-12 text-rose-500">
           <i class="fa-solid fa-triangle-exclamation text-2xl mb-2"></i>
           <p class="font-bold text-sm">Failed to load report</p>
           <p class="text-xs text-slate-500">${err.message}</p>
@@ -494,8 +491,7 @@ function applyFilters() {
   filteredData = rawData.filter(r => {
     const matchSearch = !search ||
       (r.doctor       || '').toLowerCase().includes(search) ||
-      (r.patient_name || '').toLowerCase().includes(search) ||
-      (r.nurse        || '').toLowerCase().includes(search);
+      (r.session_date || '').toLowerCase().includes(search);
     const matchDoc = docFilter === 'ALL' || (r.doctor || '').trim() === docFilter;
     return matchSearch && matchDoc;
   });
@@ -550,55 +546,54 @@ function sortDataset() {
 // ── Render Table ──────────────────────────────────────────────
 function renderTable() {
   const tbody = document.getElementById('doctor-tbody');
-  document.getElementById('row-count-badge').innerText = `${filteredData.length} sessions`;
+  const totalSessions = filteredData.reduce((acc, r) => acc + (parseInt(r.session_count || 0, 10)), 0);
+  document.getElementById('row-count-badge').innerText = `${filteredData.length} rows (${totalSessions} sessions)`;
 
   if (filteredData.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="11" class="text-center py-16 text-slate-400">
+        <td colspan="7" class="text-center py-16 text-slate-400">
           <i class="fa-solid fa-folder-open text-3xl mb-2 text-slate-300"></i>
           <p class="font-bold text-sm text-slate-600">No records found</p>
           <p class="text-xs text-slate-400">Try adjusting your date range or search filters.</p>
         </td>
       </tr>`;
     updateFooters(0, 0, 0, 0);
+    updateKPIs({ session_count: 0, total_jd: 0, total_jmc: 0, total_remain: 0, total_revenue: 0 }, null, null, canViewRevenueGlobal);
     return;
   }
 
   let sumJd = 0, sumJmc = 0, sumTotal = 0, sumRemain = 0;
 
   const rows = filteredData.map((r, idx) => {
-    sumJd     += r.jd;
-    sumJmc    += r.jmc;
-    sumTotal  += r.total;
-    sumRemain += r.remain;
+    sumJd     += (r.jd || 0);
+    sumJmc    += (r.jmc || 0);
+    sumTotal  += (r.total || 0);
+    sumRemain += (r.remain || 0);
 
     const remainClass = r.remain > 0 ? 'text-amber-600 font-semibold' : 'text-slate-400';
-    const nextVisit = r.next_visit_date
-      ? `<span class="text-slate-600">${r.next_visit_date}</span>`
-      : '<span class="text-slate-300">—</span>';
-    const payBadge = r.payment_method
-      ? `<span class="payment-badge">${r.payment_method}</span>`
-      : '<span class="text-slate-300">—</span>';
 
     return `
       <tr>
         <td class="text-center text-slate-400 font-mono text-[11px] sticky-col-idx" style="width:44px;min-width:44px;max-width:44px;">${idx + 1}</td>
-        <td class="font-mono text-slate-600 sticky-col-date" style="min-width:100px;">${r.session_date || '—'}</td>
+        <td class="font-mono text-slate-600 sticky-col-date" style="min-width:120px;">${r.session_date || '—'}</td>
         <td class="font-bold text-slate-800">${r.doctor || '<span class="text-slate-400">—</span>'}</td>
-        <td class="text-slate-600">${r.nurse || '<span class="text-slate-400">—</span>'}</td>
-        <td class="font-medium text-slate-800">${r.patient_name || '<span class="text-slate-400">—</span>'}</td>
         <td class="text-right font-mono font-bold text-blue-700">Rs. ${fmtMoney(r.jd)}</td>
         <td class="text-right font-mono font-bold text-emerald-700">Rs. ${fmtMoney(r.jmc)}</td>
-        <td class="text-right font-mono font-black text-slate-900">Rs. ${fmtMoney(r.total)}</td>
         <td class="text-right font-mono ${remainClass}">Rs. ${fmtMoney(r.remain)}</td>
-        <td class="text-center">${payBadge}</td>
-        <td class="text-center font-mono text-[11px]">${nextVisit}</td>
+        <td class="text-right font-mono font-black text-slate-900">Rs. ${fmtMoney(r.total)}</td>
       </tr>`;
   }).join('');
 
   tbody.innerHTML = rows;
   updateFooters(sumJd, sumJmc, sumTotal, sumRemain);
+  updateKPIs({
+    session_count: totalSessions,
+    total_jd: sumJd,
+    total_jmc: sumJmc,
+    total_remain: sumRemain,
+    total_revenue: sumTotal
+  }, null, null, canViewRevenueGlobal);
 }
 
 function updateFooters(jd, jmc, total, remain) {
@@ -617,14 +612,10 @@ function renderSkeleton() {
       <td class="text-center sticky-col-idx"><div class="skeleton-box h-4 w-5 mx-auto"></div></td>
       <td class="sticky-col-date"><div class="skeleton-box h-4 w-20"></div></td>
       <td><div class="skeleton-box h-4 w-14"></div></td>
-      <td><div class="skeleton-box h-4 w-16"></div></td>
-      <td><div class="skeleton-box h-4 w-28"></div></td>
+      <td><div class="skeleton-box h-4 w-20 ml-auto"></div></td>
+      <td><div class="skeleton-box h-4 w-20 ml-auto"></div></td>
       <td><div class="skeleton-box h-4 w-16 ml-auto"></div></td>
-      <td><div class="skeleton-box h-4 w-16 ml-auto"></div></td>
-      <td><div class="skeleton-box h-4 w-16 ml-auto"></div></td>
-      <td><div class="skeleton-box h-4 w-14 ml-auto"></div></td>
-      <td><div class="skeleton-box h-4 w-14 mx-auto"></div></td>
-      <td><div class="skeleton-box h-4 w-18 mx-auto"></div></td>
+      <td><div class="skeleton-box h-4 w-20 ml-auto"></div></td>
     </tr>`;
   }
   tbody.innerHTML = html;
@@ -652,36 +643,44 @@ function exportToPDF() {
 
   const from = document.getElementById('date-from').value;
   const to   = document.getElementById('date-to').value;
+  const docFilter = document.getElementById('filter-doctor').value || 'ALL';
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
-  doc.text('Doctor Revenue Performance Report', 14, 15);
+  doc.text('Doctor Revenue Summary Report', 14, 15);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  doc.text(`Period: ${from} to ${to}    Generated: ${new Date().toLocaleString()}`, 14, 21);
+  doc.text(`Period: ${from} to ${to}    Doctor: ${docFilter}    Generated: ${new Date().toLocaleString()}`, 14, 21);
 
-  doc.autoTable({
-    startY: 26,
-    head: [['#','Date','Doctor','Nurse','Patient','JD (Rs.)','JMC (Rs.)','Total (Rs.)','Remain (Rs.)','Payment','Next Visit']],
-    body: filteredData.map((r, i) => [
+  let sumJd = 0, sumJmc = 0, sumRemain = 0, sumTotal = 0;
+  const bodyRows = filteredData.map((r, i) => {
+    sumJd += (r.jd || 0);
+    sumJmc += (r.jmc || 0);
+    sumRemain += (r.remain || 0);
+    sumTotal += (r.total || 0);
+    return [
       i + 1,
       r.session_date || '',
       r.doctor || '',
-      r.nurse || '',
-      r.patient_name || '',
       fmtMoney(r.jd),
       fmtMoney(r.jmc),
-      fmtMoney(r.total),
       fmtMoney(r.remain),
-      r.payment_method || '',
-      r.next_visit_date || ''
-    ]),
-    styles: { fontSize: 7, cellPadding: 2 },
-    headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold' },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-    columnStyles: { 5: { halign: 'right' }, 6: { halign: 'right' }, 7: { halign: 'right' }, 8: { halign: 'right' } }
+      fmtMoney(r.total)
+    ];
   });
 
-  doc.save(`Doctor_Revenue_Report_${from}_to_${to}.pdf`);
+  doc.autoTable({
+    startY: 26,
+    head: [['#', 'Date', 'Doctor', 'JD (Rs.)', 'JMC (Rs.)', 'Remain (Rs.)', 'Total (Rs.)']],
+    body: bodyRows,
+    foot: [['', '', 'GRAND TOTALS', fmtMoney(sumJd), fmtMoney(sumJmc), fmtMoney(sumRemain), fmtMoney(sumTotal)]],
+    styles: { fontSize: 8, cellPadding: 2.5 },
+    headStyles: { fillColor: [37, 99, 235], textColor: 255, fontStyle: 'bold' },
+    footStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' },
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    columnStyles: { 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' }, 6: { halign: 'right' } }
+  });
+
+  doc.save(`Doctor_Revenue_Report_${docFilter}_${from}_to_${to}.pdf`);
 }
 
 // ── Export Excel ──────────────────────────────────────────────
@@ -691,28 +690,35 @@ function exportToExcel() {
 
   const from = document.getElementById('date-from').value;
   const to   = document.getElementById('date-to').value;
+  const docFilter = document.getElementById('filter-doctor').value || 'ALL';
 
-  const wsData = [
-    ['#','Date','Doctor','Nurse','Patient Name','Doctor Fee JD (Rs.)','Center Fee JMC (Rs.)','Total Revenue (Rs.)','Remaining (Rs.)','Payment Method','Next Visit Date'],
-    ...filteredData.map((r, i) => [
+  let sumJd = 0, sumJmc = 0, sumRemain = 0, sumTotal = 0;
+  const rows = filteredData.map((r, i) => {
+    sumJd += parseFloat(r.jd || 0);
+    sumJmc += parseFloat(r.jmc || 0);
+    sumRemain += parseFloat(r.remain || 0);
+    sumTotal += parseFloat(r.total || 0);
+    return [
       i + 1,
       r.session_date || '',
       r.doctor || '',
-      r.nurse || '',
-      r.patient_name || '',
       parseFloat(r.jd || 0),
       parseFloat(r.jmc || 0),
-      parseFloat(r.total || 0),
       parseFloat(r.remain || 0),
-      r.payment_method || '',
-      r.next_visit_date || ''
-    ])
+      parseFloat(r.total || 0)
+    ];
+  });
+
+  const wsData = [
+    ['#', 'Date', 'Doctor', 'JD (Rs.)', 'JMC (Rs.)', 'Remain (Rs.)', 'Total (Rs.)'],
+    ...rows,
+    ['', '', 'GRAND TOTALS', sumJd, sumJmc, sumRemain, sumTotal]
   ];
 
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Doctor Revenue');
-  XLSX.writeFile(wb, `Doctor_Revenue_Report_${from}_to_${to}.xlsx`);
+  XLSX.writeFile(wb, `Doctor_Revenue_Report_${docFilter}_${from}_to_${to}.xlsx`);
 }
 
 // ── Initial Load ──────────────────────────────────────────────
