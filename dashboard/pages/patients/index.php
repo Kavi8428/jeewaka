@@ -25,7 +25,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </div>
-                <input type="text" id="filter-search" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Name, Phone, NFC...">
+                <input type="text" id="filter-search" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Name, Phone, DOB, NFC...">
             </div>
         </div>
         <div>
@@ -37,8 +37,12 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
             </select>
         </div>
         <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Date of Birth</label>
-            <input type="date" id="filter-dob" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
+            <label class="block text-xs font-bold text-gray-700 mb-1">Status</label>
+            <select id="filter-status" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
+                <option value="1" selected>Active Only</option>
+                <option value="0">Inactive Only</option>
+                <option value="all">All Patients</option>
+            </select>
         </div>
         <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">Has Visits</label>
@@ -309,7 +313,7 @@ let state = {
     per_page: 20,
     search: '',
     gender: 0,
-    dob: '',
+    status: '1',
     has_visits: 'all',
     sort: 'created_at',
     dir: 'desc',
@@ -370,18 +374,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 400);
     });
 
-    // DOB filter listener
-    let dobTimeout = null;
-    const onDobChange = (e) => {
-        clearTimeout(dobTimeout);
-        dobTimeout = setTimeout(() => {
-            state.dob = e.target.value;
+    // Status filter listener
+    const statusFilterEl = document.getElementById('filter-status');
+    if (statusFilterEl) {
+        statusFilterEl.addEventListener('change', (e) => {
+            state.status = e.target.value;
             state.page = 1;
             loadPatients();
-        }, 300);
-    };
-    document.getElementById('filter-dob').addEventListener('input', onDobChange);
-    document.getElementById('filter-dob').addEventListener('change', onDobChange);
+        });
+    }
 
     // Event listeners for dropdown filters
     ['gender', 'visits'].forEach(id => {
@@ -453,15 +454,11 @@ function loadPatients() {
         per_page: state.per_page,
         search: state.search,
         gender: state.gender,
+        status: state.status,
         has_visits: state.has_visits,
         sort: state.sort,
         dir: state.dir
     });
-
-    // Handle DOB text filter mapping into search if set
-    if (state.dob && state.dob.trim() !== '') {
-        params.append('dob', state.dob.trim());
-    }
 
     fetch(getApiBaseUrl() + `patient/list.php?${params.toString()}`)
         .then(res => res.json())
