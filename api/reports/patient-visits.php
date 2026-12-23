@@ -32,6 +32,15 @@ $fromDatetime = $from . ' 00:00:00';
 $sql = "SELECT 
             CAST(ms.id AS CHAR)          AS serial,
             u_doc.user_code              AS doctor,
+            COALESCE(NULLIF(u_cn.user_code, ''), u_cn.name, '-') AS cn_code,
+            COALESCE((
+                SELECT NULLIF(u_pn.user_code, '')
+                FROM pharmacy_session ps_pn
+                LEFT JOIN user u_pn ON ps_pn.pharmacy_nurse_id = u_pn.id
+                WHERE ps_pn.medical_session_id = ms.id
+                ORDER BY ps_pn.id DESC
+                LIMIT 1
+            ), '-') AS pn_code,
             u_nurse.user_code            AS nurse,
             p.name                       AS patient_name,
             IFNULL(c.pharmacy_charge, 0) AS jd,
@@ -48,6 +57,7 @@ $sql = "SELECT
         LEFT JOIN payment_method pm ON pm.id = c.payment_method_id
         LEFT JOIN user u_doc   ON u_doc.id  = ms.doctor_id
         LEFT JOIN user u_nurse ON u_nurse.id = ms.nurse_id
+        LEFT JOIN user u_cn    ON u_cn.id = c.cashier_nurse_id
         WHERE ms.created_at BETWEEN ? AND ?
         ORDER BY ms.created_at DESC";
 

@@ -320,8 +320,11 @@ $extraHead = '
           <th onclick="sortBy('doctor')">
             Doctor <i class="fa fa-sort sort-icon" id="sort-doctor"></i>
           </th>
-          <th onclick="sortBy('nurse')">
-            Nurse <i class="fa fa-sort sort-icon" id="sort-nurse"></i>
+          <th onclick="sortBy('cn_code')">
+            CN <i class="fa fa-sort sort-icon" id="sort-cn_code"></i>
+          </th>
+          <th onclick="sortBy('pn_code')">
+            PN <i class="fa fa-sort sort-icon" id="sort-pn_code"></i>
           </th>
           <?php if ($canViewRevenue): ?>
           <th onclick="sortBy('jd')" style="text-align:right;">
@@ -354,6 +357,7 @@ $extraHead = '
           <td class="sticky-col-serial" style="background:#0f172a;">TOTALS</td>
           <td>-</td>
           <td id="footSessionCount">-</td>
+          <td>-</td>
           <td>-</td>
           <td>-</td>
           <?php if ($canViewRevenue): ?>
@@ -496,7 +500,7 @@ function loadReportData() {
     .catch(err => {
       console.error('Error:', err);
       const tbody = document.getElementById('tableBody');
-      const colspan = canViewRevenue ? 12 : 8;
+      const colspan = canViewRevenue ? 13 : 9;
       tbody.innerHTML = `
         <tr>
           <td colspan="${colspan}" class="text-center py-10 text-rose-500 font-medium">
@@ -576,7 +580,7 @@ function sortBy(field) {
 function renderTable() {
   const tbody = document.getElementById('tableBody');
   tbody.innerHTML = '';
-  const colspan = canViewRevenue ? 12 : 8;
+  const colspan = canViewRevenue ? 13 : 9;
 
   if (filteredData.length === 0) {
     tbody.innerHTML = `
@@ -617,7 +621,8 @@ function renderTable() {
       <td class="font-medium text-slate-600">${row.session_date || '-'}</td>
       <td class="font-semibold text-slate-800">${row.patient_name || '-'}</td>
       <td><span class="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">${row.doctor || '-'}</span></td>
-      <td><span class="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs">${row.nurse || '-'}</span></td>
+      <td><span class="inline-block px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 font-bold text-xs">${row.cn_code || '-'}</span></td>
+      <td><span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs">${row.pn_code || '-'}</span></td>
     `;
 
     if (canViewRevenue) {
