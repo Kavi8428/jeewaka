@@ -95,7 +95,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
 </div>
 
 <!-- Patient Profile Full-Screen Modal Dialog -->
-<div id="profile-modal" class="fixed inset-0 z-50 hidden overflow-hidden" aria-labelledby="profile-modal-title" role="dialog" aria-modal="true">
+<div id="profile-modal" class="fixed inset-0 z-[9999] hidden overflow-hidden" aria-labelledby="profile-modal-title" role="dialog" aria-modal="true">
     <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" aria-hidden="true" onclick="closeProfileModal()"></div>
     <div class="relative z-10 flex flex-col w-screen h-screen bg-white overflow-hidden">
             <!-- Modal Header -->
@@ -202,6 +202,9 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                                             <th class="px-4 py-2.5 bg-gray-50 text-center">CN </th>
                                             <th class="px-4 py-2.5 bg-gray-50 text-center">PN </th>
                                             <th class="px-4 py-2.5 bg-gray-50">Reason</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-right">JD</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-right">JMC</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-right">NP</th>
                                             <th class="px-4 py-2.5 bg-gray-50 text-center">Billing Status</th>
                                             <th class="px-4 py-2.5 bg-gray-50 text-right">Total Bill</th>
                                         </tr>
@@ -603,7 +606,7 @@ function closeSlideOver() {
 
 function loadProfileSessions() {
     const tbody = document.getElementById('panel-sessions-tbody');
-    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-gray-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto text-blue-500"></i></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-gray-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto text-blue-500"></i></td></tr>`;
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
     fetch(getApiBaseUrl() + `patient/view.php?id=${state.currentPatientId}&sessions=all&page=${profileSessionState.page}&per_page=${profileSessionState.per_page}`)
@@ -624,7 +627,7 @@ function renderProfileSessionsTable(res) {
     let html = '';
     
     if (sessions.length === 0) {
-        html = `<tr><td colspan="7" class="text-center py-6 text-gray-400 italic">No visit history found.</td></tr>`;
+        html = `<tr><td colspan="10" class="text-center py-6 text-gray-400 italic">No visit history found.</td></tr>`;
     } else {
         sessions.forEach(s => {
             const drCode = s.doctor_code || '-';
@@ -647,6 +650,9 @@ function renderProfileSessionsTable(res) {
                     ${s.medical_problem || '-'}
                     ${s.remarks ? `<div class="text-[10px] text-gray-400 italic truncate" title="${s.remarks}">"${s.remarks}"</div>` : ''}
                 </td>
+                <td class="px-4 py-2 text-right font-mono text-blue-700">${formatCurrency(s.jd)}</td>
+                <td class="px-4 py-2 text-right font-mono text-emerald-700">${formatCurrency(s.jmc)}</td>
+                <td class="px-4 py-2 text-right font-mono ${parseFloat(s.np || 0) > 0 ? 'text-rose-600 font-bold' : 'text-gray-500'}">${formatCurrency(s.np)}</td>
                 <td class="px-4 py-2 text-center">${billingBadge}</td>
                 <td class="px-4 py-2 text-right font-medium text-gray-900">
                     ${formatCurrency(s.total_charge)}
