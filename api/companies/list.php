@@ -83,6 +83,7 @@ try {
                 'id' => (int)$row['id'],
                 'code' => $row['code'],
                 'name' => $row['name'],
+                'status' => isset($row['status']) ? (int)$row['status'] : 1,
                 'description' => $row['description'],
                 'tel' => $row['tel'],
                 'updated_at' => $row['updated_at'],
