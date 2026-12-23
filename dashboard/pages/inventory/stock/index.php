@@ -296,6 +296,7 @@ $canAdjustStock = can_access('action:stock_adjust');
                                 <th class="py-2.5 px-3 text-center bg-gray-50">GRN Date</th>
                                 <th class="py-2.5 px-3 text-center bg-gray-50">Expiry</th>
                                 <th class="py-2.5 px-3 text-right bg-gray-50">Cost</th>
+                                <th class="py-2.5 px-3 text-right bg-gray-50">Wholesale</th>
                                 <th class="py-2.5 px-3 text-right bg-gray-50">Retail Price</th>
                                 <th class="py-2.5 px-3 text-center bg-gray-50">Pack Size</th>
                                 <th class="py-2.5 px-3 text-right bg-gray-50">Item Received</th>
@@ -722,6 +723,7 @@ function renderBatchModalPage() {
                     <td class="py-2.5 px-3 text-center text-gray-600 whitespace-nowrap">${b.grn_date || '-'}</td>
                     <td class="py-2.5 px-3 text-center whitespace-nowrap">${bExpHtml}</td>
                     <td class="py-2.5 px-3 text-right font-mono text-gray-700 whitespace-nowrap">Rs. ${Number(b.cost || 0).toFixed(2)}</td>
+                    <td class="py-2.5 px-3 text-right font-mono text-indigo-700 whitespace-nowrap">Rs. ${Number(b.wholesale_price || 0).toFixed(2)}</td>
                     <td class="py-2.5 px-3 text-right font-mono text-gray-900 whitespace-nowrap">Rs. ${Number(b.retail_price || 0).toFixed(2)}</td>
                     <td class="py-2.5 px-3 text-center text-gray-600">${Number(b.pack_size || 1)}</td>
                     <td class="py-2.5 px-3 text-right font-bold text-gray-900 whitespace-nowrap">
