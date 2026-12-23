@@ -59,7 +59,7 @@ if (!$sessions_only) {
     
     // Fetch outstanding balance
     $stmt_b = $conn->prepare("
-        SELECT IFNULL(SUM(c.remain * 2), 0) - IFNULL(SUM(c.not_paid_value * 2), 0) as net_outstanding
+        SELECT IFNULL(SUM(c.remain), 0) - IFNULL(SUM(c.not_paid_value), 0) as net_outstanding
         FROM medical_session ms
         JOIN cashier c ON ms.id = c.medical_session_id
         WHERE ms.patient_id = ?
