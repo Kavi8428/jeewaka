@@ -236,9 +236,14 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
 
             <!-- Modal Footer -->
             <div class="px-6 py-3 bg-gray-50 border-t border-gray-200 flex justify-between items-center shrink-0">
-                <button type="button" onclick="if(state.currentPatientId) editPatient(state.currentPatientId)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
-                    <i data-lucide="edit-3" class="w-3.5 h-3.5 text-gray-500"></i> Edit Details
-                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="if(state.currentPatientId) editPatient(state.currentPatientId)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5 text-gray-500"></i> Edit Details
+                    </button>
+                    <button type="button" id="profile-status-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors shadow-sm">
+                        <i data-lucide="user-x" class="w-3.5 h-3.5"></i> <span>Mark Inactive</span>
+                    </button>
+                </div>
                 <button type="button" onclick="closeProfileModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg text-xs font-bold transition-colors">
                     Close
                 </button>
@@ -512,7 +517,7 @@ function renderTable(data, total) {
     document.getElementById('btn-next').disabled = state.page * state.per_page >= total;
 }
 
-function togglePatientStatus(id, targetStatus, name) {
+function togglePatientStatus(id, targetStatus, name, refreshModal = false) {
     const label = targetStatus === 1 ? 'activate' : 'mark as inactive';
     const note = targetStatus === 0 ? '\nThey will not appear in the registration screen until activated again.' : '';
     if (!confirm(`Are you sure you want to ${label} "${name || 'this patient'}"?${note}`)) return;
@@ -529,6 +534,7 @@ function togglePatientStatus(id, targetStatus, name) {
                 return;
             }
             loadPatients();
+            if (refreshModal) viewPatient(id);
         })
         .catch(() => alert('Network error while updating patient status.'));
 }
@@ -587,6 +593,19 @@ function viewPatient(id) {
                 document.getElementById('panel-allergies').innerHTML = renderTags(p.allergies, 'No known allergies', 'red');
                 document.getElementById('panel-conditions').innerHTML = renderTags(p.conditions, 'No medical history noted', 'amber');
                 
+                const statusBtn = document.getElementById('profile-status-btn');
+                if (statusBtn) {
+                    const isInactive = parseInt(p.status) === 0;
+                    const targetStatus = isInactive ? 1 : 0;
+                    statusBtn.className = isInactive
+                        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors shadow-sm'
+                        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors shadow-sm';
+                    statusBtn.innerHTML = isInactive
+                        ? '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> <span>Activate Patient</span>'
+                        : '<i data-lucide="user-x" class="w-3.5 h-3.5"></i> <span>Mark Inactive</span>';
+                    statusBtn.onclick = () => togglePatientStatus(p.id, targetStatus, p.name, true);
+                }
+
                 renderProfileSessionsTable(res);
                 
                 document.getElementById('slide-over-loading').classList.add('hidden');
@@ -613,6 +632,19 @@ function loadProfileSessions() {
         .then(res => res.json())
         .then(res => {
             if (res.success) {
+                const statusBtn = document.getElementById('profile-status-btn');
+                if (statusBtn) {
+                    const isInactive = parseInt(p.status) === 0;
+                    const targetStatus = isInactive ? 1 : 0;
+                    statusBtn.className = isInactive
+                        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors shadow-sm'
+                        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors shadow-sm';
+                    statusBtn.innerHTML = isInactive
+                        ? '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> <span>Activate Patient</span>'
+                        : '<i data-lucide="user-x" class="w-3.5 h-3.5"></i> <span>Mark Inactive</span>';
+                    statusBtn.onclick = () => togglePatientStatus(p.id, targetStatus, p.name, true);
+                }
+
                 renderProfileSessionsTable(res);
             }
         });
