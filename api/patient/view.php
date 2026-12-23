@@ -108,7 +108,7 @@ $stmt_s = $conn->prepare("
         IFNULL(c.pharmacy_charge, 0) as jd,
         IFNULL(c.service_charge, 0) as jmc,
         IFNULL(c.not_paid_value, 0) as np,
-        IFNULL(c.total * 2, 0) as total_charge
+        IFNULL(c.total, 0) as total_charge
     FROM medical_session ms
     LEFT JOIN user u ON ms.doctor_id = u.id
     LEFT JOIN cashier c ON ms.id = c.medical_session_id
