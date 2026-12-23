@@ -632,19 +632,6 @@ function loadProfileSessions() {
         .then(res => res.json())
         .then(res => {
             if (res.success) {
-                const statusBtn = document.getElementById('profile-status-btn');
-                if (statusBtn) {
-                    const isInactive = parseInt(p.status) === 0;
-                    const targetStatus = isInactive ? 1 : 0;
-                    statusBtn.className = isInactive
-                        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors shadow-sm'
-                        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors shadow-sm';
-                    statusBtn.innerHTML = isInactive
-                        ? '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> <span>Activate Patient</span>'
-                        : '<i data-lucide="user-x" class="w-3.5 h-3.5"></i> <span>Mark Inactive</span>';
-                    statusBtn.onclick = () => togglePatientStatus(p.id, targetStatus, p.name, true);
-                }
-
                 renderProfileSessionsTable(res);
             }
         });
