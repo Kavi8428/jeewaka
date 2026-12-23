@@ -468,7 +468,7 @@ function loadReportData() {
   showSkeleton();
   document.getElementById('recordCountInfo').textContent = 'Fetching visits...';
 
-  const url = `../api/reports/doc-report.php?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&_t=${Date.now()}`;
+  const url = `../api/reports/patient-visits.php?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&_t=${Date.now()}`;
 
   fetch(url)
     .then(res => res.json())
