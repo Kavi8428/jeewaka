@@ -32,7 +32,14 @@ if (!in_array($sort, $allowed_sorts)) {
 
 $userRole = $_SESSION['role_name'] ?? $_SESSION['user_level'] ?? $_SESSION['role'] ?? '';
 $isAdmin = (strtolower($userRole) === 'admin');
-$where = [$isAdmin ? "1=1" : "p.status = 1"];
+$status = isset($_GET['status']) ? trim($_GET['status']) : '1';
+if ($status === '0') {
+    $where = ["p.status = 0"];
+} elseif ($status === 'all') {
+    $where = ["1=1"];
+} else {
+    $where = ["p.status = 1"];
+}
 $params = [];
 $types = "";
 
