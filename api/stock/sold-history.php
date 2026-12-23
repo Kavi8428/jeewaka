@@ -67,6 +67,7 @@ $sql = "
         COALESCE(p.name, '-') AS patient_name,
         COALESCE(NULLIF(u_doc.user_code, ''), u_doc.name, '-') AS doc_code,
         COALESCE(NULLIF(u_nurse.user_code, ''), u_nurse.name, '-') AS pn_code,
+        COALESCE(NULLIF(u_cn.user_code, ''), u_cn.name, '-') AS cn_code,
         pd.morning,
         pd.afternoon,
         pd.evening,
@@ -85,6 +86,8 @@ $sql = "
     LEFT JOIN patient p ON p.id = ms.patient_id
     LEFT JOIN user u_doc ON u_doc.id = ms.doctor_id
     LEFT JOIN user u_nurse ON u_nurse.id = ps.pharmacy_nurse_id
+    LEFT JOIN cashier c ON c.medical_session_id = ms.id
+    LEFT JOIN user u_cn ON u_cn.id = c.cashier_nurse_id
     WHERE $whereSql
     ORDER BY pd.created_at DESC, pd.id DESC
     $limitSql
@@ -108,6 +111,7 @@ if ($res) {
             'patient_name' => $row['patient_name'],
             'doc_code' => $row['doc_code'],
             'pn_code' => $row['pn_code'],
+            'cn_code' => $row['cn_code'],
             'dosage' => $dosage,
             'qty' => (float)$row['qty'],
             'gross_price' => $canViewRevenue ? round((float)$row['gross_price'], 2) : null,
