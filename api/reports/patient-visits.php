@@ -47,6 +47,8 @@ $sql = "SELECT
             IFNULL(c.service_charge,  0) AS jmc,
             IFNULL(c.total,           0) AS total,
             IFNULL(c.remain,          0) AS remain,
+            IFNULL(c.received,        0) AS received,
+            IFNULL(c.card_value,      0) AS card_value,
             pm.name                      AS payment_method,
             c.next_visit_date            AS next_visit_date,
             DATE(ms.created_at)          AS session_date,
@@ -76,15 +78,32 @@ $totalJd      = 0;
 $totalJmc     = 0;
 $totalRemain  = 0;
 $totalRevenue = 0;
+$totalCard    = 0;
+$totalCash    = 0;
+$totalBank    = 0;
 $sessionCount = 0;
 
 if ($result && $result->num_rows > 0) {
     while ($row = $result->fetch_assoc()) {
         if ($canViewRevenue) {
-            $row['jd']     = (float)$row['jd'];
-            $row['jmc']    = (float)$row['jmc'];
-            $row['total']  = (float)$row['total'];
-            $row['remain'] = (float)$row['remain'];
+            $row['jd']         = (float)$row['jd'];
+            $row['jmc']        = (float)$row['jmc'];
+            $row['total']      = (float)$row['total'];
+            $row['remain']     = (float)$row['remain'];
+            $received          = (float)$row['received'];
+            $cardVal           = (float)$row['card_value'];
+            $pm                = strtolower(trim($row['payment_method'] ?? ''));
+
+            if ($pm === 'cash&card' || (strpos($pm, 'cash') !== false && strpos($pm, 'card') !== false)) {
+                $totalCard += $cardVal;
+                $totalCash += max(0, $received - $cardVal);
+            } elseif ($pm === 'card') {
+                $totalCard += $received;
+            } elseif ($pm === 'bank') {
+                $totalBank += $received;
+            } elseif ($pm === 'cash') {
+                $totalCash += $received;
+            }
 
             $totalJd      += $row['jd'];
             $totalJmc     += $row['jmc'];
@@ -111,7 +130,10 @@ echo json_encode([
         "total_jd"      => $canViewRevenue ? $totalJd : null,
         "total_jmc"     => $canViewRevenue ? $totalJmc : null,
         "total_remain"  => $canViewRevenue ? $totalRemain : null,
-        "total_revenue" => $canViewRevenue ? $totalRevenue : null
+        "total_revenue" => $canViewRevenue ? $totalRevenue : null,
+        "total_card"    => $canViewRevenue ? $totalCard : null,
+        "total_cash"    => $canViewRevenue ? $totalCash : null,
+        "total_bank"    => $canViewRevenue ? $totalBank : null
     ]
 ]);
 
