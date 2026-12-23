@@ -396,9 +396,13 @@ document.addEventListener('DOMContentLoaded', () => {
     ContextMenu.attach('#patients-tbody tr', (tr) => {
         const id = tr.dataset.id;
         if (!id) return [];
+        const isInactive = tr.dataset.status === '0';
         const items = [
             { label: 'View Profile', icon: 'eye', action: () => viewPatient(id) },
-            { label: 'Edit Patient', icon: 'edit', action: () => editPatient(id) }
+            { label: 'Edit Patient', icon: 'edit', action: () => editPatient(id) },
+            isInactive
+                ? { label: 'Activate Patient', icon: 'user-check', action: () => togglePatientStatus(id, 1, tr.dataset.name) }
+                : { label: 'Mark Inactive', icon: 'user-x', action: () => togglePatientStatus(id, 0, tr.dataset.name) }
         ];
         if (isAdmin) {
             items.push({ label: 'Delete Patient', icon: 'trash-2', danger: true, action: () => deletePatient(id) });
@@ -480,7 +484,7 @@ function renderTable(data, total) {
             const isDeleted = isAdmin && parseInt(p.status) === 0;
             const rowClass = isDeleted ? 'bg-red-50/80 hover:bg-red-100/80' : 'hover:bg-blue-50/70';
             html += `
-                <tr class="${rowClass} transition-colors cursor-pointer" data-id="${p.id}" data-name="${p.name.replace(/"/g, '&quot;')}">
+                <tr class="${rowClass} transition-colors cursor-pointer" data-id="${p.id}" data-status="${p.status}" data-name="${p.name.replace(/"/g, '&quot;')}">
                     <td class="px-6 py-4">
                         <div class="font-bold ${isDeleted ? 'text-red-800' : 'text-gray-900'}">${p.name} ${isDeleted ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-red-100 text-red-700 border border-red-200 rounded">Deleted</span>' : ''}</div>
                         ${p.allergies ? `<div class="text-[10px] text-red-500 bg-red-50 px-1.5 py-0.5 rounded truncate max-w-[160px] inline-block mt-0.5 border border-red-100" title="${p.allergies}">⚠️ ${p.allergies}</div>` : ''}
@@ -506,6 +510,27 @@ function renderTable(data, total) {
     
     document.getElementById('btn-prev').disabled = state.page === 1;
     document.getElementById('btn-next').disabled = state.page * state.per_page >= total;
+}
+
+function togglePatientStatus(id, targetStatus, name) {
+    const label = targetStatus === 1 ? 'activate' : 'mark as inactive';
+    const note = targetStatus === 0 ? '\nThey will not appear in the registration screen until activated again.' : '';
+    if (!confirm(`Are you sure you want to ${label} "${name || 'this patient'}"?${note}`)) return;
+
+    fetch(getApiBaseUrl() + 'patient/status.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: parseInt(id), status: targetStatus })
+    })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) {
+                alert(res.error || 'Failed to update patient status.');
+                return;
+            }
+            loadPatients();
+        })
+        .catch(() => alert('Network error while updating patient status.'));
 }
 
 function prevPage() {
