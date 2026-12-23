@@ -319,13 +319,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 items.push({ separator: true });
                 if (item.status === 0) {
                     items.push({
-                        label: 'Unhide / Restore Medicine',
+                        label: 'Activate Medicine',
                         icon: 'eye',
                         action: () => toggleMedicineStatus(item.id, item.name, 1)
                     });
                 } else {
                     items.push({
-                        label: 'Hide Medicine',
+                        label: 'Inactive Medicine',
                         icon: 'eye-off',
                         danger: true,
                         action: () => toggleMedicineStatus(item.id, item.name, 0)
