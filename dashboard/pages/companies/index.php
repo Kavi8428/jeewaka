@@ -57,6 +57,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                     <th class="px-6 py-4">Description / Notes</th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="toggleSort('rep_count')">Assigned Reps <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors text-center" onclick="toggleSort('grn_count')">GRNs <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
+                    <th class="px-6 py-4 text-center">Status</th>
                 </tr>
             </thead>
             <tbody id="companies-tbody" class="divide-y divide-gray-100">
@@ -328,7 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function fetchTableData() {
     let basePath = window.location.pathname.includes('/pages/') ? '../../../' : '../';
     const tbody = document.getElementById('companies-tbody');
-    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-500"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Loading data...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Loading data...</td></tr>';
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
     const search = document.getElementById('filter-search').value;
@@ -350,25 +351,32 @@ async function fetchTableData() {
             renderTable(json.data);
             updatePagination(json);
         } else {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-red-500">Error loading data</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-red-500">Error loading data</td></tr>`;
         }
     } catch (e) {
         console.error(e);
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-red-500">Network error</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-red-500">Network error</td></tr>`;
     }
 }
 
 function renderTable(data) {
     const tbody = document.getElementById('companies-tbody');
     if (data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-500">No companies found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500">No companies found.</td></tr>';
         return;
     }
 
     let html = '';
     data.forEach((item, index) => {
+        const isInactive = parseInt(item.status) === 0;
+        const statusBadge = isInactive
+            ? `<span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">Inactive</span>`
+            : `<span class="px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-200">Active</span>`;
+        const rowClass = isInactive
+            ? 'bg-rose-50/40 hover:bg-rose-50 transition-colors cursor-context-menu group'
+            : 'hover:bg-indigo-50/50 transition-colors cursor-context-menu group';
         html += `
-        <tr class="hover:bg-indigo-50/50 transition-colors cursor-context-menu group" data-index="${index}">
+        <tr class="${rowClass}" data-index="${index}">
             <td class="px-6 py-4">
                 <div class="flex items-center gap-3">
                     <div>
@@ -391,6 +399,9 @@ function renderTable(data) {
             </td>
             <td class="px-6 py-4 text-center">
                 <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">${item.grn_count}</span>
+            </td>
+            <td class="px-6 py-4 text-center">
+                ${statusBadge}
             </td>
         </tr>`;
     });

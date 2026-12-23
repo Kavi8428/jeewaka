@@ -63,6 +63,7 @@ try {
         c.id, 
         c.code,
         c.name, 
+        c.status,
         c.description, 
         c.tel,
         c.updated_at,
