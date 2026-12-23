@@ -44,7 +44,8 @@ if ($repId > 0) {
     $where[] = "gi.medi_rep_id = $repId";
 }
 if ($search !== '') {
-    $where[] = "(g.inv_number LIKE '%$search%' OR m.name LIKE '%$search%' OR mr.name LIKE '%$search%' OR mr.code LIKE '%$search%' OR c.name LIKE '%$search%')";
+    $grnSearch = $conn->real_escape_string(ltrim(trim($_GET['search']), '#'));
+    $where[] = "(CAST(g.id AS CHAR) LIKE '%$grnSearch%' OR g.inv_number LIKE '%$search%' OR m.name LIKE '%$search%' OR mr.name LIKE '%$search%' OR mr.code LIKE '%$search%' OR c.name LIKE '%$search%')";
 }
 
 $whereSql = implode(' AND ', $where);
