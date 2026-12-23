@@ -57,6 +57,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                     <th class="px-6 py-4">Description / Notes</th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="toggleSort('rep_count')">Assigned Reps <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors text-center" onclick="toggleSort('grn_count')">GRNs <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
+                    <th class="px-6 py-4 text-center">Status</th>
                 </tr>
             </thead>
             <tbody id="companies-tbody" class="divide-y divide-gray-100">
@@ -158,6 +159,11 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
             <div class="relative bg-gradient-to-r from-indigo-700 to-indigo-900 rounded-t-2xl p-6 sm:p-8 text-white overflow-hidden shrink-0">
                 <div class="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full -mt-20 -mr-20 blur-2xl"></div>
                 
+                <div class="absolute top-4 right-14 flex items-center gap-2 z-20">
+                    <button type="button" id="profile-status-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors shadow-sm bg-white/15 border-white/30 text-white hover:bg-white/25">
+                        Mark Inactive
+                    </button>
+                </div>
                 <button onclick="closeProfileModal()" class="absolute top-4 right-4 text-white/70 hover:text-white transition-colors p-2 hover:bg-white/10 rounded-full">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
@@ -262,7 +268,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     label: 'Edit Company',
                     icon: 'edit',
                     action: () => openEditModal(item)
-                }
+                },
+                parseInt(item.status) === 0
+                    ? {
+                        label: 'Activate Company',
+                        icon: 'check-circle',
+                        action: () => toggleCompanyStatus(item.id, 1, item.name)
+                    }
+                    : {
+                        label: 'Inactive Company',
+                        icon: 'slash',
+                        danger: true,
+                        action: () => toggleCompanyStatus(item.id, 0, item.name)
+                    }
             ];
 
             if (isAdmin) {
@@ -311,7 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function fetchTableData() {
     let basePath = window.location.pathname.includes('/pages/') ? '../../../' : '../';
     const tbody = document.getElementById('companies-tbody');
-    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-500"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Loading data...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Loading data...</td></tr>';
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
     const search = document.getElementById('filter-search').value;
@@ -333,25 +351,32 @@ async function fetchTableData() {
             renderTable(json.data);
             updatePagination(json);
         } else {
-            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-red-500">Error loading data</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-red-500">Error loading data</td></tr>`;
         }
     } catch (e) {
         console.error(e);
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-red-500">Network error</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-red-500">Network error</td></tr>`;
     }
 }
 
 function renderTable(data) {
     const tbody = document.getElementById('companies-tbody');
     if (data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-500">No companies found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500">No companies found.</td></tr>';
         return;
     }
 
     let html = '';
     data.forEach((item, index) => {
+        const isInactive = parseInt(item.status) === 0;
+        const statusBadge = isInactive
+            ? `<span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">Inactive</span>`
+            : `<span class="px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-200">Active</span>`;
+        const rowClass = isInactive
+            ? 'bg-rose-50/40 hover:bg-rose-50 transition-colors cursor-context-menu group'
+            : 'hover:bg-indigo-50/50 transition-colors cursor-context-menu group';
         html += `
-        <tr class="hover:bg-indigo-50/50 transition-colors cursor-context-menu group" data-index="${index}">
+        <tr class="${rowClass}" data-index="${index}">
             <td class="px-6 py-4">
                 <div class="flex items-center gap-3">
                     <div>
@@ -374,6 +399,9 @@ function renderTable(data) {
             </td>
             <td class="px-6 py-4 text-center">
                 <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">${item.grn_count}</span>
+            </td>
+            <td class="px-6 py-4 text-center">
+                ${statusBadge}
             </td>
         </tr>`;
     });
@@ -575,6 +603,17 @@ async function openProfileModal(id) {
             document.getElementById('profile-code').textContent = comp.code;
             document.getElementById('profile-tel').textContent = comp.tel || 'No phone provided';
             document.getElementById('profile-description').textContent = comp.description || '-';
+
+            const statusBtn = document.getElementById('profile-status-btn');
+            if (statusBtn) {
+                const isInactive = parseInt(comp.status) === 0;
+                const targetStatus = isInactive ? 1 : 0;
+                statusBtn.textContent = isInactive ? 'Activate Company' : 'Inactive Company';
+                statusBtn.className = isInactive
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors shadow-sm bg-emerald-500 border-emerald-400 text-white hover:bg-emerald-600'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors shadow-sm bg-rose-500/80 border-rose-400 text-white hover:bg-rose-600';
+                statusBtn.onclick = () => toggleCompanyStatus(comp.id, targetStatus, comp.name, true);
+            }
             
             document.getElementById('profile-rep-count').textContent = json.reps.length;
             let repsHtml = '';
@@ -634,6 +673,29 @@ async function openProfileModal(id) {
         console.error(err);
         alert('Network error');
         closeProfileModal();
+    }
+}
+
+async function toggleCompanyStatus(id, targetStatus, name, refreshModal = false) {
+    const label = targetStatus === 1 ? 'activate' : 'mark as inactive';
+    if (!confirm(`Are you sure you want to ${label} "${name || 'this company'}"?`)) return;
+
+    let basePath = window.location.pathname.includes('/pages/') ? '../../../' : '../';
+    try {
+        const res = await fetch(`${basePath}api/companies/status.php`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: parseInt(id), status: targetStatus })
+        });
+        const json = await res.json();
+        if (!json.success) {
+            alert(json.error || 'Failed to update company status.');
+            return;
+        }
+        fetchTableData();
+        if (refreshModal) openProfileModal(id);
+    } catch (e) {
+        alert('Network error while updating company status.');
     }
 }
 

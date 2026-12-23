@@ -258,6 +258,7 @@ try {
                     g.inv_number,
                     DATE(g.created_at) as grn_date,
                     gi.total_received_item,
+                    gi.price_per_item,
                     gi.retail_price,
                     gi.pack_size
                 FROM stock s
@@ -279,6 +280,7 @@ try {
                             'quantity' => (float)$bRow['quantity'],
                             'received_qty' => $bRow['total_received_item'] !== null ? (float)$bRow['total_received_item'] : (float)$bRow['quantity'],
                             'cost' => (float)$bRow['cost'],
+                            'wholesale_price' => (float)($bRow['price_per_item'] ?? 0),
                             'retail_price' => (float)($bRow['retail_price'] ?? 0),
                             'pack_size' => (float)($bRow['pack_size'] ?? 1),
                             'expire_date' => $bRow['expire_date'],

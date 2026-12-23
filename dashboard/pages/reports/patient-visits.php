@@ -241,7 +241,7 @@ $extraHead = '
   </div>
 
   <!-- ── Metric Cards ─────────────────────────────────────── -->
-  <div class="grid grid-cols-2 sm:grid-cols-3 <?php echo $canViewRevenue ? 'lg:grid-cols-5' : 'lg:grid-cols-1'; ?> gap-3">
+  <div class="grid grid-cols-2 <?php echo $canViewRevenue ? 'lg:grid-cols-4' : 'lg:grid-cols-1'; ?> gap-4">
 
     <!-- Card 1: Total Visits -->
     <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center gap-3">
@@ -255,47 +255,36 @@ $extraHead = '
     </div>
 
     <?php if ($canViewRevenue): ?>
-    <!-- Card 2: Doctor Fees (JD) -->
-    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
-        <i class="fa fa-user-doctor text-sm"></i>
-      </div>
-      <div class="min-w-0">
-        <p class="text-xs font-medium text-slate-500 truncate">Doctor Fees (JD)</p>
-        <p class="text-lg font-bold text-violet-700 leading-tight" id="cardJD">-</p>
-      </div>
-    </div>
-
-    <!-- Card 3: Center Fees (JMC) -->
+    <!-- Card 2: Card Value -->
     <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-        <i class="fa fa-hospital text-sm"></i>
+        <i class="fa fa-credit-card text-sm"></i>
       </div>
       <div class="min-w-0">
-        <p class="text-xs font-medium text-slate-500 truncate">Center Fees (JMC)</p>
-        <p class="text-lg font-bold text-blue-700 leading-tight" id="cardJMC">-</p>
+        <p class="text-xs font-medium text-slate-500 truncate">Card Value</p>
+        <p class="text-lg font-bold text-blue-700 leading-tight" id="cardCard">-</p>
       </div>
     </div>
 
-    <!-- Card 4: Remaining Due -->
+    <!-- Card 3: Cash Value -->
     <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-        <i class="fa fa-clock-rotate-left text-sm"></i>
+      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+        <i class="fa fa-money-bill-wave text-sm"></i>
       </div>
       <div class="min-w-0">
-        <p class="text-xs font-medium text-slate-500 truncate">Remaining Due</p>
-        <p class="text-lg font-bold text-rose-600 leading-tight" id="cardRemain">-</p>
+        <p class="text-xs font-medium text-slate-500 truncate">Cash Value</p>
+        <p class="text-lg font-bold text-emerald-700 leading-tight" id="cardCash">-</p>
       </div>
     </div>
 
-    <!-- Card 5: Total Revenue -->
-    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center gap-3 col-span-2 sm:col-span-1">
-      <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-        <i class="fa fa-coins text-sm"></i>
+    <!-- Card 4: Bank Value -->
+    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+        <i class="fa fa-building-columns text-sm"></i>
       </div>
       <div class="min-w-0">
-        <p class="text-xs font-medium text-slate-500 truncate">Total Revenue</p>
-        <p class="text-lg font-bold text-emerald-700 leading-tight" id="cardRevenue">-</p>
+        <p class="text-xs font-medium text-slate-500 truncate">Bank Value</p>
+        <p class="text-lg font-bold text-violet-700 leading-tight" id="cardBank">-</p>
       </div>
     </div>
     <?php endif; ?>
@@ -320,8 +309,11 @@ $extraHead = '
           <th onclick="sortBy('doctor')">
             Doctor <i class="fa fa-sort sort-icon" id="sort-doctor"></i>
           </th>
-          <th onclick="sortBy('nurse')">
-            Nurse <i class="fa fa-sort sort-icon" id="sort-nurse"></i>
+          <th onclick="sortBy('cn_code')">
+            CN <i class="fa fa-sort sort-icon" id="sort-cn_code"></i>
+          </th>
+          <th onclick="sortBy('pn_code')">
+            PN <i class="fa fa-sort sort-icon" id="sort-pn_code"></i>
           </th>
           <?php if ($canViewRevenue): ?>
           <th onclick="sortBy('jd')" style="text-align:right;">
@@ -354,6 +346,7 @@ $extraHead = '
           <td class="sticky-col-serial" style="background:#0f172a;">TOTALS</td>
           <td>-</td>
           <td id="footSessionCount">-</td>
+          <td>-</td>
           <td>-</td>
           <td>-</td>
           <?php if ($canViewRevenue): ?>
@@ -468,7 +461,7 @@ function loadReportData() {
   showSkeleton();
   document.getElementById('recordCountInfo').textContent = 'Fetching visits...';
 
-  const url = `../api/reports/doc-report.php?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&_t=${Date.now()}`;
+  const url = `../api/reports/patient-visits.php?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&_t=${Date.now()}`;
 
   fetch(url)
     .then(res => res.json())
@@ -483,10 +476,9 @@ function loadReportData() {
       // Update Metric Cards
       document.getElementById('cardVisits').textContent = (summary.session_count || 0).toLocaleString();
       if (canViewRevenue) {
-        if (document.getElementById('cardJD')) document.getElementById('cardJD').textContent = formatLKR(summary.total_jd || 0);
-        if (document.getElementById('cardJMC')) document.getElementById('cardJMC').textContent = formatLKR(summary.total_jmc || 0);
-        if (document.getElementById('cardRemain')) document.getElementById('cardRemain').textContent = formatLKR(summary.total_remain || 0);
-        if (document.getElementById('cardRevenue')) document.getElementById('cardRevenue').textContent = formatLKR(summary.total_revenue || 0);
+        if (document.getElementById('cardCard')) document.getElementById('cardCard').textContent = formatLKR(summary.total_card || 0);
+        if (document.getElementById('cardCash')) document.getElementById('cardCash').textContent = formatLKR(summary.total_cash || 0);
+        if (document.getElementById('cardBank')) document.getElementById('cardBank').textContent = formatLKR(summary.total_bank || 0);
       }
 
       document.getElementById('dateRangeInfo').textContent = `Period: ${from} to ${to}`;
@@ -496,7 +488,7 @@ function loadReportData() {
     .catch(err => {
       console.error('Error:', err);
       const tbody = document.getElementById('tableBody');
-      const colspan = canViewRevenue ? 12 : 8;
+      const colspan = canViewRevenue ? 13 : 9;
       tbody.innerHTML = `
         <tr>
           <td colspan="${colspan}" class="text-center py-10 text-rose-500 font-medium">
@@ -576,7 +568,7 @@ function sortBy(field) {
 function renderTable() {
   const tbody = document.getElementById('tableBody');
   tbody.innerHTML = '';
-  const colspan = canViewRevenue ? 12 : 8;
+  const colspan = canViewRevenue ? 13 : 9;
 
   if (filteredData.length === 0) {
     tbody.innerHTML = `
@@ -617,7 +609,8 @@ function renderTable() {
       <td class="font-medium text-slate-600">${row.session_date || '-'}</td>
       <td class="font-semibold text-slate-800">${row.patient_name || '-'}</td>
       <td><span class="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">${row.doctor || '-'}</span></td>
-      <td><span class="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs">${row.nurse || '-'}</span></td>
+      <td><span class="inline-block px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 font-bold text-xs">${row.cn_code || '-'}</span></td>
+      <td><span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs">${row.pn_code || '-'}</span></td>
     `;
 
     if (canViewRevenue) {

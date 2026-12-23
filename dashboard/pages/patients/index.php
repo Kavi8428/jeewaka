@@ -25,7 +25,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </div>
-                <input type="text" id="filter-search" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Name, Phone, NFC...">
+                <input type="text" id="filter-search" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Name, Phone, DOB, NFC...">
             </div>
         </div>
         <div>
@@ -37,8 +37,12 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
             </select>
         </div>
         <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Date of Birth</label>
-            <input type="date" id="filter-dob" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
+            <label class="block text-xs font-bold text-gray-700 mb-1">Status</label>
+            <select id="filter-status" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
+                <option value="1" selected>Active Only</option>
+                <option value="0">Inactive Only</option>
+                <option value="all">All Patients</option>
+            </select>
         </div>
         <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">Has Visits</label>
@@ -91,7 +95,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
 </div>
 
 <!-- Patient Profile Full-Screen Modal Dialog -->
-<div id="profile-modal" class="fixed inset-0 z-50 hidden overflow-hidden" aria-labelledby="profile-modal-title" role="dialog" aria-modal="true">
+<div id="profile-modal" class="fixed inset-0 z-[9999] hidden overflow-hidden" aria-labelledby="profile-modal-title" role="dialog" aria-modal="true">
     <div class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm transition-opacity" aria-hidden="true" onclick="closeProfileModal()"></div>
     <div class="relative z-10 flex flex-col w-screen h-screen bg-white overflow-hidden">
             <!-- Modal Header -->
@@ -198,6 +202,9 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                                             <th class="px-4 py-2.5 bg-gray-50 text-center">CN </th>
                                             <th class="px-4 py-2.5 bg-gray-50 text-center">PN </th>
                                             <th class="px-4 py-2.5 bg-gray-50">Reason</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-right">JD</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-right">JMC</th>
+                                            <th class="px-4 py-2.5 bg-gray-50 text-right">NP</th>
                                             <th class="px-4 py-2.5 bg-gray-50 text-center">Billing Status</th>
                                             <th class="px-4 py-2.5 bg-gray-50 text-right">Total Bill</th>
                                         </tr>
@@ -229,9 +236,14 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
 
             <!-- Modal Footer -->
             <div class="px-6 py-3 bg-gray-50 border-t border-gray-200 flex justify-between items-center shrink-0">
-                <button type="button" onclick="if(state.currentPatientId) editPatient(state.currentPatientId)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
-                    <i data-lucide="edit-3" class="w-3.5 h-3.5 text-gray-500"></i> Edit Details
-                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="if(state.currentPatientId) editPatient(state.currentPatientId)" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5 text-gray-500"></i> Edit Details
+                    </button>
+                    <button type="button" id="profile-status-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors shadow-sm">
+                        <i data-lucide="user-x" class="w-3.5 h-3.5"></i> <span>Mark Inactive</span>
+                    </button>
+                </div>
                 <button type="button" onclick="closeProfileModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg text-xs font-bold transition-colors">
                     Close
                 </button>
@@ -309,7 +321,7 @@ let state = {
     per_page: 20,
     search: '',
     gender: 0,
-    dob: '',
+    status: '1',
     has_visits: 'all',
     sort: 'created_at',
     dir: 'desc',
@@ -370,18 +382,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 400);
     });
 
-    // DOB filter listener
-    let dobTimeout = null;
-    const onDobChange = (e) => {
-        clearTimeout(dobTimeout);
-        dobTimeout = setTimeout(() => {
-            state.dob = e.target.value;
+    // Status filter listener
+    const statusFilterEl = document.getElementById('filter-status');
+    if (statusFilterEl) {
+        statusFilterEl.addEventListener('change', (e) => {
+            state.status = e.target.value;
             state.page = 1;
             loadPatients();
-        }, 300);
-    };
-    document.getElementById('filter-dob').addEventListener('input', onDobChange);
-    document.getElementById('filter-dob').addEventListener('change', onDobChange);
+        });
+    }
 
     // Event listeners for dropdown filters
     ['gender', 'visits'].forEach(id => {
@@ -396,9 +405,13 @@ document.addEventListener('DOMContentLoaded', () => {
     ContextMenu.attach('#patients-tbody tr', (tr) => {
         const id = tr.dataset.id;
         if (!id) return [];
+        const isInactive = tr.dataset.status === '0';
         const items = [
             { label: 'View Profile', icon: 'eye', action: () => viewPatient(id) },
-            { label: 'Edit Patient', icon: 'edit', action: () => editPatient(id) }
+            { label: 'Edit Patient', icon: 'edit', action: () => editPatient(id) },
+            isInactive
+                ? { label: 'Activate Patient', icon: 'user-check', action: () => togglePatientStatus(id, 1, tr.dataset.name) }
+                : { label: 'Mark Inactive', icon: 'user-x', action: () => togglePatientStatus(id, 0, tr.dataset.name) }
         ];
         if (isAdmin) {
             items.push({ label: 'Delete Patient', icon: 'trash-2', danger: true, action: () => deletePatient(id) });
@@ -449,15 +462,11 @@ function loadPatients() {
         per_page: state.per_page,
         search: state.search,
         gender: state.gender,
+        status: state.status,
         has_visits: state.has_visits,
         sort: state.sort,
         dir: state.dir
     });
-
-    // Handle DOB text filter mapping into search if set
-    if (state.dob && state.dob.trim() !== '') {
-        params.append('dob', state.dob.trim());
-    }
 
     fetch(getApiBaseUrl() + `patient/list.php?${params.toString()}`)
         .then(res => res.json())
@@ -480,7 +489,7 @@ function renderTable(data, total) {
             const isDeleted = isAdmin && parseInt(p.status) === 0;
             const rowClass = isDeleted ? 'bg-red-50/80 hover:bg-red-100/80' : 'hover:bg-blue-50/70';
             html += `
-                <tr class="${rowClass} transition-colors cursor-pointer" data-id="${p.id}" data-name="${p.name.replace(/"/g, '&quot;')}">
+                <tr class="${rowClass} transition-colors cursor-pointer" data-id="${p.id}" data-status="${p.status}" data-name="${p.name.replace(/"/g, '&quot;')}">
                     <td class="px-6 py-4">
                         <div class="font-bold ${isDeleted ? 'text-red-800' : 'text-gray-900'}">${p.name} ${isDeleted ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-red-100 text-red-700 border border-red-200 rounded">Deleted</span>' : ''}</div>
                         ${p.allergies ? `<div class="text-[10px] text-red-500 bg-red-50 px-1.5 py-0.5 rounded truncate max-w-[160px] inline-block mt-0.5 border border-red-100" title="${p.allergies}">⚠️ ${p.allergies}</div>` : ''}
@@ -506,6 +515,28 @@ function renderTable(data, total) {
     
     document.getElementById('btn-prev').disabled = state.page === 1;
     document.getElementById('btn-next').disabled = state.page * state.per_page >= total;
+}
+
+function togglePatientStatus(id, targetStatus, name, refreshModal = false) {
+    const label = targetStatus === 1 ? 'activate' : 'mark as inactive';
+    const note = targetStatus === 0 ? '\nThey will not appear in the registration screen until activated again.' : '';
+    if (!confirm(`Are you sure you want to ${label} "${name || 'this patient'}"?${note}`)) return;
+
+    fetch(getApiBaseUrl() + 'patient/status.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: parseInt(id), status: targetStatus })
+    })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) {
+                alert(res.error || 'Failed to update patient status.');
+                return;
+            }
+            loadPatients();
+            if (refreshModal) viewPatient(id);
+        })
+        .catch(() => alert('Network error while updating patient status.'));
 }
 
 function prevPage() {
@@ -562,6 +593,19 @@ function viewPatient(id) {
                 document.getElementById('panel-allergies').innerHTML = renderTags(p.allergies, 'No known allergies', 'red');
                 document.getElementById('panel-conditions').innerHTML = renderTags(p.conditions, 'No medical history noted', 'amber');
                 
+                const statusBtn = document.getElementById('profile-status-btn');
+                if (statusBtn) {
+                    const isInactive = parseInt(p.status) === 0;
+                    const targetStatus = isInactive ? 1 : 0;
+                    statusBtn.className = isInactive
+                        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors shadow-sm'
+                        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors shadow-sm';
+                    statusBtn.innerHTML = isInactive
+                        ? '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> <span>Activate Patient</span>'
+                        : '<i data-lucide="user-x" class="w-3.5 h-3.5"></i> <span>Mark Inactive</span>';
+                    statusBtn.onclick = () => togglePatientStatus(p.id, targetStatus, p.name, true);
+                }
+
                 renderProfileSessionsTable(res);
                 
                 document.getElementById('slide-over-loading').classList.add('hidden');
@@ -581,13 +625,26 @@ function closeSlideOver() {
 
 function loadProfileSessions() {
     const tbody = document.getElementById('panel-sessions-tbody');
-    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-gray-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto text-blue-500"></i></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-gray-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto text-blue-500"></i></td></tr>`;
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
     fetch(getApiBaseUrl() + `patient/view.php?id=${state.currentPatientId}&sessions=all&page=${profileSessionState.page}&per_page=${profileSessionState.per_page}`)
         .then(res => res.json())
         .then(res => {
             if (res.success) {
+                const statusBtn = document.getElementById('profile-status-btn');
+                if (statusBtn) {
+                    const isInactive = parseInt(p.status) === 0;
+                    const targetStatus = isInactive ? 1 : 0;
+                    statusBtn.className = isInactive
+                        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors shadow-sm'
+                        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors shadow-sm';
+                    statusBtn.innerHTML = isInactive
+                        ? '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> <span>Activate Patient</span>'
+                        : '<i data-lucide="user-x" class="w-3.5 h-3.5"></i> <span>Mark Inactive</span>';
+                    statusBtn.onclick = () => togglePatientStatus(p.id, targetStatus, p.name, true);
+                }
+
                 renderProfileSessionsTable(res);
             }
         });
@@ -602,7 +659,7 @@ function renderProfileSessionsTable(res) {
     let html = '';
     
     if (sessions.length === 0) {
-        html = `<tr><td colspan="7" class="text-center py-6 text-gray-400 italic">No visit history found.</td></tr>`;
+        html = `<tr><td colspan="10" class="text-center py-6 text-gray-400 italic">No visit history found.</td></tr>`;
     } else {
         sessions.forEach(s => {
             const drCode = s.doctor_code || '-';
@@ -625,6 +682,9 @@ function renderProfileSessionsTable(res) {
                     ${s.medical_problem || '-'}
                     ${s.remarks ? `<div class="text-[10px] text-gray-400 italic truncate" title="${s.remarks}">"${s.remarks}"</div>` : ''}
                 </td>
+                <td class="px-4 py-2 text-right font-mono text-blue-700">${formatCurrency(s.jd)}</td>
+                <td class="px-4 py-2 text-right font-mono text-emerald-700">${formatCurrency(s.jmc)}</td>
+                <td class="px-4 py-2 text-right font-mono ${parseFloat(s.np || 0) > 0 ? 'text-rose-600 font-bold' : 'text-gray-500'}">${formatCurrency(s.np)}</td>
                 <td class="px-4 py-2 text-center">${billingBadge}</td>
                 <td class="px-4 py-2 text-right font-medium text-gray-900">
                     ${formatCurrency(s.total_charge)}

@@ -1044,10 +1044,10 @@ if (isset($_SESSION["user_id"])) {
                                                             </div>
                                                             <div class="flex flex-wrap -mx-3 w-full mt-2 mb-2">
                                                                 <div class="w-1/4 px-3">
-                                                                    <label>MEDICAL PROBLEM :</label>
+                                                                    <label>MEDICAL PROBLEM : <span class="text-red-600">*</span></label>
                                                                 </div>
                                                                 <div class="w-1/2 px-3">
-                                                                    <textarea type="text" id="medicalProblem"
+                                                                    <textarea type="text" id="medicalProblem" required
                                                                         class="form-control w-full px-3 py-2 border border-gray-300 rounded shadow-sm focus:border-blue-600 focus:outline-none" value=""></textarea>
                                                                 </div>
                                                             </div>
@@ -2483,7 +2483,8 @@ if (isset($_SESSION["user_id"])) {
         const submitBtn = document.getElementById('submitBtn');
         if (!submitBtn) return;
         const nvd = (document.getElementById('nvd')?.value || '').trim();
-        const isReady = nvd.length > 0;
+        const medProb = (document.getElementById('medicalProblem')?.value || '').trim();
+        const isReady = nvd.length > 0 && medProb.length > 0;
         submitBtn.disabled = !isReady;
         submitBtn.classList.toggle('opacity-50', !isReady);
         submitBtn.classList.toggle('cursor-not-allowed', !isReady);
@@ -2495,6 +2496,11 @@ if (isset($_SESSION["user_id"])) {
         if (nvdEl) {
             nvdEl.addEventListener('input', updateSaveButtonState);
             nvdEl.addEventListener('change', updateSaveButtonState);
+        }
+        const medProbEl = document.getElementById('medicalProblem');
+        if (medProbEl) {
+            medProbEl.addEventListener('input', updateSaveButtonState);
+            medProbEl.addEventListener('change', updateSaveButtonState);
         }
     });
 
@@ -2523,7 +2529,12 @@ if (isset($_SESSION["user_id"])) {
             return;
         }
         var medicalHistory = document.getElementById('medicalHistory').value;
-        var medicalProblem = document.getElementById('medicalProblem').value;
+        var medicalProblem = document.getElementById('medicalProblem').value.trim();
+        if (!medicalProblem) {
+            alert("Medical Problem is required.");
+            document.getElementById('medicalProblem').focus();
+            return;
+        }
         var allergies = document.getElementById('allergies').value;
         var remark = document.getElementById('remark').value;
         var doctor = document.getElementById('doctor').value;

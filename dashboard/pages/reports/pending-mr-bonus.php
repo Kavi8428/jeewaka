@@ -54,8 +54,8 @@ $extraHead = '
       <p class="text-xs text-slate-500 mt-1 m-0">Track promised, partially received, and outstanding medical rep bonuses across GRNs.</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <button onclick="loadReport()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5">
-        <i class="fa fa-rotate"></i> Refresh
+      <button type="button" onclick="loadReport()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5">
+        <i id="refresh-icon" class="fa fa-rotate"></i> Refresh
       </button>
       <button onclick="exportExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5">
         <i class="fa fa-file-excel"></i> Export Excel

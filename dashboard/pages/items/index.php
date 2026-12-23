@@ -319,13 +319,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 items.push({ separator: true });
                 if (item.status === 0) {
                     items.push({
-                        label: 'Unhide / Restore Medicine',
+                        label: 'Activate Medicine',
                         icon: 'eye',
                         action: () => toggleMedicineStatus(item.id, item.name, 1)
                     });
                 } else {
                     items.push({
-                        label: 'Hide Medicine',
+                        label: 'Inactive Medicine',
                         icon: 'eye-off',
                         danger: true,
                         action: () => toggleMedicineStatus(item.id, item.name, 0)
@@ -500,7 +500,7 @@ function renderTable(data) {
     data.forEach((item, index) => {
         const statusBadge = item.status === 1 
             ? `<span class="px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-200">Active</span>`
-            : `<span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">Hidden</span>`;
+            : `<span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">Inactive</span>`;
         const rowClass = item.status === 0
             ? 'bg-rose-50/40 hover:bg-rose-50 transition-colors cursor-context-menu group'
             : 'hover:bg-blue-50/50 transition-colors cursor-context-menu group';
