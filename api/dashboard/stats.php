@@ -38,48 +38,39 @@ try {
     $lastWeek = date('Y-m-d', strtotime('-1 week'));
     $lastMonth = date('Y-m-d', strtotime('-1 month'));
 
-    // 1. Consolidated Service Income (Today, Yesterday, Last Month)
-    $resService = $conn->query("
+    // 1. Consolidated Service (JMC), Drug (JD), and Total Income from cashier (exact DB values, by payment date c.created_at)
+    $resCashier = $conn->query("
         SELECT 
-            SUM(CASE WHEN DATE(ms.created_at) = '$today' THEN c.total ELSE 0 END) as today_service,
-            SUM(CASE WHEN DATE(ms.created_at) = '$yesterday' THEN c.total ELSE 0 END) as yesterday_service,
-            SUM(CASE WHEN DATE(ms.created_at) = '$lastMonth' THEN c.total ELSE 0 END) as last_month_service
+            SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.service_charge, 0) ELSE 0 END) as today_service,
+            SUM(CASE WHEN DATE(c.created_at) = '$yesterday' THEN IFNULL(c.service_charge, 0) ELSE 0 END) as yesterday_service,
+            SUM(CASE WHEN DATE(c.created_at) = '$lastMonth' THEN IFNULL(c.service_charge, 0) ELSE 0 END) as last_month_service,
+            SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.pharmacy_charge, 0) ELSE 0 END) as today_drug,
+            SUM(CASE WHEN DATE(c.created_at) = '$lastWeek' THEN IFNULL(c.pharmacy_charge, 0) ELSE 0 END) as last_week_drug,
+            SUM(CASE WHEN DATE(c.created_at) = '$lastMonth' THEN IFNULL(c.pharmacy_charge, 0) ELSE 0 END) as last_month_drug,
+            SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.total, 0) ELSE 0 END) as today_total,
+            SUM(CASE WHEN DATE(c.created_at) = '$lastMonth' THEN IFNULL(c.total, 0) ELSE 0 END) as last_month_total
         FROM cashier c 
-        JOIN medical_session ms ON c.medical_session_id = ms.id 
-        WHERE DATE(ms.created_at) IN ('$today', '$yesterday', '$lastMonth')
+        WHERE DATE(c.created_at) IN ('$today', '$yesterday', '$lastWeek', '$lastMonth')
     ");
     
     $todayService = 0;
     $prevService = 0;
-    $prevLastMonthService = 0;
-    if ($resService && $row = $resService->fetch_assoc()) {
-        $todayService = (float)($row['today_service'] ?? 0);
-        $prevService = (float)($row['yesterday_service'] ?? 0);
-        $prevLastMonthService = (float)($row['last_month_service'] ?? 0);
-    }
-
-    // 2. Consolidated Drug Income (Today, Last Week, Last Month)
-    $resDrug = $conn->query("
-        SELECT 
-            SUM(CASE WHEN DATE(created_at) = '$today' THEN discounted_price ELSE 0 END) as today_drug,
-            SUM(CASE WHEN DATE(created_at) = '$lastWeek' THEN discounted_price ELSE 0 END) as last_week_drug,
-            SUM(CASE WHEN DATE(created_at) = '$lastMonth' THEN discounted_price ELSE 0 END) as last_month_drug
-        FROM pharmacy_data 
-        WHERE DATE(created_at) IN ('$today', '$lastWeek', '$lastMonth')
-    ");
-
     $todayDrug = 0;
     $prevDrug = 0;
-    $prevLastMonthDrug = 0;
-    if ($resDrug && $row = $resDrug->fetch_assoc()) {
+    $todayTotal = 0;
+    $prevTotal = 0;
+    if ($resCashier && $row = $resCashier->fetch_assoc()) {
+        $todayService = (float)($row['today_service'] ?? 0);
+        $prevService = (float)($row['yesterday_service'] ?? 0);
         $todayDrug = (float)($row['today_drug'] ?? 0);
         $prevDrug = (float)($row['last_week_drug'] ?? 0);
-        $prevLastMonthDrug = (float)($row['last_month_drug'] ?? 0);
+        $todayTotal = (float)($row['today_total'] ?? 0);
+        $prevTotal = (float)($row['last_month_total'] ?? 0);
     }
 
     $response['today']['service_income'] = $todayService;
     $response['today']['drug_income'] = $todayDrug;
-    $response['today']['total_income'] = $todayService + $todayDrug;
+    $response['today']['total_income'] = $todayTotal;
 
     // Service vs Yesterday Comparison
     if ($prevService > 0) {
@@ -96,7 +87,6 @@ try {
     }
 
     // Total vs Last Month Comparison
-    $prevTotal = $prevLastMonthService + $prevLastMonthDrug;
     if ($prevTotal > 0) {
         $response['comparison']['total_vs_last_month'] = round((($response['today']['total_income'] - $prevTotal) / $prevTotal) * 100, 1);
     } else {

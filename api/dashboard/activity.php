@@ -32,41 +32,45 @@ try {
         }
     }
 
-    // Fetch service income grouped by month
+    // Fetch service (JMC), drug (JD), and total income from cashier grouped by payment month (exact DB divided values)
     $monthlyService = [];
-    $res = $conn->query("SELECT MONTH(ms.created_at) as m, SUM(c.total) as service_income FROM cashier c JOIN medical_session ms ON c.medical_session_id = ms.id WHERE YEAR(ms.created_at) = $currentYear GROUP BY MONTH(ms.created_at)");
-    if ($res) {
-        while ($row = $res->fetch_assoc()) {
-            $monthlyService[(int)$row['m']] = (float)$row['service_income'];
-        }
-    }
-
-    // Fetch drug income grouped by month
     $monthlyDrug = [];
-    $res = $conn->query("SELECT MONTH(created_at) as m, SUM(discounted_price) as drug_income FROM pharmacy_data WHERE YEAR(created_at) = $currentYear GROUP BY MONTH(created_at)");
+    $monthlyTotal = [];
+    $res = $conn->query("
+        SELECT 
+            MONTH(c.created_at) as m, 
+            SUM(IFNULL(c.service_charge, 0)) as service_income,
+            SUM(IFNULL(c.pharmacy_charge, 0)) as drug_income,
+            SUM(IFNULL(c.total, 0)) as total_income
+        FROM cashier c 
+        WHERE YEAR(c.created_at) = $currentYear 
+        GROUP BY MONTH(c.created_at)
+    ");
     if ($res) {
         while ($row = $res->fetch_assoc()) {
-            $monthlyDrug[(int)$row['m']] = (float)$row['drug_income'];
+            $mIdx = (int)$row['m'];
+            $monthlyService[$mIdx] = (float)$row['service_income'];
+            $monthlyDrug[$mIdx] = (float)$row['drug_income'];
+            $monthlyTotal[$mIdx] = (float)$row['total_income'];
         }
     }
 
     include_once __DIR__ . '/../../dashboard/includes/access_control.php';
     $canViewRevenue = can_access('action:view_revenue');
-    $monthlyServiceIncome = $monthlyService;
-    $monthlyDrugIncome = $monthlyDrug;
 
     for ($m = 1; $m <= $currentMonth; $m++) {
         $monthName = date('F Y', mktime(0, 0, 0, $m, 1, $currentYear));
         $visits = $monthlyVisits[$m] ?? 0;
         $sIncome = $canViewRevenue ? ($monthlyService[$m] ?? 0) : 0;
         $dIncome = $canViewRevenue ? ($monthlyDrug[$m] ?? 0) : 0;
+        $tIncome = $canViewRevenue ? ($monthlyTotal[$m] ?? 0) : 0;
 
         $response['monthly_summary'][] = [
             'month' => $monthName,
             'visits' => $visits,
             'service_income' => $sIncome,
             'drug_income' => $dIncome,
-            'total_income' => $sIncome + $dIncome
+            'total_income' => $tIncome
         ];
     }
 
