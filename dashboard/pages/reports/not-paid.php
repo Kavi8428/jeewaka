@@ -355,11 +355,12 @@ function renderTable() {
         <th>Method</th>
         <th>Cashier</th>
         <th>Remarks</th>
+        <th class="text-center">Action</th>
       </tr>
     `;
 
     if (visibleRows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="12" class="py-10 text-center text-slate-400">No ledger entries match the selected filters.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="13" class="py-10 text-center text-slate-400">No ledger entries match the selected filters.</td></tr>';
       return;
     }
 
@@ -379,6 +380,11 @@ function renderTable() {
         <td class="px-3 py-2.5 uppercase text-[11px] text-slate-600">${escapeHtml(e.payment_method)}</td>
         <td class="px-3 py-2.5 text-slate-600">${escapeHtml(e.cashier_name)}</td>
         <td class="px-3 py-2.5 text-slate-500 max-w-[180px] truncate" title="${escapeHtml(e.remarks)}">${escapeHtml(e.remarks || '-')}</td>
+        <td class="px-3 py-2.5 text-center whitespace-nowrap">
+          <button onclick="openPatientLedger(${e.patient_id})" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold">
+            View Ledger
+          </button>
+        </td>
       </tr>
     `).join('');
     return;
