@@ -21,8 +21,8 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
 
 <!-- Filters -->
 <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
-    <div class="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-5 gap-4 items-end">
-        <div class="lg:col-span-2">
+    <div class="flex flex-wrap lg:flex-nowrap gap-3 items-end">
+        <div class="flex-1 min-w-[200px]">
             <label class="block text-xs font-bold text-gray-700 mb-1">Search</label>
             <div class="relative">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
@@ -31,7 +31,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                 <input type="text" id="filter-search" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Name, Code, Phone, Notes...">
             </div>
         </div>
-        <div>
+        <div class="w-44 shrink-0">
             <label class="block text-xs font-bold text-gray-700 mb-1">Sponsor Status</label>
             <select id="filter-sponsor-status" class="w-full py-2 px-3 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 bg-white">
                 <option value="">All Sponsorships</option>
@@ -40,17 +40,26 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                 <option value="none">No Sponsorships</option>
             </select>
         </div>
-        <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Show</label>
-            <select id="filter-limit" class="w-full py-2 px-3 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 bg-white">
-                <option value="10">10 per page</option>
-                <option value="25" selected>25 per page</option>
-                <option value="50">50 per page</option>
-                <option value="100">100 per page</option>
+        <div class="w-36 shrink-0">
+            <label class="block text-xs font-bold text-gray-700 mb-1">Status</label>
+            <select id="filter-status" class="w-full py-2 px-3 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 bg-white">
+                <option value="1" selected>Active Only</option>
+                <option value="0">Inactive Only</option>
+                <option value="all">All Reps</option>
             </select>
         </div>
-        <div>
-            <button onclick="clearFilters()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium transition-colors flex justify-center items-center gap-2">
+        <div class="w-20 shrink-0">
+            <label class="block text-xs font-bold text-gray-700 mb-1">Show</label>
+            <select id="filter-limit" class="w-full py-2 px-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 bg-white">
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+            </select>
+        </div>
+        <div class="shrink-0">
+            <button onclick="clearFilters()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex justify-center items-center gap-1.5 whitespace-nowrap">
                 <i data-lucide="x" class="w-4 h-4"></i> Clear
             </button>
         </div>
@@ -509,6 +518,15 @@ document.addEventListener('DOMContentLoaded', () => {
         fetchData();
     });
 
+    const filterStatusEl = document.getElementById('filter-status');
+    if (filterStatusEl) {
+        filterStatusEl.addEventListener('change', (e) => {
+            state.status = e.target.value;
+            state.page = 1;
+            fetchData();
+        });
+    }
+
     document.getElementById('filter-limit').addEventListener('change', (e) => {
         state.per_page = parseInt(e.target.value);
         state.page = 1;
@@ -583,9 +601,12 @@ function updateSortHeaders() {
 function clearFilters() {
     document.getElementById('filter-search').value = '';
     document.getElementById('filter-sponsor-status').value = '';
+    const filterStatusEl = document.getElementById('filter-status');
+    if (filterStatusEl) filterStatusEl.value = '1';
     document.getElementById('filter-limit').value = '25';
     state.search = '';
     state.sponsor_status = '';
+    state.status = '1';
     state.sort = 'name';
     state.dir = 'asc';
     state.per_page = 25;
@@ -608,6 +629,7 @@ function fetchData() {
         per_page: state.per_page,
         search: state.search,
         sponsor_status: state.sponsor_status,
+        status: state.status || '1',
         sort: state.sort,
         dir: state.dir
     });

@@ -74,6 +74,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                     <?php if ($isAdmin): ?>
                     <th class="px-6 py-4 text-right">Outstanding</th>
                     <?php endif; ?>
+                    <th class="px-6 py-4 text-center">Status</th>
                 </tr>
             </thead>
             <tbody id="patients-tbody" class="divide-y divide-gray-100">
@@ -485,7 +486,7 @@ function loadPatients() {
 function renderTable(data, total) {
     const tbody = document.getElementById('patients-tbody');
     let html = '';
-    const colCount = isAdmin ? 6 : 5;
+    const colCount = isAdmin ? 7 : 6;
     
     if (data.length === 0) {
         html = `<tr><td colspan="${colCount}" class="text-center py-8 text-gray-500">No patients found.</td></tr>`;
@@ -506,6 +507,11 @@ function renderTable(data, total) {
                     <td class="px-6 py-4 font-medium text-gray-700">${p.tel}</td>
                     <td class="px-6 py-4 text-gray-500">${formatDate(p.created_at)}</td>
                     ${isAdmin ? `<td class="px-6 py-4 text-right font-medium ${p.net_outstanding > 0 ? 'text-red-600' : 'text-gray-900'}">${formatCurrency(p.net_outstanding)}</td>` : ''}
+                    <td class="px-6 py-4 text-center">
+                        ${parseInt(p.status) === 0
+                            ? '<span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">Inactive</span>'
+                            : '<span class="px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-200">Active</span>'}
+                    </td>
                 </tr>
             `;
         });
