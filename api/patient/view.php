@@ -22,7 +22,7 @@ $response = ["success" => true];
 
 if (!$sessions_only) {
     // Fetch patient profile
-    $stmt = $conn->prepare("SELECT p.id, p.name, p.dob, p.gender, p.tel, p.loyalty_card_number, p.created_at, p.status, (SELECT COUNT(ms.id) FROM medical_session ms WHERE ms.patient_id = p.id) as visit_count, (SELECT MAX(ms.created_at) FROM medical_session ms WHERE ms.patient_id = p.id) as last_visit FROM patient p WHERE p.id = ?");
+    $stmt = $conn->prepare("SELECT p.id, p.name, p.dob, p.gender, p.tel, p.loyalty_card_number, p.created_at, p.status, (SELECT lc.status FROM loyalty_cards lc WHERE lc.card_uid = p.loyalty_card_number LIMIT 1) as loyalty_card_status, (SELECT COUNT(ms.id) FROM medical_session ms WHERE ms.patient_id = p.id) as visit_count, (SELECT MAX(ms.created_at) FROM medical_session ms WHERE ms.patient_id = p.id) as last_visit FROM patient p WHERE p.id = ?");
     $stmt->bind_param("i", $id);
     $stmt->execute();
     $res = $stmt->get_result();

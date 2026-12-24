@@ -26,6 +26,21 @@ if (!in_array($sort, $validSorts)) {
 }
 
 $where = ["1=1"];
+$statusFilter = isset($_GET['status']) ? trim($_GET['status']) : '1';
+if ($statusFilter !== '1') {
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    require_once '../../dashboard/includes/access_control.php';
+    if (!can_access('action:status_companies')) {
+        $statusFilter = '1';
+    }
+}
+if ($statusFilter === '1') {
+    $where[] = "c.status = 1";
+} elseif ($statusFilter === '0') {
+    $where[] = "c.status = 0";
+}
 
 if ($search !== '') {
     $where[] = "(c.name LIKE '%$search%' OR c.code LIKE '%$search%' OR c.tel LIKE '%$search%' OR c.description LIKE '%$search%')";

@@ -414,14 +414,15 @@ const RepContextMenu = {
     show(e, rowData) {
         e.preventDefault();
         
+        const canToggleRepStatus = <?php echo can_access('action:status_medical_reps') ? 'true' : 'false'; ?>;
         const isInactive = parseInt(rowData.status) === 0;
-        const statusHtml = isInactive
+        const statusHtml = !canToggleRepStatus ? '' : (isInactive
             ? `<button onclick="toggleRepStatus(${rowData.id}, 1, '${String(rowData.name || '').replace(/'/g, "\\'")}')" class="w-full text-left px-4 py-2 text-sm text-emerald-700 hover:bg-emerald-50 flex items-center gap-2">
                   <i data-lucide="user-check" class="w-4 h-4"></i> Activate Rep
                </button>`
             : `<button onclick="toggleRepStatus(${rowData.id}, 0, '${String(rowData.name || '').replace(/'/g, "\\'")}')" class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2">
                   <i data-lucide="user-x" class="w-4 h-4"></i> Inactive Rep
-               </button>`;
+               </button>`);
 
         const deleteHtml = <?php echo $isAdmin ? 'true' : 'false'; ?> 
             ? `<div class="h-px bg-gray-100 my-1"></div>

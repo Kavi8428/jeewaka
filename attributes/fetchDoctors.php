@@ -10,7 +10,8 @@ if ($conn->connect_error) {
 $sql = "SELECT u.user_code AS userCode, u.name AS fullName 
         FROM user u 
         LEFT JOIN role r ON r.id = u.role_id 
-        WHERE u.role_id = 1 OR LOWER(r.name) = 'doctor'
+        WHERE (u.role_id = 1 OR LOWER(r.name) = 'doctor')
+          AND u.status = 1
         ORDER BY u.user_code ASC";
 
 $result = $conn->query($sql);

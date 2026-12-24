@@ -40,7 +40,7 @@ if ($status !== '1') {
         @session_start();
     }
     require_once '../../dashboard/includes/access_control.php';
-    if (!can_access('action:stock_adjust')) {
+    if (!can_access('action:status_medicines')) {
         $status = '1';
     }
 }

@@ -13,7 +13,7 @@ if (!isset($conn) || $conn->connect_error) {
 $response = ['success' => true, 'reps' => []];
 
 try {
-    $res = $conn->query("SELECT id, name, code, tel FROM medi_rep ORDER BY name ASC");
+    $res = $conn->query("SELECT id, name, code, tel FROM medi_rep WHERE status = 1 ORDER BY name ASC");
     if ($res) {
         while ($row = $res->fetch_assoc()) {
             $response['reps'][] = [

@@ -2,6 +2,7 @@
 // pages/inventory/stock/index.php - Inventory Stock Management
 $pageTitle = "Inventory Stock Levels";
 $canAdjustStock = can_access('action:stock_adjust');
+$canToggleMedicineStatus = can_access('action:status_medicines');
 ?>
 
 <div class="space-y-5 sm:space-y-6">
@@ -354,6 +355,7 @@ $canAdjustStock = can_access('action:stock_adjust');
 
 <script>
 const canAdjustStock = <?php echo !empty($canAdjustStock) ? 'true' : 'false'; ?>;
+const canToggleMedicineStatus = <?php echo !empty($canToggleMedicineStatus) ? 'true' : 'false'; ?>;
 const isAdmin = canAdjustStock;
 let stockData = [];
 
@@ -426,8 +428,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     label: 'Adjust Item Quantity',
                     icon: 'edit-3',
                     action: () => openAdjustModalForMedicine(item)
-                }, {
-                    label: 'Hide Medicine',
+                }] : []),
+                ...(canToggleMedicineStatus ? [{
+                    label: 'Inactive Medicine',
                     icon: 'eye-off',
                     danger: true,
                     action: () => confirmHideMedicine(item)
@@ -817,8 +820,9 @@ function openRowContextMenu(e, index) {
             label: 'Adjust Item Quantity',
             icon: 'edit-3',
             action: () => openAdjustModalForMedicine(item)
-        }, {
-            label: 'Hide Medicine',
+        }] : []),
+        ...(canToggleMedicineStatus ? [{
+            label: 'Inactive Medicine',
             icon: 'eye-off',
             danger: true,
             action: () => confirmHideMedicine(item)

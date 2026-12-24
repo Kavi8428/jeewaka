@@ -21,9 +21,9 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-if (!can_access('action:users_manage')) {
+if (!can_access('action:status_users') && !can_access('action:users_manage')) {
     http_response_code(403);
-    echo json_encode(["success" => false, "error" => "Access denied"]);
+    echo json_encode(["success" => false, "error" => "Access denied. Requires Activate / Inactivate System Users permission."]);
     exit;
 }
 
@@ -49,16 +49,24 @@ if ($userId === $currentUserId && $status === 0) {
     exit();
 }
 
-// Safety Guard 2: Cannot deactivate the last active administrator
-if ($status === 0) {
-    $checkRoleSql = "SELECT u.role_id, r.name AS role_name FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ?";
-    $stmtRole = $conn->prepare($checkRoleSql);
-    $stmtRole->bind_param("i", $userId);
-    $stmtRole->execute();
-    $roleRes = $stmtRole->get_result();
-    
-    if ($roleRes && $rRow = $roleRes->fetch_assoc()) {
-        if (strtolower($rRow['role_name']) === 'admin') {
+// Safety Guard 2: Non-admins cannot change Admin accounts; cannot deactivate the last active administrator
+$checkRoleSql = "SELECT u.role_id, r.name AS role_name FROM user u JOIN role r ON r.id = u.role_id WHERE u.id = ?";
+$stmtRole = $conn->prepare($checkRoleSql);
+$stmtRole->bind_param("i", $userId);
+$stmtRole->execute();
+$roleRes = $stmtRole->get_result();
+$viewerRole = strtolower($_SESSION['role_name'] ?? $_SESSION['user_level'] ?? $_SESSION['role'] ?? '');
+$viewerIsAdmin = strpos($viewerRole, 'admin') !== false;
+
+if ($roleRes && $rRow = $roleRes->fetch_assoc()) {
+    if (strtolower($rRow['role_name']) === 'admin') {
+        if (!$viewerIsAdmin) {
+            $stmtRole->close();
+            http_response_code(403);
+            echo json_encode(["success" => false, "error" => "Security Restriction: Only Administrators can change an Administrator account's status."]);
+            exit();
+        }
+        if ($status === 0) {
             $adminCountRes = $conn->query("SELECT COUNT(*) AS total FROM user u JOIN role r ON r.id = u.role_id WHERE LOWER(r.name) = 'admin' AND u.status = 1");
             if ($adminCountRes && $aRow = $adminCountRes->fetch_assoc()) {
                 if ((int)$aRow['total'] <= 1) {
@@ -69,8 +77,8 @@ if ($status === 0) {
             }
         }
     }
-    $stmtRole->close();
 }
+$stmtRole->close();
 
 $stmt = $conn->prepare("UPDATE user SET status = ? WHERE id = ?");
 $stmt->bind_param("ii", $status, $userId);

@@ -2,6 +2,7 @@
 // pages/users/index.php - System User Accounts Management (Enterprise Grade)
 require_access('page:users');
 $canManageUsers = can_access('action:users_manage');
+$canToggleUserStatus = can_access('action:status_users') || $canManageUsers;
 $pageTitle = "User Management";
 $extraHead = '
   <!-- FontAwesome -->

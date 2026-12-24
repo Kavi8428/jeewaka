@@ -1,5 +1,5 @@
 <?php
-// api/patient/status.php - Toggle patient active (1) / inactive (0) status (no admin privilege required)
+// api/patient/status.php - Toggle patient active (1) / inactive (0) status (RBAC: action:status_patients)
 error_reporting(E_ALL);
 ini_set('display_errors', 0);
 header('Content-Type: application/json');
@@ -9,6 +9,20 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once '../../connection.php';
+require_once '../../dashboard/includes/access_control.php';
+include_once '../../includes/logger.php';
+
+if (!isset($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'error' => 'Authentication required.']);
+    exit;
+}
+
+if (!can_access('action:status_patients')) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Permission denied. Requires Activate / Inactivate Patients permission.']);
+    exit;
+}
 
 if (!isset($conn) || $conn->connect_error) {
     http_response_code(500);
@@ -49,6 +63,15 @@ try {
         throw new Exception('Database error: ' . $stmt->error);
     }
     $stmt->close();
+
+    if (function_exists('log_activity')) {
+        $label = $status === 1 ? 'activated' : 'inactivated';
+        log_activity('STATUS_CHANGE', 'PATIENTS', "Patient ID #$id was $label", [
+            'record_id' => $id,
+            'old' => ['status' => $status === 1 ? 0 : 1],
+            'new' => ['status' => $status]
+        ]);
+    }
 
     echo json_encode([
         'success' => true,

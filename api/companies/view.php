@@ -25,7 +25,7 @@ $response = [
 
 try {
     // 1. Company Profile
-    $stmt = $conn->prepare("SELECT id, code, name, description, tel, updated_at FROM company WHERE id = ?");
+    $stmt = $conn->prepare("SELECT id, code, name, description, tel, status, updated_at FROM company WHERE id = ?");
     if (!$stmt) {
         throw new Exception($conn->error);
     }

@@ -40,6 +40,13 @@ function get_all_permissions_catalog(): array {
             'action:settings_manage'     => ['name' => 'Modify Clinic Settings', 'desc' => 'Update clinic details, payment methods, and master catalogs'],
             'action:system_purge'        => ['name' => 'Database Refresh & Purge', 'desc' => 'Perform database purges and reset operations'],
             'action:view_revenue'        => ['name' => 'See Company Revenue Figures', 'desc' => 'Allow viewing financial earnings, revenue statistics, and monetary reports across all dashboards and reports']
+        ],
+        'Entity Status Management' => [
+            'action:status_patients'     => ['name' => 'Activate / Inactivate Patients', 'desc' => 'Toggle patients (and their NFC loyalty cards) between Active, Inactive, or Lost'],
+            'action:status_medicines'    => ['name' => 'Activate / Inactivate Medicines', 'desc' => 'Toggle medicines/items between Active and Inactive across Stock, Pharmacy, GRN & Orders'],
+            'action:status_companies'    => ['name' => 'Activate / Inactivate Companies', 'desc' => 'Toggle pharmaceutical supplier companies between Active and Inactive'],
+            'action:status_medical_reps' => ['name' => 'Activate / Inactivate Medical Reps', 'desc' => 'Toggle medical representatives between Active and Inactive'],
+            'action:status_users'        => ['name' => 'Activate / Inactivate System Users', 'desc' => 'Enable or disable non-admin staff accounts (cannot affect own account or Admin accounts)']
         ]
     ];
 }
