@@ -2211,7 +2211,7 @@ if (isset($_SESSION["user_id"])) {
                 }
             });
 
-            handCash.value = (totalCash / 2).toFixed(2);
+            handCash.value = totalCash.toFixed(2);
         })
         .catch(error => {
             console.error("Error fetching patient data:", error);
