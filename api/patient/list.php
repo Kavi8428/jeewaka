@@ -128,7 +128,7 @@ $query = "
         (SELECT COUNT(ms.id) FROM medical_session ms WHERE ms.patient_id = p.id) as visit_count,
         (SELECT MAX(ms.created_at) FROM medical_session ms WHERE ms.patient_id = p.id) as last_visit,
         (
-            SELECT IFNULL(SUM(c.remain * 2), 0) - IFNULL(SUM(c.not_paid_value * 2), 0)
+            SELECT IFNULL(SUM(c.remain), 0) - IFNULL(SUM(c.not_paid_value), 0)
             FROM medical_session ms
             JOIN cashier c ON ms.id = c.medical_session_id
             WHERE ms.patient_id = p.id
