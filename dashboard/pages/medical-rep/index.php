@@ -516,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function loadCompanies() {
-    fetch('/jmc/api/companies/list.php?per_page=1000')
+    fetch('../api/companies/list.php?per_page=1000')
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -531,7 +531,7 @@ function loadCompanies() {
 }
 
 function loadAllMedicines() {
-    fetch('/jmc/api/medicine/list.php?simple=1')
+    fetch('../api/medicine/list.php?simple=1')
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -600,7 +600,7 @@ function fetchData() {
         dir: state.dir
     });
 
-    fetch(`/jmc/api/medical-rep/list.php?${params.toString()}`)
+    fetch(`../api/medical-rep/list.php?${params.toString()}`)
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -743,7 +743,7 @@ function saveRep(e) {
         company_id: document.getElementById('form-company').value
     };
 
-    const endpoint = id ? '/jmc/api/medical-rep/edit.php' : '/jmc/api/medical-rep/create.php';
+    const endpoint = id ? '../api/medical-rep/edit.php' : '../api/medical-rep/create.php';
     if (id) data.id = id;
 
     const btn = document.getElementById('btn-save');
@@ -779,7 +779,7 @@ function saveRep(e) {
 function deleteRep(id) {
     if (!confirm("Are you sure you want to delete this representative?")) return;
     
-    fetch('/jmc/api/medical-rep/delete.php', {
+    fetch('../api/medical-rep/delete.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: id })
@@ -805,7 +805,7 @@ function openViewModal(id) {
     document.getElementById('view-medicines-list').innerHTML = '<div class="text-sm text-gray-500 w-full py-4 text-center">Loading...</div>';
     document.getElementById('view-grn-list').innerHTML = '<tr><td colspan="6" class="text-center py-4">Loading...</td></tr>';
     
-    fetch(`/jmc/api/medical-rep/view.php?id=${id}`)
+    fetch(`../api/medical-rep/view.php?id=${id}`)
         .then(res => res.json())
         .then(res => {
             if (res.success) {
@@ -880,7 +880,7 @@ function openMedicinesModal(id) {
     openModal('modal-medicines');
     lucide.createIcons();
 
-    fetch(`/jmc/api/medical-rep/medicines.php?rep_id=${id}`)
+    fetch(`../api/medical-rep/medicines.php?rep_id=${id}`)
         .then(res => res.json())
         .then(res => {
             if (res.success) {
@@ -952,7 +952,7 @@ function saveMedicines() {
     btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Saving...';
     lucide.createIcons();
 
-    fetch('/jmc/api/medical-rep/medicines.php', {
+    fetch('../api/medical-rep/medicines.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rep_id: rep_id, medicines: medi_ids })
@@ -993,7 +993,7 @@ function loadSponsors(rep_id) {
     tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center"><i data-lucide="loader-2" class="w-5 h-5 animate-spin mx-auto text-indigo-500"></i></td></tr>';
     lucide.createIcons();
 
-    fetch(`/jmc/api/medical-rep/sponsors.php?rep_id=${rep_id}`)
+    fetch(`../api/medical-rep/sponsors.php?rep_id=${rep_id}`)
         .then(res => res.json())
         .then(res => {
             if (res.success) {
@@ -1039,7 +1039,7 @@ function loadSponsors(rep_id) {
 }
 
 function toggleSponsorStatus(id, newStatus, rep_id) {
-    fetch('/jmc/api/medical-rep/sponsors.php', {
+    fetch('../api/medical-rep/sponsors.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'toggle_status', id: id, status: newStatus })
@@ -1071,7 +1071,7 @@ function saveSponsor(e) {
         description: document.getElementById('sponsor-notes').value
     };
 
-    fetch('/jmc/api/medical-rep/sponsors.php', {
+    fetch('../api/medical-rep/sponsors.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'save', ...data })
@@ -1096,7 +1096,7 @@ function saveSponsor(e) {
 function deleteSponsor(id, rep_id) {
     if (!confirm("Delete this sponsor record?")) return;
     
-    fetch('/jmc/api/medical-rep/sponsors.php', {
+    fetch('../api/medical-rep/sponsors.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'delete', id: id })
