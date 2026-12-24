@@ -291,7 +291,8 @@ async function loadReport() {
     to: document.getElementById('flt-to').value,
     search: document.getElementById('flt-search').value.trim(),
     sort: currentSort,
-    dir: currentDir
+    dir: currentDir,
+    _t: Date.now()
   });
 
   try {
