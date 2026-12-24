@@ -50,8 +50,26 @@ $canViewRevenue = can_access('action:view_revenue');
       </div>
     </div>
 
+    <!-- Outstanding -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col cursor-help" title="Today's unpaid remaining balance (c.remain): Amount still owed from bills created today. Excluded from Total Income.">
+      <div class="p-5 flex justify-between items-start">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-400 flex items-center justify-center text-white shadow-lg shadow-amber-200">
+          <i data-lucide="clock" class="w-6 h-6"></i>
+        </div>
+        <div class="text-right">
+          <p class="text-sm text-gray-500 font-medium">Outstanding</p>
+          <h4 class="text-2xl font-bold text-gray-800" id="stat-outstanding-val">
+            <span class="inline-block h-6 w-24 bg-slate-200/80 rounded animate-pulse align-middle"></span>
+          </h4>
+        </div>
+      </div>
+      <div class="px-5 pb-4 pt-2 border-t border-gray-100 mt-auto">
+        <p class="text-sm text-gray-500" id="stat-outstanding-sub">Unpaid balance today</p>
+      </div>
+    </div>
+
     <!-- Total Income -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col cursor-help" title="Today's combined clinic income: Calculated by adding Today's Service Income + Today's Drugs Income. Compared against the same day last month.">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col cursor-help" title="Today's net clinic income: Service Income + Drugs Income - Outstanding (excludes unpaid remaining balance). Compared against the same day last month.">
       <div class="p-5 flex justify-between items-start">
         <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-600 to-green-400 flex items-center justify-center text-white shadow-lg shadow-green-200">
           <i data-lucide="circle-dollar-sign" class="w-6 h-6"></i>
@@ -69,29 +87,11 @@ $canViewRevenue = can_access('action:view_revenue');
         </p>
       </div>
     </div>
-
-    <!-- Patient Count -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col cursor-help" title="Number of patient visits registered today: Counts every consultation/visit started from 12:00 AM today up to now.">
-      <div class="p-5 flex justify-between items-start">
-        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-600 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-cyan-200">
-          <i data-lucide="users" class="w-6 h-6"></i>
-        </div>
-        <div class="text-right">
-          <p class="text-sm text-gray-500 font-medium">Today's Patients</p>
-          <h4 class="text-2xl font-bold text-gray-800" id="stat-patient-val">
-            <span class="inline-block h-6 w-12 bg-slate-200/80 rounded animate-pulse align-middle"></span>
-          </h4>
-        </div>
-      </div>
-      <div class="px-5 pb-4 pt-2 border-t border-gray-100 mt-auto">
-        <p class="text-sm text-gray-500">Total visits today</p>
-      </div>
-    </div>
   </div>
 </div>
 
 <!-- Overview Totals Row -->
-<div class="flex gap-4 mb-6">
+<div class="flex flex-wrap gap-4 mb-6">
   <div class="bg-blue-50 border border-blue-100 rounded-lg p-3 flex items-center gap-3 cursor-help" title="Total number of registered patients stored in the clinic's patient directory.">
     <div class="w-8 h-8 rounded bg-blue-200 text-blue-700 flex items-center justify-center">
       <i data-lucide="users" class="w-4 h-4"></i>
@@ -124,6 +124,18 @@ $canViewRevenue = can_access('action:view_revenue');
       <p class="text-xs text-gray-600 font-bold uppercase transition-colors" id="low-stock-label">Low Stock Alerts</p>
       <h5 class="text-lg font-extrabold text-gray-800 m-0 leading-none transition-colors" id="low-stock-count">
         <span class="inline-block h-4 w-10 bg-gray-200/70 rounded animate-pulse align-middle"></span>
+      </h5>
+    </div>
+  </div>
+
+  <div class="bg-cyan-50 border border-cyan-100 rounded-lg p-3 flex items-center gap-3 cursor-help" title="Number of distinct patient visits registered or billed today.">
+    <div class="w-8 h-8 rounded bg-cyan-200 text-cyan-700 flex items-center justify-center">
+      <i data-lucide="user-check" class="w-4 h-4"></i>
+    </div>
+    <div>
+      <p class="text-xs text-cyan-600 font-bold uppercase">Today's Patients</p>
+      <h5 class="text-lg font-extrabold text-cyan-900 m-0 leading-none" id="stat-patient-val">
+        <span class="inline-block h-4 w-10 bg-cyan-200/70 rounded animate-pulse align-middle"></span>
       </h5>
     </div>
   </div>
@@ -252,6 +264,8 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('stat-drug-val').innerHTML = isAdmin ? formatCurrency(data.today.drug_income) : '***';
             document.getElementById('stat-drug-sub').innerHTML = isAdmin ? formatChange(data.comparison.drug_vs_last_week, 'than last week') : 'Restricted';
 
+            document.getElementById('stat-outstanding-val').innerHTML = isAdmin ? formatCurrency(data.today.outstanding_income || 0) : '***';
+
             document.getElementById('stat-total-val').innerHTML = isAdmin ? formatCurrency(data.today.total_income) : '***';
             document.getElementById('stat-total-sub').innerHTML = isAdmin ? formatChange(data.comparison.total_vs_last_month, 'than last month') : 'Restricted';
 
@@ -278,6 +292,7 @@ document.addEventListener('DOMContentLoaded', function() {
             console.error('Error fetching stats:', error);
             document.getElementById('stat-service-val').innerText = 'Error';
             document.getElementById('stat-drug-val').innerText = 'Error';
+            document.getElementById('stat-outstanding-val').innerText = 'Error';
             document.getElementById('stat-total-val').innerText = 'Error';
             document.getElementById('stat-patient-val').innerText = 'Error';
         });

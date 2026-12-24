@@ -157,7 +157,7 @@ try {
          FROM medicine_brand m_b 
          JOIN medi_brand mb ON m_b.brand_id = mb.id 
          WHERE m_b.medicine_id = m.id) as brand_names,
-        (SELECT mr.name 
+        (SELECT COALESCE(NULLIF(mr.code, ''), mr.name) 
          FROM rep_item ri 
          JOIN medi_rep mr ON ri.rep_id = mr.id 
          WHERE ri.medi_id = m.id LIMIT 1) as rep_name,

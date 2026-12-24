@@ -41,6 +41,16 @@ $extraHead = '
     .report-table-container thead th:hover {
       background: #f1f5f9;
     }
+    .skeleton-box {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: skeleton-loading 1.2s infinite;
+      border-radius: 6px;
+    }
+    @keyframes skeleton-loading {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
   </style>
 ';
 ?>
@@ -58,8 +68,8 @@ $extraHead = '
         <button id="tab-patients" onclick="switchView('patients')" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-blue-700 shadow-sm transition-all">By Patient</button>
         <button id="tab-ledger" onclick="switchView('ledger')" class="px-3 py-1.5 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-800 transition-all">Chronological Ledger</button>
       </div>
-      <button onclick="loadReport()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5">
-        <i class="fa fa-rotate"></i> Refresh
+      <button type="button" id="btn-refresh" onclick="loadReport(true)" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-60">
+        <i id="refresh-icon" class="fa fa-rotate"></i> Refresh
       </button>
       <button onclick="exportExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center gap-1.5">
         <i class="fa fa-file-excel"></i> Export Excel
@@ -214,7 +224,7 @@ $extraHead = '
 
 <script>
 let currentView = 'patients';
-let currentSort = 'current_balance';
+let currentSort = 'last_activity_date';
 let currentDir = 'desc';
 let reportRows = [];
 let activeStatement = null;
@@ -239,12 +249,33 @@ function eventBadgeHtml(type, label) {
 function debouncedLoad() {
   renderTable();
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(loadReport, 250);
+  searchTimer = setTimeout(() => loadReport(false), 250);
+}
+
+function renderNotPaidSkeleton() {
+  const kpiIds = ['kpi-unpaid-count', 'kpi-outstanding', 'kpi-total-debt', 'kpi-total-settled', 'kpi-recovery'];
+  kpiIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '<div class="skeleton-box h-7 w-24 mt-1"></div>';
+  });
+
+  const tbody = document.getElementById('report-tbody');
+  if (!tbody) return;
+  const cols = currentView === 'ledger' ? 13 : 9;
+  let rows = '';
+  for (let i = 0; i < 6; i++) {
+    rows += '<tr>';
+    for (let c = 0; c < cols; c++) {
+      rows += '<td class="px-3 py-3"><div class="skeleton-box h-4 w-full"></div></td>';
+    }
+    rows += '</tr>';
+  }
+  tbody.innerHTML = rows;
 }
 
 function switchView(view) {
   currentView = view;
-  currentSort = view === 'ledger' ? 'created_at' : 'current_balance';
+  currentSort = view === 'ledger' ? 'created_at' : 'last_activity_date';
   currentDir = 'desc';
 
   document.getElementById('tab-patients').className = view === 'patients'
@@ -280,7 +311,13 @@ function clearFilters() {
   loadReport();
 }
 
-async function loadReport() {
+async function loadReport(showSkeleton = true) {
+  const btnRefresh = document.getElementById('btn-refresh');
+  const refreshIcon = document.getElementById('refresh-icon');
+  if (btnRefresh) btnRefresh.disabled = true;
+  if (refreshIcon) refreshIcon.classList.add('fa-spin');
+  if (showSkeleton) renderNotPaidSkeleton();
+
   const params = new URLSearchParams({
     view: currentView,
     status: document.getElementById('flt-status').value,
@@ -291,11 +328,15 @@ async function loadReport() {
     to: document.getElementById('flt-to').value,
     search: document.getElementById('flt-search').value.trim(),
     sort: currentSort,
-    dir: currentDir
+    dir: currentDir,
+    _t: Date.now()
   });
 
   try {
-    const res = await fetch(`../api/reports/not-paid.php?${params.toString()}`);
+    const fetchPromise = fetch(`../api/reports/not-paid.php?${params.toString()}`, { cache: 'no-store' });
+    const [res] = showSkeleton
+      ? await Promise.all([fetchPromise, new Promise(r => setTimeout(r, 220))])
+      : [await fetchPromise];
     const data = await res.json();
     if (!data.success) {
       alert(data.error || 'Failed to load not-paid report.');
@@ -325,6 +366,9 @@ async function loadReport() {
     renderTable();
   } catch (err) {
     console.error(err);
+  } finally {
+    if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+    if (btnRefresh) btnRefresh.disabled = false;
   }
 }
 
@@ -355,11 +399,12 @@ function renderTable() {
         <th>Method</th>
         <th>Cashier</th>
         <th>Remarks</th>
+        <th class="text-center">Action</th>
       </tr>
     `;
 
     if (visibleRows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="12" class="py-10 text-center text-slate-400">No ledger entries match the selected filters.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="13" class="py-10 text-center text-slate-400">No ledger entries match the selected filters.</td></tr>';
       return;
     }
 
@@ -368,7 +413,7 @@ function renderTable() {
         <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${escapeHtml(e.created_at)}</td>
         <td class="px-3 py-2.5 font-mono font-bold text-slate-700">#${e.serial}</td>
         <td class="px-3 py-2.5">
-          <button onclick="openPatientLedger(${e.patient_id})" class="font-bold text-blue-700 hover:underline text-left">${escapeHtml(e.patient_name)}</button>
+          <button onclick="openPatientLedger(${e.patient_id})" class="font-bold text-blue-700 hover:underline text-left uppercase">${escapeHtml((e.patient_name || '').toUpperCase())}</button>
         </td>
         <td class="px-3 py-2.5">${eventBadgeHtml(e.event_type, e.event_label)}</td>
         <td class="px-3 py-2.5 text-right font-mono">${fmtMoney(e.bill_total)}</td>
@@ -379,6 +424,11 @@ function renderTable() {
         <td class="px-3 py-2.5 uppercase text-[11px] text-slate-600">${escapeHtml(e.payment_method)}</td>
         <td class="px-3 py-2.5 text-slate-600">${escapeHtml(e.cashier_name)}</td>
         <td class="px-3 py-2.5 text-slate-500 max-w-[180px] truncate" title="${escapeHtml(e.remarks)}">${escapeHtml(e.remarks || '-')}</td>
+        <td class="px-3 py-2.5 text-center whitespace-nowrap">
+          <button onclick="openPatientLedger(${e.patient_id})" class="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold">
+            View Ledger
+          </button>
+        </td>
       </tr>
     `).join('');
     return;
@@ -415,7 +465,7 @@ function renderTable() {
     return `
       <tr class="hover:bg-slate-50/70">
         <td class="px-3 py-2.5">
-          <div class="font-bold text-slate-900">${escapeHtml(p.patient_name)} ${p.patient_status === 0 ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 bg-slate-200 text-slate-600 rounded">Hidden</span>' : ''}</div>
+          <div class="font-bold text-slate-900 uppercase">${escapeHtml((p.patient_name || '').toUpperCase())} ${p.patient_status === 0 ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 bg-slate-200 text-slate-600 rounded">Hidden</span>' : ''}</div>
           <div class="text-[11px] text-slate-400">DOB: ${escapeHtml(p.dob || '-')} • ${p.entry_count} entries</div>
         </td>
         <td class="px-3 py-2.5 whitespace-nowrap">
@@ -446,13 +496,13 @@ async function openPatientLedger(patientId) {
   }
 
   activeStatement = data.patient;
-  document.getElementById('stmtPatientName').textContent = activeStatement.patient_name;
+  document.getElementById('stmtPatientName').textContent = (activeStatement.patient_name || '').toUpperCase();
   document.getElementById('stmtPatientMeta').textContent = `Phone: ${activeStatement.tel || 'N/A'} • DOB: ${activeStatement.dob || 'N/A'}`;
   document.getElementById('stmtTotalDebt').textContent = `Rs. ${fmtMoney(activeStatement.total_debt)}`;
   document.getElementById('stmtTotalSettled').textContent = `Rs. ${fmtMoney(activeStatement.total_settled)}`;
   document.getElementById('stmtBalanceDue').textContent = `Rs. ${fmtMoney(activeStatement.current_balance)}`;
 
-  document.getElementById('stmtTableBody').innerHTML = (activeStatement.entries || []).map(e => `
+  document.getElementById('stmtTableBody').innerHTML = [...(activeStatement.entries || [])].reverse().map(e => `
     <tr class="hover:bg-slate-50">
       <td class="px-3 py-2 whitespace-nowrap text-slate-600">${escapeHtml(e.created_at)}</td>
       <td class="px-3 py-2 font-mono font-bold">#${e.serial}</td>
@@ -482,11 +532,11 @@ function exportPatientStatementPdf() {
   doc.setFontSize(14);
   doc.text(`Jeewaka Medical Center - Patient Not Paid Statement`, 14, 15);
   doc.setFontSize(10);
-  doc.text(`Patient: ${activeStatement.patient_name} | Phone: ${activeStatement.tel || 'N/A'} | DOB: ${activeStatement.dob || 'N/A'}`, 14, 22);
+  doc.text(`Patient: ${(activeStatement.patient_name || '').toUpperCase()} | Phone: ${activeStatement.tel || 'N/A'} | DOB: ${activeStatement.dob || 'N/A'}`, 14, 22);
   doc.text(`Total Debits: Rs. ${fmtMoney(activeStatement.total_debt)} | Total Credits: Rs. ${fmtMoney(activeStatement.total_settled)} | Balance Due: Rs. ${fmtMoney(activeStatement.current_balance)}`, 14, 28);
 
   const headers = ['Date & Time', 'Serial', 'Event', 'Bill Total', 'Paid Now', 'Debit (+)', 'Credit (-)', 'Balance', 'Method', 'Cashier'];
-  const body = (activeStatement.entries || []).map(e => [
+  const body = [...(activeStatement.entries || [])].reverse().map(e => [
     e.created_at, `#${e.serial}`, e.event_label, fmtMoney(e.bill_total), fmtMoney(e.paid_now),
     e.debit > 0 ? '+' + fmtMoney(e.debit) : '-', e.credit > 0 ? '-' + fmtMoney(e.credit) : '-',
     fmtMoney(e.running_balance), e.payment_method.toUpperCase(), e.cashier_name
@@ -509,10 +559,10 @@ function exportExcel() {
 
   if (currentView === 'ledger') {
     headers = ['Date & Time', 'Serial', 'Patient', 'Event', 'Bill Total', 'Paid Now', 'Debit (+)', 'Credit (-)', 'Balance', 'Method', 'Cashier', 'Remarks'];
-    rows = reportRows.map(e => [e.created_at, e.serial, e.patient_name, e.event_label, e.bill_total, e.paid_now, e.debit, e.credit, e.running_balance, e.payment_method, e.cashier_name, e.remarks]);
+    rows = reportRows.map(e => [e.created_at, e.serial, (e.patient_name || '').toUpperCase(), e.event_label, e.bill_total, e.paid_now, e.debit, e.credit, e.running_balance, e.payment_method, e.cashier_name, e.remarks]);
   } else {
     headers = ['Patient', 'DOB', 'Phone', 'Unpaid Since', 'Days Overdue', 'Last Activity', 'Total Debit', 'Total Credit', 'Balance Due', 'Status'];
-    rows = reportRows.map(p => [p.patient_name, p.dob, p.tel, p.unpaid_since || '-', p.days_overdue, p.last_activity_date, p.total_debt, p.total_settled, p.current_balance, p.status.toUpperCase()]);
+    rows = reportRows.map(p => [(p.patient_name || '').toUpperCase(), p.dob, p.tel, p.unpaid_since || '-', p.days_overdue, p.last_activity_date, p.total_debt, p.total_settled, p.current_balance, p.status.toUpperCase()]);
   }
   const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
   const wb = XLSX.utils.book_new();
@@ -540,10 +590,10 @@ function exportPdf() {
 
   if (currentView === 'ledger') {
     headers = ['Date', 'Serial', 'Patient', 'Event', 'Bill', 'Paid', 'Debit', 'Credit', 'Balance', 'Method'];
-    body = reportRows.map(e => [e.created_at.slice(0, 16), `#${e.serial}`, e.patient_name, e.event_label, fmtMoney(e.bill_total), fmtMoney(e.paid_now), e.debit > 0 ? '+' + fmtMoney(e.debit) : '-', e.credit > 0 ? '-' + fmtMoney(e.credit) : '-', fmtMoney(e.running_balance), e.payment_method.toUpperCase()]);
+    body = reportRows.map(e => [e.created_at.slice(0, 16), `#${e.serial}`, (e.patient_name || '').toUpperCase(), e.event_label, fmtMoney(e.bill_total), fmtMoney(e.paid_now), e.debit > 0 ? '+' + fmtMoney(e.debit) : '-', e.credit > 0 ? '-' + fmtMoney(e.credit) : '-', fmtMoney(e.running_balance), e.payment_method.toUpperCase()]);
   } else {
     headers = ['Patient', 'Phone', 'Unpaid Since', 'Last Activity', 'Debit', 'Credit', 'Balance Due', 'Status'];
-    body = reportRows.map(p => [p.patient_name, p.tel || '-', p.unpaid_since ? p.unpaid_since.slice(0, 10) : '-', p.last_activity_date ? p.last_activity_date.slice(0, 10) : '-', fmtMoney(p.total_debt), fmtMoney(p.total_settled), fmtMoney(p.current_balance), p.status.toUpperCase()]);
+    body = reportRows.map(p => [(p.patient_name || '').toUpperCase(), p.tel || '-', p.unpaid_since ? p.unpaid_since.slice(0, 10) : '-', p.last_activity_date ? p.last_activity_date.slice(0, 10) : '-', fmtMoney(p.total_debt), fmtMoney(p.total_settled), fmtMoney(p.current_balance), p.status.toUpperCase()]);
   }
   doc.autoTable({ head: [headers], body, startY: 25, styles: { fontSize: 7.5 }, headStyles: { fillColor: [30, 41, 59] } });
   doc.save(`Patient_Not_Paid_${currentView}_${new Date().toISOString().slice(0, 10)}.pdf`);

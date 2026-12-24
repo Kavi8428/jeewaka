@@ -30,7 +30,7 @@ $pmId = isset($_GET['payment_method_id']) ? (int)$_GET['payment_method_id'] : 0;
 $nurseId = isset($_GET['nurse_id']) ? (int)$_GET['nurse_id'] : 0;
 $patientIdParam = isset($_GET['patient_id']) ? (int)$_GET['patient_id'] : 0;
 $search = isset($_GET['search']) ? preg_replace('/\s+/', ' ', strtolower(trim($_GET['search']))) : '';
-$sort = isset($_GET['sort']) ? trim($_GET['sort']) : ($view === 'ledger' ? 'created_at' : 'current_balance');
+$sort = isset($_GET['sort']) ? trim($_GET['sort']) : ($view === 'ledger' ? 'created_at' : 'last_activity_date');
 $dir = (isset($_GET['dir']) && strtolower($_GET['dir']) === 'asc') ? 'asc' : 'desc';
 
 $where = ["(c.remain > 0 OR c.not_paid_value > 0)"];
@@ -58,7 +58,7 @@ $sql = "
         c.payment_method_id,
         COALESCE(pm.name, 'cash') AS payment_method,
         c.cashier_nurse_id,
-        COALESCE(u_nurse.name, 'System') AS cashier_name,
+        COALESCE(NULLIF(u_nurse.user_code, ''), u_nurse.name, 'System') AS cashier_name,
         COALESCE(u_doc.user_code, u_doc.name, '-') AS doctor_code,
         COALESCE(c.remarks, '') AS remarks
     FROM cashier c
@@ -215,31 +215,18 @@ if ($pmRes) {
 }
 
 $nurses = [];
-$nRes = $conn->query("SELECT DISTINCT u.id, u.name FROM cashier c JOIN user u ON u.id = c.cashier_nurse_id ORDER BY u.name ASC");
+$nRes = $conn->query("SELECT DISTINCT u.id, COALESCE(NULLIF(u.user_code, ''), u.name) AS name FROM cashier c JOIN user u ON u.id = c.cashier_nurse_id ORDER BY name ASC");
 if ($nRes) {
     while ($r = $nRes->fetch_assoc()) {
         $nurses[] = ['id' => (int)$r['id'], 'name' => $r['name']];
     }
 }
 
-// Global KPIs
-$unpaidCount = 0;
-$settledCount = 0;
-$totalOutstanding = 0.0;
-$totalDebtAll = 0.0;
-$totalSettledAll = 0.0;
-
+// Filtered KPIs & Patient rows
+$hasEntryFilter = ($from !== '' || $to !== '' || $pmId > 0 || $nurseId > 0);
 $patientRows = [];
 foreach ($patientsMap as $p) {
     $isUnpaid = $p['current_balance'] > 0.009;
-    if ($isUnpaid) {
-        $unpaidCount++;
-        $totalOutstanding += $p['current_balance'];
-    } else {
-        $settledCount++;
-    }
-    $totalDebtAll += $p['total_debt'];
-    $totalSettledAll += $p['total_settled'];
 
     if ($status === 'unpaid' && !$isUnpaid) continue;
     if ($status === 'settled' && $isUnpaid) continue;
@@ -249,12 +236,25 @@ foreach ($patientsMap as $p) {
         if (strpos($hay, $search) === false) continue;
     }
 
-    if ($from !== '' || $to !== '' || $pmId > 0 || $nurseId > 0) {
-        $hasMatch = false;
-        foreach ($p['entries'] as $e) {
-            if ($matchesEntryFilters($e)) { $hasMatch = true; break; }
+    $rowDebt = $p['total_debt'];
+    $rowSettled = $p['total_settled'];
+    $rowEntryCount = $p['entry_count'];
+    $rowLastActivity = $p['last_activity_date'];
+
+    if ($hasEntryFilter) {
+        $matchedEntries = array_values(array_filter($p['entries'], $matchesEntryFilters));
+        if (empty($matchedEntries)) continue;
+        $rowDebt = 0.0;
+        $rowSettled = 0.0;
+        foreach ($matchedEntries as $me) {
+            $rowDebt += $me['debit'];
+            $rowSettled += $me['credit'];
         }
-        if (!$hasMatch) continue;
+        $rowDebt = round($rowDebt, 2);
+        $rowSettled = round($rowSettled, 2);
+        $rowEntryCount = count($matchedEntries);
+        $lastMatched = end($matchedEntries);
+        $rowLastActivity = $lastMatched['created_at'];
     }
 
     $daysOverdue = 0;
@@ -268,20 +268,57 @@ foreach ($patientsMap as $p) {
         'dob' => $p['dob'],
         'tel' => $p['tel'],
         'patient_status' => $p['patient_status'],
-        'total_debt' => $p['total_debt'],
-        'total_settled' => $p['total_settled'],
+        'total_debt' => $rowDebt,
+        'total_settled' => $rowSettled,
         'current_balance' => $p['current_balance'],
         'unpaid_since' => $p['unpaid_since'],
         'days_overdue' => $daysOverdue,
         'last_paid_date' => $p['last_paid_date'],
-        'last_activity_date' => $p['last_activity_date'],
-        'entry_count' => $p['entry_count'],
+        'last_activity_date' => $rowLastActivity,
+        'entry_count' => $rowEntryCount,
         'status' => $isUnpaid ? 'unpaid' : 'settled'
     ];
 }
 
 // Chronological ledger rows
 $ledgerRows = array_values(array_filter($allLedgerEntries, $matchesEntryFilters));
+
+// Compute KPIs from the active view's filtered dataset
+$unpaidCount = 0;
+$settledCount = 0;
+$totalOutstanding = 0.0;
+$totalDebtAll = 0.0;
+$totalSettledAll = 0.0;
+
+if ($view === 'ledger') {
+    $seenPatients = [];
+    foreach ($ledgerRows as $lr) {
+        $totalDebtAll += $lr['debit'];
+        $totalSettledAll += $lr['credit'];
+        $lpid = $lr['patient_id'];
+        if (!isset($seenPatients[$lpid])) {
+            $seenPatients[$lpid] = true;
+            $pBal = $patientsMap[$lpid]['current_balance'] ?? 0.0;
+            if ($pBal > 0.009) {
+                $unpaidCount++;
+                $totalOutstanding += $pBal;
+            } else {
+                $settledCount++;
+            }
+        }
+    }
+} else {
+    foreach ($patientRows as $pr) {
+        $totalDebtAll += $pr['total_debt'];
+        $totalSettledAll += $pr['total_settled'];
+        if ($pr['status'] === 'unpaid') {
+            $unpaidCount++;
+            $totalOutstanding += $pr['current_balance'];
+        } else {
+            $settledCount++;
+        }
+    }
+}
 
 // Sorting helper
 $sortRows = function(&$rows, $col, $dir) {
@@ -303,7 +340,7 @@ if ($view === 'ledger') {
     $sortRows($ledgerRows, $col, $dir);
 } else {
     $validPatSorts = ['current_balance', 'total_debt', 'total_settled', 'unpaid_since', 'last_activity_date', 'patient_name'];
-    $col = in_array($sort, $validPatSorts) ? $sort : 'current_balance';
+    $col = in_array($sort, $validPatSorts) ? $sort : 'last_activity_date';
     $sortRows($patientRows, $col, $dir);
 }
 

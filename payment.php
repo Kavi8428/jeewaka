@@ -553,7 +553,7 @@ if (isset($_SESSION["user_id"])) {
                                 <td class="py-2.5 px-3 font-medium text-gray-800">${q.name || '-'}</td>
                                 <td class="py-2.5 px-3 font-semibold text-indigo-700">${q.doctor || '-'}</td>
                                 <td class="py-2.5 px-3 text-gray-600">${timeStr}</td>
-                                <td class="py-2.5 px-3 text-right font-bold text-gray-900">Rs. ${(parseFloat(q.jd || q.total || 0)).toFixed(2)}</td>
+                                <td class="py-2.5 px-3 text-right font-bold text-gray-900">Rs. ${(parseFloat(q.quoted_amount ?? q.jd ?? q.total ?? 0)).toFixed(2)}</td>
                                 <td class="py-2.5 px-3 text-center">${statusBadge}</td>
                             </tr>`;
                         }).join('');
@@ -797,7 +797,7 @@ if (isset($_SESSION["user_id"])) {
                                         <div class="w-1/3 px-3">
                                             <div class="relative block mb-4 mb-1">
                                                 <input name="patientName" type="text" class="form-control input-lg peer floating-input w-full pt-5 pb-1 px-4 border border-gray-300 rounded shadow-sm focus:border-blue-600 focus:outline-none placeholder-transparent text-sm h-[3.5rem]"
-                                                    id="patientName" placeholder="M.D.L.U.Kavishka">
+                                                    id="patientName" placeholder="M.D.L.U.KAVISHKA" style="text-transform: uppercase;">
                                                 <label class="absolute left-3 top-2 text-xs text-gray-500 font-bold transition-all pointer-events-none origin-[0_0] floating-label" for="patientName">PATIENT NAME</label>
                                             </div>
                                         </div>
@@ -1114,7 +1114,7 @@ if (isset($_SESSION["user_id"])) {
                                         <div class="w-full px-3">
                                             <label for="patientname2">NAME :</label>
                                             <input class="form-control w-full px-3 py-2 border border-gray-300 rounded shadow-sm focus:border-blue-600 focus:outline-none" style="font-size: 20px ;" type="text"
-                                                name="patientname2" id="patientname2" value="">
+                                                name="patientname2" id="patientname2" value="" style="text-transform: uppercase;">
 
                                         </div>
                                     </div>
@@ -1953,9 +1953,18 @@ if (isset($_SESSION["user_id"])) {
         selectedPatient = patient;
         searchInput.value = patient.serial;
         if (selectedPatient) {
-            patientNameInput.value = selectedPatient.name;
-            patientname2.value = selectedPatient.name;
-            jdInput.value = selectedPatient.jd || '';
+            patientNameInput.value = (selectedPatient.name || '').toUpperCase();
+            patientname2.value = (selectedPatient.name || '').toUpperCase();
+            const isQuotation = (selectedPatient.jmcStatus === 'QUOTATION' || parseInt(selectedPatient.print_status_id) === 2);
+            if (isQuotation) {
+                jdInput.value = 1;
+                jdInput.readOnly = true;
+                jdInput.title = 'Quotation bill: JD fixed at 1';
+            } else {
+                jdInput.value = selectedPatient.jd || '';
+                jdInput.readOnly = false;
+                jdInput.title = '';
+            }
             document.getElementById('jmc').value = selectedPatient.jmc || '';
             
             // Asynchronously fetch unpaid sessions for the patient
@@ -1966,7 +1975,7 @@ if (isset($_SESSION["user_id"])) {
                     populateTableByDOB(unpaidData);
                     
                     // Calculate totals after fetching unpaid data
-                    const jdVal = parseFloat(selectedPatient.jd) || 0;
+                    const jdVal = isQuotation ? 1 : (parseFloat(selectedPatient.jd) || 0);
                     const jmcVal = parseFloat(selectedPatient.jmc) || 0;
                     const npVal = parseFloat(notPaid) || 0;
                     const bsum = jdVal + jmcVal + npVal;
@@ -2018,7 +2027,7 @@ if (isset($_SESSION["user_id"])) {
                 var li = document.createElement('li');
                 const isQuotation = (patient.jmcStatus === 'QUOTATION' || parseInt(patient.print_status_id) === 2);
                 const quoteBadge = isQuotation ? ' <span class="ml-1 px-1.5 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded">QUOTATION</span>' : '';
-                li.innerHTML = `<strong>${patient.serial}</strong> <span class="text-xs text-gray-600">— ${patient.name}</span>${quoteBadge}`;
+                li.innerHTML = `<strong>${patient.serial}</strong> <span class="text-xs text-gray-600 uppercase">— ${(patient.name || '').toUpperCase()}</span>${quoteBadge}`;
                 li.addEventListener('click', function() {
                     selectPatient(patient);
                     serialList.innerHTML = '';
@@ -2081,7 +2090,7 @@ if (isset($_SESSION["user_id"])) {
             tr.className = "hover:bg-amber-50 transition-colors cursor-pointer";
             tr.innerHTML = `
                 <td class="py-3 px-4 font-bold text-amber-700">${patient.serial}</td>
-                <td class="py-3 px-4 font-semibold text-slate-900">${patient.name}</td>
+                <td class="py-3 px-4 font-semibold text-slate-900 uppercase">${(patient.name || '').toUpperCase()}</td>
                 <td class="py-3 px-4 text-xs text-slate-600">${patient.cashNurse || patient.doctor || '-'}</td>
                 <td class="py-3 px-4 text-xs text-slate-600">${createdAtFormatted}</td>
                 <td class="py-3 px-4 text-center">
@@ -2221,7 +2230,7 @@ if (isset($_SESSION["user_id"])) {
 
 
     function filterDataByDOB(dob, name) {
-        const dobFilteredData = patientData.filter(patient => patient.dob === dob && patient.name === name);
+        const dobFilteredData = patientData.filter(patient => patient.dob === dob && (patient.name || '').toUpperCase() === (name || '').toUpperCase());
 
         // Display the filtered data in the console
         //console.log("Filtered Data by DOB:", dobFilteredData);

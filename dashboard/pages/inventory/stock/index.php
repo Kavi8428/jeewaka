@@ -140,7 +140,7 @@ $canToggleMedicineStatus = can_access('action:status_medicines');
                                 <span id="sort-icon-name" class="text-gray-400">↕</span>
                             </div>
                         </th>
-                        <th class="px-3.5 py-3 min-w-[130px] bg-gray-50">Brand / Category</th>
+                        <th class="px-3.5 py-3 min-w-[130px] bg-gray-50">Generic</th>
                         <th class="px-3.5 py-3 min-w-[100px] bg-gray-50">Medical Rep</th>
                         <th class="px-3 py-3 w-20 text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('pack_size')">
                             <div class="flex items-center justify-center gap-1">
@@ -207,6 +207,56 @@ $canToggleMedicineStatus = can_access('action:status_medicines');
             <div class="flex items-center gap-1.5" id="pagination-controls">
                 <!-- Buttons rendered via JS -->
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Auto-Create GRN Confirmation Modal -->
+<div id="auto-grn-modal" class="fixed inset-0 z-[9999] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-200">
+        <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+            <div>
+                <h3 class="text-base font-extrabold text-amber-900 m-0">No GRN Found — Create GRN?</h3>
+                <p class="text-xs text-amber-700 mt-0.5 m-0">Medicine: <strong id="auto-grn-med-name">-</strong></p>
+            </div>
+            <button type="button" onclick="closeAutoGrnModal()" class="text-amber-700 hover:text-amber-900 text-xl font-bold px-2">&times;</button>
+        </div>
+        <div class="p-5 space-y-4 text-xs">
+            <p class="text-gray-600 m-0">No GRN batch exists yet for this medicine. Would you like to create a GRN automatically with the resolved details below and save the new retail price? <span class="text-gray-500">(Existing stock quantity will be linked, not doubled.)</span></p>
+            <input type="hidden" id="auto-grn-med-id">
+            <input type="hidden" id="auto-grn-company-id">
+            <input type="hidden" id="auto-grn-rep-id">
+            <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Company</span><span class="font-bold text-gray-800" id="auto-grn-company-name">-</span></div>
+                <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Medical Rep</span><span class="font-bold text-gray-800" id="auto-grn-rep-name">-</span></div>
+                <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Linked Stock</span><span class="font-bold text-blue-700" id="auto-grn-stock-qty">0</span></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Invoice No</label>
+                    <input type="text" id="auto-grn-inv" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">New Retail Price (Rs.)</label>
+                    <input type="number" step="0.01" min="0" id="auto-grn-retail" class="w-full px-3 py-1.5 border border-blue-400 rounded-lg text-xs font-bold text-gray-900">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Unit Cost (Rs.)</label>
+                    <input type="number" step="0.01" min="0" id="auto-grn-cost" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Pack Size</label>
+                    <input type="number" step="1" min="1" id="auto-grn-pack-size" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Expiry Date (Optional)</label>
+                    <input type="date" id="auto-grn-expiry" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                </div>
+            </div>
+        </div>
+        <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex justify-end gap-2">
+            <button type="button" onclick="closeAutoGrnModal()" class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-lg">Cancel</button>
+            <button type="button" id="btn-submit-auto-grn" onclick="submitAutoGrn()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm disabled:opacity-50">Create GRN &amp; Save Price</button>
         </div>
     </div>
 </div>
@@ -317,6 +367,56 @@ $canToggleMedicineStatus = can_access('action:status_medicines');
                     Close
                 </button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Auto-Create GRN Confirmation Modal -->
+<div id="auto-grn-modal" class="fixed inset-0 z-[9999] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-200">
+        <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+            <div>
+                <h3 class="text-base font-extrabold text-amber-900 m-0">No GRN Found — Create GRN?</h3>
+                <p class="text-xs text-amber-700 mt-0.5 m-0">Medicine: <strong id="auto-grn-med-name">-</strong></p>
+            </div>
+            <button type="button" onclick="closeAutoGrnModal()" class="text-amber-700 hover:text-amber-900 text-xl font-bold px-2">&times;</button>
+        </div>
+        <div class="p-5 space-y-4 text-xs">
+            <p class="text-gray-600 m-0">No GRN batch exists yet for this medicine. Would you like to create a GRN automatically with the resolved details below and save the new retail price? <span class="text-gray-500">(Existing stock quantity will be linked, not doubled.)</span></p>
+            <input type="hidden" id="auto-grn-med-id">
+            <input type="hidden" id="auto-grn-company-id">
+            <input type="hidden" id="auto-grn-rep-id">
+            <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Company</span><span class="font-bold text-gray-800" id="auto-grn-company-name">-</span></div>
+                <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Medical Rep</span><span class="font-bold text-gray-800" id="auto-grn-rep-name">-</span></div>
+                <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Linked Stock</span><span class="font-bold text-blue-700" id="auto-grn-stock-qty">0</span></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Invoice No</label>
+                    <input type="text" id="auto-grn-inv" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">New Retail Price (Rs.)</label>
+                    <input type="number" step="0.01" min="0" id="auto-grn-retail" class="w-full px-3 py-1.5 border border-blue-400 rounded-lg text-xs font-bold text-gray-900">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Unit Cost (Rs.)</label>
+                    <input type="number" step="0.01" min="0" id="auto-grn-cost" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Pack Size</label>
+                    <input type="number" step="1" min="1" id="auto-grn-pack-size" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Expiry Date (Optional)</label>
+                    <input type="date" id="auto-grn-expiry" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                </div>
+            </div>
+        </div>
+        <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex justify-end gap-2">
+            <button type="button" onclick="closeAutoGrnModal()" class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-lg">Cancel</button>
+            <button type="button" id="btn-submit-auto-grn" onclick="submitAutoGrn()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm disabled:opacity-50">Create GRN &amp; Save Price</button>
         </div>
     </div>
 </div>
@@ -580,7 +680,7 @@ function renderStockTable(items) {
         }
 
         html += `
-            <tr class="med-row ${rowBgClass} cursor-pointer group" data-index="${index}" data-id="${item.id}" onclick="handleRowClick(event, ${index})">
+            <tr class="med-row ${rowBgClass} group" data-index="${index}" data-id="${item.id}">
                 <td class="px-3 py-2.5 text-center text-xs font-semibold text-gray-400">${rowNum}</td>
                 <td class="px-3.5 py-2.5">
                     <div class="font-bold text-gray-900 group-hover:text-blue-600 transition-colors flex items-center gap-1.5">
@@ -598,13 +698,13 @@ function renderStockTable(items) {
                 <td class="px-3 py-2.5 text-center text-xs text-gray-700 font-medium">
                     <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-mono">${packSizeFormatted}</span>
                 </td>
-                <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+                <td class="px-3.5 py-2.5 text-right whitespace-nowrap ${canAdjustStock ? 'cursor-text' : ''}" ${canAdjustStock ? `ondblclick="startInlineEdit(this, ${index}, 'quantity')" title="Double-click to edit stock"` : ''}>
                     <span class="text-xs sm:text-sm font-extrabold ${item.total_qty <= 0 ? 'text-gray-400' : (item.total_qty < 10 ? 'text-amber-600' : 'text-gray-900')}">
                         ${Number(item.total_qty).toLocaleString()}
                     </span>
                     <span class="text-[10px] text-gray-400 ml-0.5">items</span>
                 </td>
-                <td class="px-3.5 py-2.5 text-right text-xs font-semibold text-gray-900 font-mono whitespace-nowrap">
+                <td class="px-3.5 py-2.5 text-right text-xs font-semibold text-gray-900 font-mono whitespace-nowrap ${canAdjustStock ? 'cursor-text' : ''}" ${canAdjustStock ? `ondblclick="startInlineEdit(this, ${index}, 'retail_price')" title="Double-click to edit retail price"` : ''}>
                     Rs. ${Number(item.retail_price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </td>
                 <td class="px-3 py-2.5 text-center text-xs whitespace-nowrap">
@@ -629,6 +729,147 @@ function renderStockTable(items) {
 
     tbody.innerHTML = html;
     if (typeof lucide !== 'undefined') lucide.createIcons({ el: tbody });
+}
+
+
+// Inline double-click editing for Stock (Items) and Retail Price
+function startInlineEdit(cell, index, field) {
+    if (!canAdjustStock || !stockData[index] || cell.querySelector('input')) return;
+    const item = stockData[index];
+    const originalHtml = cell.innerHTML;
+    const currentValue = field === 'quantity' ? Number(item.total_qty || 0) : Number(item.retail_price || 0);
+    let finished = false;
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.step = field === 'quantity' ? '1' : '0.01';
+    input.value = currentValue;
+    input.className = 'w-24 px-2 py-1 text-right text-sm font-bold text-gray-900 border border-blue-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500';
+    cell.innerHTML = '';
+    cell.appendChild(input);
+    input.focus();
+    input.select();
+    input.addEventListener('click', (e) => e.stopPropagation());
+    input.addEventListener('dblclick', (e) => e.stopPropagation());
+
+    const cancel = () => {
+        if (finished) return;
+        finished = true;
+        cell.innerHTML = originalHtml;
+    };
+
+    const save = () => {
+        if (finished) return;
+        const newValue = parseFloat(input.value);
+        if (isNaN(newValue) || newValue < 0) {
+            showToast('Please enter a valid non-negative value', 'error');
+            cancel();
+            return;
+        }
+        if (newValue === currentValue) {
+            cancel();
+            return;
+        }
+        finished = true;
+        input.disabled = true;
+
+        const payload = field === 'quantity'
+            ? { medicine_id: parseInt(item.id), quantity: newValue }
+            : { medicine_id: parseInt(item.id), retail_price: newValue };
+
+        fetch('../api/stock/update.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast(field === 'quantity' ? 'Stock quantity updated successfully!' : 'Retail price updated successfully!', 'success');
+                fetchStockData();
+            } else if (data.needs_grn && field === 'retail_price') {
+                cell.innerHTML = originalHtml;
+                openAutoGrnModal(item, newValue, data.defaults || {});
+            } else {
+                cell.innerHTML = originalHtml;
+                showToast(data.error || 'Failed to update', 'error');
+            }
+        })
+        .catch(err => {
+            cell.innerHTML = originalHtml;
+            console.error('Inline update error:', err);
+            showToast('Network error while updating', 'error');
+        });
+    };
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            save();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancel();
+        }
+    });
+    input.addEventListener('blur', save);
+}
+
+function openAutoGrnModal(item, newPrice, defaults) {
+    document.getElementById('auto-grn-med-id').value = item.id;
+    document.getElementById('auto-grn-med-name').textContent = item.name || 'Medicine';
+    document.getElementById('auto-grn-company-id').value = defaults.company_id || 0;
+    document.getElementById('auto-grn-rep-id').value = defaults.medi_rep_id || 0;
+    document.getElementById('auto-grn-company-name').textContent = defaults.company_name || 'Default Company';
+    document.getElementById('auto-grn-rep-name').textContent = defaults.rep_name || 'Default Rep';
+    document.getElementById('auto-grn-stock-qty').textContent = `${Number(defaults.total_items || 0).toLocaleString()} items`;
+    document.getElementById('auto-grn-inv').value = defaults.inv_number || '';
+    document.getElementById('auto-grn-cost').value = Number(defaults.cost_per_item || 0).toFixed(2);
+    document.getElementById('auto-grn-pack-size').value = Number(defaults.pack_size || 1);
+    document.getElementById('auto-grn-expiry').value = (defaults.expire_date && defaults.expire_date !== '0000-00-00') ? defaults.expire_date : '';
+    document.getElementById('auto-grn-retail').value = Number(newPrice || 0).toFixed(2);
+    document.getElementById('auto-grn-modal').classList.remove('hidden');
+}
+
+function closeAutoGrnModal() {
+    document.getElementById('auto-grn-modal').classList.add('hidden');
+}
+
+function submitAutoGrn() {
+    const btn = document.getElementById('btn-submit-auto-grn');
+    btn.disabled = true;
+    const payload = {
+        medicine_id: parseInt(document.getElementById('auto-grn-med-id').value),
+        retail_price: parseFloat(document.getElementById('auto-grn-retail').value) || 0,
+        create_grn: true,
+        inv_number: document.getElementById('auto-grn-inv').value.trim(),
+        company_id: parseInt(document.getElementById('auto-grn-company-id').value) || 0,
+        medi_rep_id: parseInt(document.getElementById('auto-grn-rep-id').value) || 0,
+        cost_per_item: parseFloat(document.getElementById('auto-grn-cost').value) || 0,
+        pack_size: parseFloat(document.getElementById('auto-grn-pack-size').value) || 1,
+        expire_date: document.getElementById('auto-grn-expiry').value || '0000-00-00'
+    };
+
+    fetch('../api/stock/update.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        btn.disabled = false;
+        if (data.success) {
+            closeAutoGrnModal();
+            showToast(data.message || 'GRN created and retail price updated!', 'success');
+            fetchStockData();
+        } else {
+            showToast(data.error || 'Failed to create GRN', 'error');
+        }
+    })
+    .catch(() => {
+        btn.disabled = false;
+        showToast('Network error while creating GRN', 'error');
+    });
 }
 
 function handleRowClick(event, index) {
@@ -1544,6 +1785,56 @@ function exportSoldHistoryCsv() {
                     <button type="button" id="sold-btn-next" onclick="soldHistoryNextPage()" class="px-3 py-1 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed">Next</button>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Auto-Create GRN Confirmation Modal -->
+<div id="auto-grn-modal" class="fixed inset-0 z-[9999] hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-200">
+        <div class="px-6 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+            <div>
+                <h3 class="text-base font-extrabold text-amber-900 m-0">No GRN Found — Create GRN?</h3>
+                <p class="text-xs text-amber-700 mt-0.5 m-0">Medicine: <strong id="auto-grn-med-name">-</strong></p>
+            </div>
+            <button type="button" onclick="closeAutoGrnModal()" class="text-amber-700 hover:text-amber-900 text-xl font-bold px-2">&times;</button>
+        </div>
+        <div class="p-5 space-y-4 text-xs">
+            <p class="text-gray-600 m-0">No GRN batch exists yet for this medicine. Would you like to create a GRN automatically with the resolved details below and save the new retail price? <span class="text-gray-500">(Existing stock quantity will be linked, not doubled.)</span></p>
+            <input type="hidden" id="auto-grn-med-id">
+            <input type="hidden" id="auto-grn-company-id">
+            <input type="hidden" id="auto-grn-rep-id">
+            <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Company</span><span class="font-bold text-gray-800" id="auto-grn-company-name">-</span></div>
+                <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Medical Rep</span><span class="font-bold text-gray-800" id="auto-grn-rep-name">-</span></div>
+                <div><span class="text-[10px] font-bold uppercase text-gray-400 block">Linked Stock</span><span class="font-bold text-blue-700" id="auto-grn-stock-qty">0</span></div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Invoice No</label>
+                    <input type="text" id="auto-grn-inv" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">New Retail Price (Rs.)</label>
+                    <input type="number" step="0.01" min="0" id="auto-grn-retail" class="w-full px-3 py-1.5 border border-blue-400 rounded-lg text-xs font-bold text-gray-900">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Unit Cost (Rs.)</label>
+                    <input type="number" step="0.01" min="0" id="auto-grn-cost" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Pack Size</label>
+                    <input type="number" step="1" min="1" id="auto-grn-pack-size" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">Expiry Date (Optional)</label>
+                    <input type="date" id="auto-grn-expiry" class="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs">
+                </div>
+            </div>
+        </div>
+        <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex justify-end gap-2">
+            <button type="button" onclick="closeAutoGrnModal()" class="px-4 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold rounded-lg">Cancel</button>
+            <button type="button" id="btn-submit-auto-grn" onclick="submitAutoGrn()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm disabled:opacity-50">Create GRN &amp; Save Price</button>
         </div>
     </div>
 </div>

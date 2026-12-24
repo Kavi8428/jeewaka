@@ -511,9 +511,15 @@ function renderTable(data) {
 
     let html = '';
     data.forEach((item, index) => {
-        const statusBadge = item.status === 1 
-            ? `<span class="px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-200">Active</span>`
-            : `<span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">Inactive</span>`;
+        const nextStatus = item.status === 1 ? 0 : 1;
+        const safeName = JSON.stringify(item.name || '').replace(/"/g, '&quot;');
+        const statusBadge = canManageStatus
+            ? (item.status === 1
+                ? `<button type="button" onclick="event.stopPropagation(); toggleMedicineStatus(${item.id}, ${safeName}, ${nextStatus})" title="Click to mark as Inactive" class="px-2.5 py-1 bg-green-50 hover:bg-green-100 text-green-700 rounded-full text-xs font-bold border border-green-200 cursor-pointer transition-colors">Active</button>`
+                : `<button type="button" onclick="event.stopPropagation(); toggleMedicineStatus(${item.id}, ${safeName}, ${nextStatus})" title="Click to mark as Active" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-full text-xs font-bold border border-rose-200 cursor-pointer transition-colors">Inactive</button>`)
+            : (item.status === 1
+                ? `<span class="px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-200">Active</span>`
+                : `<span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">Inactive</span>`);
         const rowClass = item.status === 0
             ? 'bg-rose-50/40 hover:bg-rose-50 transition-colors cursor-context-menu group'
             : 'hover:bg-blue-50/50 transition-colors cursor-context-menu group';

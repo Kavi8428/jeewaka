@@ -103,7 +103,7 @@ $sql = "
         FROM pharmacy_data pd
         JOIN pharmacy_session ps ON ps.id = pd.pharmacy_session_id
         WHERE DATE(ps.created_at) BETWEEN '$fromEsc' AND '$toEsc'
-          AND ps.print_status_id IN (1, 3)
+          AND (ps.print_status_id IS NULL OR ps.print_status_id != 2)
         GROUP BY pd.medicine_id
     ) sales ON sales.medicine_id = m.id
 ";

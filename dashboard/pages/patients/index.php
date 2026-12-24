@@ -268,7 +268,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                     <div class="space-y-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
-                            <input type="text" id="form-name" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" id="form-name" required style="text-transform: uppercase;" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500">
                         </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div>
@@ -495,9 +495,9 @@ function renderTable(data, total) {
             const isDeleted = isAdmin && parseInt(p.status) === 0;
             const rowClass = isDeleted ? 'bg-red-50/80 hover:bg-red-100/80' : 'hover:bg-blue-50/70';
             html += `
-                <tr class="${rowClass} transition-colors cursor-pointer" data-id="${p.id}" data-status="${p.status}" data-name="${p.name.replace(/"/g, '&quot;')}">
+                <tr class="${rowClass} transition-colors cursor-pointer" data-id="${p.id}" data-status="${p.status}" data-name="${(p.name || '').toUpperCase().replace(/"/g, '&quot;')}">
                     <td class="px-6 py-4">
-                        <div class="font-bold ${isDeleted ? 'text-red-800' : 'text-gray-900'}">${p.name} ${isDeleted ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-red-100 text-red-700 border border-red-200 rounded">Deleted</span>' : ''}</div>
+                        <div class="font-bold uppercase ${isDeleted ? 'text-red-800' : 'text-gray-900'}">${(p.name || '').toUpperCase()} ${isDeleted ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-red-100 text-red-700 border border-red-200 rounded">Deleted</span>' : ''}</div>
                         ${p.allergies ? `<div class="text-[10px] text-red-500 bg-red-50 px-1.5 py-0.5 rounded truncate max-w-[160px] inline-block mt-0.5 border border-red-100" title="${p.allergies}">⚠️ ${p.allergies}</div>` : ''}
                     </td>
                      <td class="px-6 py-4">
@@ -594,7 +594,7 @@ function viewPatient(id) {
         .then(res => {
             if (res.success) {
                 const p = res.patient;
-                document.getElementById('panel-name').innerText = p.name;
+                document.getElementById('panel-name').innerText = (p.name || '').toUpperCase();
                 document.getElementById('panel-id').innerText = 'Patient ID: #' + p.id;
                 document.getElementById('panel-avatar').innerText = p.name ? p.name.charAt(0).toUpperCase() : 'P';
                 document.getElementById('panel-dob').innerText = formatDOB(p.dob) + ` (${calculateAge(p.dob)} yrs)`;
@@ -801,7 +801,7 @@ function editPatient(id) {
         .then(res => {
             if (res.success) {
                 const p = res.patient;
-                document.getElementById('form-name').value = p.name;
+                document.getElementById('form-name').value = (p.name || '').toUpperCase();
                 document.getElementById('form-dob').value = p.dob;
                 document.getElementById('form-gender').value = p.gender;
                 document.getElementById('form-tel').value = p.tel;

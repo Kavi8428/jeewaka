@@ -370,8 +370,8 @@ $extraHead = '
         <thead>
           <tr>
             <th class="text-center sticky-col-idx" style="width: 44px; min-width: 44px; max-width: 44px;">#</th>
-            <th onclick="sortTable('brand_name')" class="sticky-col-brand" style="min-width: 170px;">Brand Name <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('generic_name')">Generic Formulation <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('generic_name')" class="sticky-col-brand" style="min-width: 170px;">Medicine Name <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('brand_name')">Generic <i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('medi_rep')" class="text-center">Med Rep <i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('ws_price')" class="text-right">WS<i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('retail_price')" class="text-right">Retail<i class="fa-solid fa-sort sort-icon"></i></th>
@@ -756,8 +756,8 @@ function renderTable() {
     return `
       <tr class="cursor-pointer" onclick="openSoldHistoryModal(${item.medicine_id || item.id}, ${idx})" title="Click to view sold history">
         <td class="text-center text-slate-400 font-mono text-[11px] sticky-col-idx" style="width: 44px; min-width: 44px; max-width: 44px;">${idx + 1}</td>
-        <td class="font-bold text-slate-800 sticky-col-brand" style="min-width: 170px;">${item.brand_name}</td>
-        <td class="text-slate-600 font-medium">${item.generic_name}</td>
+        <td class="font-bold text-slate-800 sticky-col-brand" style="min-width: 170px;">${item.generic_name}</td>
+        <td class="text-slate-600 font-medium">${item.brand_name}</td>
         <td class="text-center"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium text-[11px]">${item.medi_rep}</span></td>
         <td class="text-right font-mono">${item.ws_price !== null && item.ws_price > 0 ? formatMoney(item.ws_price) : (canViewRevenue ? '-' : '***')}</td>
         <td class="text-right font-mono font-medium">${item.retail_price !== null && item.retail_price > 0 ? formatMoney(item.retail_price) : (canViewRevenue ? '-' : '***')}</td>
@@ -929,7 +929,7 @@ function exportReportToPDF() {
 
   // Table Data Mapping
   const headers = [
-    ['#', 'Brand Name', 'Generic Name', 'Rep', 'WS (Rs)', 'Retail (Rs)', 'Cost PI', 'Qty', 'Gross (Rs)', 'Net Sale (Rs)', 'Discount', 'Total Cost', 'Net Profit', 'Margin']
+    ['#', 'Medicine Name', 'Generic', 'Rep', 'WS (Rs)', 'Retail (Rs)', 'Cost PI', 'Qty', 'Gross (Rs)', 'Net Sale (Rs)', 'Discount', 'Total Cost', 'Net Profit', 'Margin']
   ];
 
   const rows = filteredSalesData.map((item, i) => [
@@ -1025,8 +1025,8 @@ function exportReportToExcel() {
 
   const excelRows = filteredSalesData.map((item, idx) => ({
     '#': idx + 1,
-    'Brand Name': item.brand_name,
-    'Generic Formulation': item.generic_name,
+    'Medicine Name': item.generic_name,
+    'Generic': item.brand_name,
     'Medical Rep': item.medi_rep,
     'WS Price (Rs)': item.ws_price,
     'Retail Price (Rs)': item.retail_price,
@@ -1091,7 +1091,7 @@ function exportReportToCSV() {
   const fileName = `Jeewaka_Medicine_Sales_Report_${cleanFrom}_to_${cleanTo}.csv`;
 
   // Start with UTF-8 BOM so Excel opens it with proper characters and column recognition
-  let csv = "\uFEFF#,Brand Name,Generic Formulation,Med Rep,WS Price (Rs),Retail Price (Rs),Bill P%,Final P%,Cost Per Item (Rs),Qty Sold,Gross Retail (Rs),Net Revenue (Rs),Discount (Rs),Total Cost (Rs),Net Profit (Rs),Margin %\n";
+  let csv = "\uFEFF#,Medicine Name,Generic,Med Rep,WS Price (Rs),Retail Price (Rs),Bill P%,Final P%,Cost Per Item (Rs),Qty Sold,Gross Retail (Rs),Net Revenue (Rs),Discount (Rs),Total Cost (Rs),Net Profit (Rs),Margin %\n";
 
   filteredSalesData.forEach((item, idx) => {
     const rowNum = idx + 1;
@@ -1145,7 +1145,7 @@ function getSalesIsoDateOffset(daysAgo = 0) {
 }
 
 function openSoldHistoryModal(medicineId, rowIdx) {
-  const item = (typeof filteredData !== 'undefined' && filteredData[rowIdx]) ? filteredData[rowIdx] : null;
+  const item = (typeof filteredSalesData !== 'undefined' && filteredSalesData[rowIdx]) ? filteredSalesData[rowIdx] : null;
   soldHistoryState.medicineId = medicineId;
   soldHistoryState.medicineName = item ? (item.generic_name || item.brand_name || 'Medicine') : 'Medicine';
   soldHistoryState.page = 1;
@@ -1251,7 +1251,7 @@ function loadSoldHistory(page = 1) {
             <tr class="hover:bg-slate-50/70">
               <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.sold_at}</td>
               <td class="px-3 py-2.5 font-mono font-bold text-gray-700">${r.serial ? '#' + r.serial : '-'}</td>
-              <td class="px-3 py-2.5 font-semibold text-gray-900">${r.patient_name || '-'}</td>
+              <td class="px-3 py-2.5 font-semibold text-gray-900 uppercase">${(r.patient_name || '-').toUpperCase()}</td>
               <td class="px-3 py-2.5 text-center font-bold text-indigo-700">${r.doc_code || '-'}</td>
               <td class="px-3 py-2.5 text-center font-bold text-teal-700">${r.pn_code || '-'}</td>
               <td class="px-3 py-2.5 text-center font-mono text-gray-600 whitespace-nowrap">${r.dosage || '-'}</td>
@@ -1296,7 +1296,7 @@ function exportSoldHistoryCsv() {
       if (!res.success || !res.data || res.data.length === 0) return alert('No sold history data to export');
       let csv = '\uFEFFDate & Time,Serial,Patient,DOC,PN,Dosage,Qty Sold,Discount %,' + (res.can_view_revenue ? 'Net Price (Rs.),' : '') + 'Bill Status\n';
       res.data.forEach(r => {
-        const name = `"${String(r.patient_name || '').replace(/"/g, '""')}"`;
+        const name = `"${String(r.patient_name || '').toUpperCase().replace(/"/g, '""')}"`;
         csv += `${r.sold_at},${r.serial || ''},${name},${r.doc_code},${r.pn_code},${r.dosage},${r.qty},${r.discount_percent},${res.can_view_revenue ? Number(r.net_price || 0).toFixed(2) + ',' : ''}${r.bill_type}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1314,7 +1314,7 @@ function exportSoldHistoryCsv() {
 </script>
 
 <!-- Full-Screen Sold History Modal -->
-<div id="sold-history-modal" class="fixed inset-0 z-[1050] hidden bg-white flex flex-col">
+<div id="sold-history-modal" class="fixed inset-0 z-[9999] hidden bg-white flex flex-col">
   <div class="px-6 py-4 border-b border-gray-200 bg-slate-50 flex items-center justify-between shrink-0">
     <div class="min-w-0">
       <h2 class="text-lg font-extrabold text-gray-900 truncate m-0" id="sold-modal-med-name">Medicine Name</h2>

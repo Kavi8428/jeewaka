@@ -46,21 +46,26 @@ $sql = "SELECT
     c.id AS cashier_id,
     c.cashier_nurse_id,
     c.created_at AS cashier_date,
-    IF(c.id IS NOT NULL, IFNULL(c.pharmacy_charge, 0), COALESCE((
+    IF(c.id IS NOT NULL, IFNULL(c.pharmacy_charge, 0), IF(latest_ps.print_status_id = 2, 1, COALESCE((
         SELECT SUM(IF(pd.discounted_price > 0, pd.discounted_price, pd.cost))
         FROM pharmacy_data pd
         WHERE pd.pharmacy_session_id = latest_ps.id AND DATE(pd.created_at) = DATE(latest_ps.created_at)
-    ), 0)) AS jd,
+    ), 0))) AS jd,
     IFNULL(c.service_charge, 0) AS jmc,
     IFNULL(c.not_paid_value, 0) AS np,
     IFNULL(c.remain, 0) AS remain,
     IFNULL(c.received, 0) AS received,
     IFNULL(c.card_value, 0) AS card,
-    IF(c.id IS NOT NULL, IFNULL(c.total, 0), COALESCE((
+    IF(c.id IS NOT NULL, IFNULL(c.total, 0), IF(latest_ps.print_status_id = 2, 1, COALESCE((
         SELECT SUM(IF(pd.discounted_price > 0, pd.discounted_price, pd.cost))
         FROM pharmacy_data pd
         WHERE pd.pharmacy_session_id = latest_ps.id AND DATE(pd.created_at) = DATE(latest_ps.created_at)
-    ), 0)) AS total,
+    ), 0))) AS total,
+    COALESCE((
+        SELECT SUM(IF(pd.discounted_price > 0, pd.discounted_price, pd.cost))
+        FROM pharmacy_data pd
+        WHERE pd.pharmacy_session_id = latest_ps.id AND DATE(pd.created_at) = DATE(latest_ps.created_at)
+    ), 0) AS quoted_amount,
     c.medical_problem AS medicalHistory,
     c.remarks AS remark,
     pm.name AS paymentMethod,
@@ -108,6 +113,7 @@ if ($result && $result->num_rows > 0) {
         $row['received'] = (float)$row['received'];
         $row['card'] = (float)$row['card'];
         $row['total'] = (float)$row['total'];
+        $row['quoted_amount'] = (float)$row['quoted_amount'];
         $row['allergies'] = $row['allergies'] ?? '';
         $row['medicalHistory'] = $row['medicalHistory'] ?? '';
         $row['medicalProblem'] = $row['medicalProblem'] ?? '';
