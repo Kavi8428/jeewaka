@@ -214,7 +214,7 @@ $extraHead = '
 
 <script>
 let currentView = 'patients';
-let currentSort = 'current_balance';
+let currentSort = 'last_activity_date';
 let currentDir = 'desc';
 let reportRows = [];
 let activeStatement = null;
@@ -244,7 +244,7 @@ function debouncedLoad() {
 
 function switchView(view) {
   currentView = view;
-  currentSort = view === 'ledger' ? 'created_at' : 'current_balance';
+  currentSort = view === 'ledger' ? 'created_at' : 'last_activity_date';
   currentDir = 'desc';
 
   document.getElementById('tab-patients').className = view === 'patients'

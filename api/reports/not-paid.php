@@ -30,7 +30,7 @@ $pmId = isset($_GET['payment_method_id']) ? (int)$_GET['payment_method_id'] : 0;
 $nurseId = isset($_GET['nurse_id']) ? (int)$_GET['nurse_id'] : 0;
 $patientIdParam = isset($_GET['patient_id']) ? (int)$_GET['patient_id'] : 0;
 $search = isset($_GET['search']) ? preg_replace('/\s+/', ' ', strtolower(trim($_GET['search']))) : '';
-$sort = isset($_GET['sort']) ? trim($_GET['sort']) : ($view === 'ledger' ? 'created_at' : 'current_balance');
+$sort = isset($_GET['sort']) ? trim($_GET['sort']) : ($view === 'ledger' ? 'created_at' : 'last_activity_date');
 $dir = (isset($_GET['dir']) && strtolower($_GET['dir']) === 'asc') ? 'asc' : 'desc';
 
 $where = ["(c.remain > 0 OR c.not_paid_value > 0)"];
@@ -303,7 +303,7 @@ if ($view === 'ledger') {
     $sortRows($ledgerRows, $col, $dir);
 } else {
     $validPatSorts = ['current_balance', 'total_debt', 'total_settled', 'unpaid_since', 'last_activity_date', 'patient_name'];
-    $col = in_array($sort, $validPatSorts) ? $sort : 'current_balance';
+    $col = in_array($sort, $validPatSorts) ? $sort : 'last_activity_date';
     $sortRows($patientRows, $col, $dir);
 }
 
