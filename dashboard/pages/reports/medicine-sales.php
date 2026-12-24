@@ -1145,7 +1145,7 @@ function getSalesIsoDateOffset(daysAgo = 0) {
 }
 
 function openSoldHistoryModal(medicineId, rowIdx) {
-  const item = (typeof filteredData !== 'undefined' && filteredData[rowIdx]) ? filteredData[rowIdx] : null;
+  const item = (typeof filteredSalesData !== 'undefined' && filteredSalesData[rowIdx]) ? filteredSalesData[rowIdx] : null;
   soldHistoryState.medicineId = medicineId;
   soldHistoryState.medicineName = item ? (item.generic_name || item.brand_name || 'Medicine') : 'Medicine';
   soldHistoryState.page = 1;
@@ -1314,7 +1314,7 @@ function exportSoldHistoryCsv() {
 </script>
 
 <!-- Full-Screen Sold History Modal -->
-<div id="sold-history-modal" class="fixed inset-0 z-[1050] hidden bg-white flex flex-col">
+<div id="sold-history-modal" class="fixed inset-0 z-[9999] hidden bg-white flex flex-col">
   <div class="px-6 py-4 border-b border-gray-200 bg-slate-50 flex items-center justify-between shrink-0">
     <div class="min-w-0">
       <h2 class="text-lg font-extrabold text-gray-900 truncate m-0" id="sold-modal-med-name">Medicine Name</h2>
