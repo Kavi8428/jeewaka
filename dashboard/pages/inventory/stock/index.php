@@ -140,7 +140,7 @@ $canToggleMedicineStatus = can_access('action:status_medicines');
                                 <span id="sort-icon-name" class="text-gray-400">↕</span>
                             </div>
                         </th>
-                        <th class="px-3.5 py-3 min-w-[130px] bg-gray-50">Brand / Category</th>
+                        <th class="px-3.5 py-3 min-w-[130px] bg-gray-50">Generic</th>
                         <th class="px-3.5 py-3 min-w-[100px] bg-gray-50">Medical Rep</th>
                         <th class="px-3 py-3 w-20 text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('pack_size')">
                             <div class="flex items-center justify-center gap-1">

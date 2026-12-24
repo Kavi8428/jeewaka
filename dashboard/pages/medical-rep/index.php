@@ -49,7 +49,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
             </select>
         </div>
         <div class="w-20 shrink-0">
-            <label class="block text-xs font-bold text-gray-700 mb-1">Show</label>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Show Rows</label>
             <select id="filter-limit" class="w-full py-2 px-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 bg-white">
                 <option value="5">5</option>
                 <option value="10">10</option>
