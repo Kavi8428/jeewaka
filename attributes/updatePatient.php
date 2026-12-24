@@ -103,7 +103,7 @@ if ($rowCheck = $resCheck->fetch_assoc()) {
         status = 1 
         WHERE id = ?");
     $stmtUpd->bind_param(
-        "iddddddiddssi", 
+        "iddddddidsssi", 
         $cashierNurseId, 
         $jd, 
         $jmc, 
@@ -143,7 +143,7 @@ if ($rowCheck = $resCheck->fetch_assoc()) {
         status
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
     $stmtIns->bind_param(
-        "iiddddddiddss", 
+        "iiddddddidsss", 
         $medicalSessionId, 
         $cashierNurseId, 
         $jd, 
