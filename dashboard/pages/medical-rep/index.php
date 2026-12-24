@@ -89,6 +89,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
                             <span id="sort-icon-total_sponsor_value" class="text-gray-400"></span>
                         </div>
                     </th>
+                    <th class="px-6 py-4 text-center">Status</th>
                 </tr>
             </thead>
             <tbody id="table-body" class="divide-y divide-gray-100">
@@ -682,6 +683,11 @@ function renderTable() {
                         Rs. ${parseFloat(rep.total_sponsor_value || 0).toLocaleString('en-US', {minimumFractionDigits: 2})}
                     </div>
                     ${sponsorDueBadge}
+                </td>
+                <td class="px-6 py-4 text-center">
+                    ${isInactive
+                        ? '<span class="px-2.5 py-1 bg-rose-50 text-rose-700 rounded-full text-xs font-bold border border-rose-200">Inactive</span>'
+                        : '<span class="px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-200">Active</span>'}
                 </td>
             `;
             tbody.appendChild(tr);
