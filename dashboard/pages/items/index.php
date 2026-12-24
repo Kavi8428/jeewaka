@@ -82,6 +82,7 @@ $canManageStatus = can_access('action:stock_adjust');
                     <th class="px-6 py-4">Rep(s)</th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors text-right" onclick="toggleSort('total_qty')">Stock Qty <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors text-right" onclick="toggleSort('latest_cost')">Unit Cost <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
+                    <th class="px-6 py-4 text-right">Retail Price</th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors text-center" onclick="toggleSort('status')">Status <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
                 </tr>
             </thead>
@@ -492,7 +493,7 @@ async function toggleMedicineStatus(medicineId, name, targetStatus) {
 function renderTable(data) {
     const tbody = document.getElementById('items-tbody');
     if (data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-500">No items found matching filters.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-500">No items found matching filters.</td></tr>';
         return;
     }
 
@@ -536,6 +537,9 @@ function renderTable(data) {
             </td>
             <td class="px-6 py-4 text-right font-medium text-gray-700">
                 ${item.latest_cost > 0 ? item.latest_cost.toFixed(2) : '-'}
+            </td>
+            <td class="px-6 py-4 text-right font-bold text-emerald-700">
+                ${parseFloat(item.latest_retail_price || 0) > 0 ? parseFloat(item.latest_retail_price).toFixed(2) : '-'}
             </td>
             <td class="px-6 py-4 text-center">
                 ${statusBadge}
