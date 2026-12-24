@@ -458,7 +458,7 @@ async function openPatientLedger(patientId) {
   document.getElementById('stmtTotalSettled').textContent = `Rs. ${fmtMoney(activeStatement.total_settled)}`;
   document.getElementById('stmtBalanceDue').textContent = `Rs. ${fmtMoney(activeStatement.current_balance)}`;
 
-  document.getElementById('stmtTableBody').innerHTML = (activeStatement.entries || []).map(e => `
+  document.getElementById('stmtTableBody').innerHTML = [...(activeStatement.entries || [])].reverse().map(e => `
     <tr class="hover:bg-slate-50">
       <td class="px-3 py-2 whitespace-nowrap text-slate-600">${escapeHtml(e.created_at)}</td>
       <td class="px-3 py-2 font-mono font-bold">#${e.serial}</td>
@@ -492,7 +492,7 @@ function exportPatientStatementPdf() {
   doc.text(`Total Debits: Rs. ${fmtMoney(activeStatement.total_debt)} | Total Credits: Rs. ${fmtMoney(activeStatement.total_settled)} | Balance Due: Rs. ${fmtMoney(activeStatement.current_balance)}`, 14, 28);
 
   const headers = ['Date & Time', 'Serial', 'Event', 'Bill Total', 'Paid Now', 'Debit (+)', 'Credit (-)', 'Balance', 'Method', 'Cashier'];
-  const body = (activeStatement.entries || []).map(e => [
+  const body = [...(activeStatement.entries || [])].reverse().map(e => [
     e.created_at, `#${e.serial}`, e.event_label, fmtMoney(e.bill_total), fmtMoney(e.paid_now),
     e.debit > 0 ? '+' + fmtMoney(e.debit) : '-', e.credit > 0 ? '-' + fmtMoney(e.credit) : '-',
     fmtMoney(e.running_balance), e.payment_method.toUpperCase(), e.cashier_name
