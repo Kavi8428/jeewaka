@@ -25,6 +25,21 @@ if (!in_array($sort, $validSorts)) {
 }
 
 $where = ["1=1"];
+$statusFilter = isset($_GET['status']) ? trim($_GET['status']) : '1';
+if ($statusFilter !== '1') {
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    require_once '../../dashboard/includes/access_control.php';
+    if (!can_access('action:status_medical_reps')) {
+        $statusFilter = '1';
+    }
+}
+if ($statusFilter === '1') {
+    $where[] = "mr.status = 1";
+} elseif ($statusFilter === '0') {
+    $where[] = "mr.status = 0";
+}
 
 if ($search !== '') {
     $where[] = "(mr.name LIKE '%$search%' OR mr.code LIKE '%$search%' OR mr.tel LIKE '%$search%' OR mr.description LIKE '%$search%')";

@@ -314,6 +314,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
 
 <script>
 const isAdmin = <?php echo $isAdmin ? 'true' : 'false'; ?>;
+const canTogglePatientStatus = <?php echo can_access('action:status_patients') ? 'true' : 'false'; ?>;
 
 // State
 let state = {
@@ -408,11 +409,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const isInactive = tr.dataset.status === '0';
         const items = [
             { label: 'View Profile', icon: 'eye', action: () => viewPatient(id) },
-            { label: 'Edit Patient', icon: 'edit', action: () => editPatient(id) },
-            isInactive
-                ? { label: 'Activate Patient', icon: 'user-check', action: () => togglePatientStatus(id, 1, tr.dataset.name) }
-                : { label: 'Mark Inactive', icon: 'user-x', action: () => togglePatientStatus(id, 0, tr.dataset.name) }
+            { label: 'Edit Patient', icon: 'edit', action: () => editPatient(id) }
         ];
+        if (canTogglePatientStatus) {
+            items.push(
+                isInactive
+                    ? { label: 'Activate Patient', icon: 'user-check', action: () => togglePatientStatus(id, 1, tr.dataset.name) }
+                    : { label: 'Mark Inactive', icon: 'user-x', action: () => togglePatientStatus(id, 0, tr.dataset.name) }
+            );
+        }
         if (isAdmin) {
             items.push({ label: 'Delete Patient', icon: 'trash-2', danger: true, action: () => deletePatient(id) });
         }
@@ -517,6 +522,22 @@ function renderTable(data, total) {
     document.getElementById('btn-next').disabled = state.page * state.per_page >= total;
 }
 
+function updateLoyaltyCardStatus(cardUid, status) {
+    fetch(getApiBaseUrl() + 'loyalty/status.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ card_uid: cardUid, status: status })
+    })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) {
+                alert(res.error || 'Failed to update loyalty card status.');
+                return;
+            }
+        })
+        .catch(() => alert('Network error while updating loyalty card status.'));
+}
+
 function togglePatientStatus(id, targetStatus, name, refreshModal = false) {
     const label = targetStatus === 1 ? 'activate' : 'mark as inactive';
     const note = targetStatus === 0 ? '\nThey will not appear in the registration screen until activated again.' : '';
@@ -573,7 +594,20 @@ function viewPatient(id) {
                 document.getElementById('panel-dob').innerText = formatDOB(p.dob) + ` (${calculateAge(p.dob)} yrs)`;
                 document.getElementById('panel-gender').innerText = p.gender == 1 ? 'Male' : (p.gender == 2 ? 'Female' : 'Unknown');
                 document.getElementById('panel-tel').innerText = p.tel || '-';
-                document.getElementById('panel-nfc').innerText = p.loyalty_card_number || 'N/A';
+                    const nfcEl = document.getElementById('panel-nfc');
+                    if (p.loyalty_card_number && canTogglePatientStatus) {
+                        const cardSt = (p.loyalty_card_status || 'active').toLowerCase();
+                        nfcEl.innerHTML = `<div class="flex items-center gap-1.5 flex-wrap">
+                            <span>${p.loyalty_card_number}</span>
+                            <select onchange="updateLoyaltyCardStatus('${p.loyalty_card_number.replace(/'/g, "\\'")}', this.value)" class="text-[11px] font-bold rounded px-1.5 py-0.5 border border-gray-300 bg-white">
+                                <option value="active" ${cardSt === 'active' ? 'selected' : ''}>Active</option>
+                                <option value="inactive" ${cardSt === 'inactive' ? 'selected' : ''}>Inactive</option>
+                                <option value="lost" ${cardSt === 'lost' ? 'selected' : ''}>Lost</option>
+                            </select>
+                        </div>`;
+                    } else {
+                        nfcEl.innerText = p.loyalty_card_number || 'N/A';
+                    }
                 
                 // Visit count & last visit chips
                 const visitCount = (p.visit_count !== undefined && p.visit_count !== null) ? parseInt(p.visit_count) : (res.total_sessions || 0);
@@ -595,15 +629,20 @@ function viewPatient(id) {
                 
                 const statusBtn = document.getElementById('profile-status-btn');
                 if (statusBtn) {
-                    const isInactive = parseInt(p.status) === 0;
-                    const targetStatus = isInactive ? 1 : 0;
-                    statusBtn.className = isInactive
-                        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors shadow-sm'
-                        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors shadow-sm';
-                    statusBtn.innerHTML = isInactive
-                        ? '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> <span>Activate Patient</span>'
-                        : '<i data-lucide="user-x" class="w-3.5 h-3.5"></i> <span>Mark Inactive</span>';
-                    statusBtn.onclick = () => togglePatientStatus(p.id, targetStatus, p.name, true);
+                    if (!canTogglePatientStatus) {
+                        statusBtn.classList.add('hidden');
+                    } else {
+                        statusBtn.classList.remove('hidden');
+                        const isInactive = parseInt(p.status) === 0;
+                        const targetStatus = isInactive ? 1 : 0;
+                        statusBtn.className = isInactive
+                            ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition-colors shadow-sm'
+                            : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors shadow-sm';
+                        statusBtn.innerHTML = isInactive
+                            ? '<i data-lucide="user-check" class="w-3.5 h-3.5"></i> <span>Activate Patient</span>'
+                            : '<i data-lucide="user-x" class="w-3.5 h-3.5"></i> <span>Mark Inactive</span>';
+                        statusBtn.onclick = () => togglePatientStatus(p.id, targetStatus, p.name, true);
+                    }
                 }
 
                 renderProfileSessionsTable(res);

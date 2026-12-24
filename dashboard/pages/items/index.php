@@ -2,7 +2,7 @@
 // pages/items/index.php - Items & Medicines Directory
 $pageTitle = "Items & Medicines Directory";
 $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
-$canManageStatus = can_access('action:stock_adjust');
+$canManageStatus = can_access('action:status_medicines');
 ?>
 
 <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -30,9 +30,9 @@ $canManageStatus = can_access('action:stock_adjust');
             </div>
         </div>
         <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Brand / Category</label>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Generic</label>
             <select id="filter-brand" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
-                <option value="0">All Brands</option>
+                <option value="0">All Generics</option>
                 <!-- Populated via JS -->
             </select>
         </div>
@@ -57,7 +57,7 @@ $canManageStatus = can_access('action:stock_adjust');
             <label class="block text-xs font-bold text-gray-700 mb-1">Visibility</label>
             <select id="filter-status" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
                 <option value="1" selected>Active Only</option>
-                <option value="0">Hidden / Inactive</option>
+                <option value="0">Inactive</option>
                 <option value="all">All Medicines</option>
             </select>
         </div>
@@ -77,7 +77,7 @@ $canManageStatus = can_access('action:stock_adjust');
             <thead class="bg-gray-50 border-b border-gray-200 text-gray-600 font-bold uppercase text-xs tracking-wider select-none sticky top-0 z-10 shadow-sm">
                 <tr>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="toggleSort('name')">Medicine Name <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
-                    <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="toggleSort('brand_names')">Brand(s) <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
+                    <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="toggleSort('brand_names')">Generic <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors" onclick="toggleSort('category')">Category <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
                     <th class="px-6 py-4">Rep(s)</th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors text-right" onclick="toggleSort('total_qty')">Stock Qty <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
@@ -85,7 +85,7 @@ $canManageStatus = can_access('action:stock_adjust');
                     <th class="px-6 py-4 text-right">Retail Price</th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors text-center" onclick="toggleSort('status')">Status <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
                 </tr>
-            </thead>
+            </thead> 
             <tbody id="items-tbody" class="divide-y divide-gray-100">
                 <!-- Rows populated by JS -->
             </tbody>

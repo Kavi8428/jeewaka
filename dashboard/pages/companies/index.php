@@ -242,6 +242,7 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
 
 <script>
 const isAdmin = <?php echo $isAdmin ? 'true' : 'false'; ?>;
+const canToggleCompanyStatus = <?php echo can_access('action:status_companies') ? 'true' : 'false'; ?>;
 let tableData = [];
 
 // Pagination & Filter State
@@ -269,7 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     icon: 'edit',
                     action: () => openEditModal(item)
                 },
-                parseInt(item.status) === 0
+                ...(canToggleCompanyStatus ? [parseInt(item.status) === 0
                     ? {
                         label: 'Activate Company',
                         icon: 'check-circle',
@@ -280,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         icon: 'slash',
                         danger: true,
                         action: () => toggleCompanyStatus(item.id, 0, item.name)
-                    }
+                    }] : [])
             ];
 
             if (isAdmin) {
@@ -606,13 +607,18 @@ async function openProfileModal(id) {
 
             const statusBtn = document.getElementById('profile-status-btn');
             if (statusBtn) {
-                const isInactive = parseInt(comp.status) === 0;
-                const targetStatus = isInactive ? 1 : 0;
-                statusBtn.textContent = isInactive ? 'Activate Company' : 'Inactive Company';
-                statusBtn.className = isInactive
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors shadow-sm bg-emerald-500 border-emerald-400 text-white hover:bg-emerald-600'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors shadow-sm bg-rose-500/80 border-rose-400 text-white hover:bg-rose-600';
-                statusBtn.onclick = () => toggleCompanyStatus(comp.id, targetStatus, comp.name, true);
+                if (!canToggleCompanyStatus) {
+                    statusBtn.classList.add('hidden');
+                } else {
+                    statusBtn.classList.remove('hidden');
+                    const isInactive = parseInt(comp.status) === 0;
+                    const targetStatus = isInactive ? 1 : 0;
+                    statusBtn.textContent = isInactive ? 'Activate Company' : 'Inactive Company';
+                    statusBtn.className = isInactive
+                        ? 'px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors shadow-sm bg-emerald-500 border-emerald-400 text-white hover:bg-emerald-600'
+                        : 'px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors shadow-sm bg-rose-500/80 border-rose-400 text-white hover:bg-rose-600';
+                    statusBtn.onclick = () => toggleCompanyStatus(comp.id, targetStatus, comp.name, true);
+                }
             }
             
             document.getElementById('profile-rep-count').textContent = json.reps.length;

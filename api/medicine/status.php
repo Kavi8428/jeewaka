@@ -1,5 +1,5 @@
 <?php
-// api/medicine/status.php - Toggle medicine active/hidden status (General Admin only)
+// api/medicine/status.php - Toggle medicine active (1) / inactive (0) status (RBAC: action:status_medicines)
 error_reporting(E_ALL);
 ini_set('display_errors', 0);
 header('Content-Type: application/json');
@@ -10,31 +10,32 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once '../../connection.php';
 require_once '../../dashboard/includes/access_control.php';
+include_once '../../includes/logger.php';
 
-if (!can_access('action:stock_adjust')) {
+if (!isset($_SESSION['user_id'])) {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'error' => 'Authentication required.']);
+    exit;
+}
+
+if (!can_access('action:status_medicines')) {
     http_response_code(403);
     echo json_encode([
         'success' => false,
-        'error' => 'Permission denied. Only General Admins can hide or restore medicines.'
+        'error' => 'Permission denied. Requires Activate / Inactivate Medicines permission.'
     ]);
     exit;
 }
 
 if (!isset($conn) || $conn->connect_error) {
     http_response_code(500);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Database connection failed'
-    ]);
+    echo json_encode(['success' => false, 'error' => 'Database connection failed']);
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Invalid request method. Use POST.'
-    ]);
+    echo json_encode(['success' => false, 'error' => 'Invalid request method. Use POST.']);
     exit;
 }
 
@@ -48,19 +49,13 @@ $status = isset($input['status']) ? (int)$input['status'] : -1;
 
 if ($medicineId <= 0) {
     http_response_code(400);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Invalid medicine_id.'
-    ]);
+    echo json_encode(['success' => false, 'error' => 'Invalid medicine_id.']);
     exit;
 }
 
 if ($status !== 0 && $status !== 1) {
     http_response_code(400);
-    echo json_encode([
-        'success' => false,
-        'error' => 'Invalid status. Expected 0 (hidden/inactive) or 1 (active).'
-    ]);
+    echo json_encode(['success' => false, 'error' => 'Invalid status. Expected 0 (inactive) or 1 (active).']);
     exit;
 }
 
@@ -74,10 +69,7 @@ try {
 
     if (!$med) {
         http_response_code(404);
-        echo json_encode([
-            'success' => false,
-            'error' => 'Medicine not found.'
-        ]);
+        echo json_encode(['success' => false, 'error' => 'Medicine not found.']);
         exit;
     }
 
@@ -88,7 +80,15 @@ try {
     }
     $stmtUpdate->close();
 
-    $actionLabel = $status === 0 ? 'hidden' : 'restored';
+    $actionLabel = $status === 0 ? 'inactivated' : 'activated';
+    if (function_exists('log_activity')) {
+        log_activity('STATUS_CHANGE', 'MEDICINES', "Medicine \"{$med['name']}\" (#$medicineId) was $actionLabel", [
+            'record_id' => $medicineId,
+            'old' => ['status' => (int)$med['status']],
+            'new' => ['status' => $status]
+        ]);
+    }
+
     echo json_encode([
         'success' => true,
         'medicine_id' => $medicineId,
@@ -98,10 +98,7 @@ try {
     ]);
 } catch (Throwable $e) {
     http_response_code(500);
-    echo json_encode([
-        'success' => false,
-        'error' => $e->getMessage()
-    ]);
+    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
 }
 
 if (isset($conn) && $conn) {

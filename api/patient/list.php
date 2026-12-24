@@ -33,6 +33,12 @@ if (!in_array($sort, $allowed_sorts)) {
 $userRole = $_SESSION['role_name'] ?? $_SESSION['user_level'] ?? $_SESSION['role'] ?? '';
 $isAdmin = (strtolower($userRole) === 'admin');
 $status = isset($_GET['status']) ? trim($_GET['status']) : '1';
+if ($status !== '1') {
+    require_once '../../dashboard/includes/access_control.php';
+    if (!$isAdmin && !can_access('action:status_patients')) {
+        $status = '1';
+    }
+}
 if ($status === '0') {
     $where = ["p.status = 0"];
 } elseif ($status === 'all') {
