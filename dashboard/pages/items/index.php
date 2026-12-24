@@ -151,19 +151,21 @@ $canManageStatus = can_access('action:stock_adjust');
                 </div>
 
                 <div>
-                    <label class="block text-sm font-bold text-gray-700 mb-1">Brands / Generics</label>
+                    <label class="block text-sm font-bold text-gray-700 mb-1">Generics</label>
+                    <input type="text" id="search-generics" placeholder="Search generics..." oninput="filterCheckboxList('med-brands-container', this.value)" class="w-full px-3 py-1.5 mb-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 text-gray-800">
                     <div class="border border-gray-300 rounded-xl p-3 max-h-40 overflow-y-auto bg-gray-50 mb-2" id="med-brands-container">
                         <!-- Checkboxes populated via JS -->
                     </div>
                     <div class="flex gap-2">
-                        <input type="text" id="new-brand-name" placeholder="Add new brand..." class="flex-1 px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 text-gray-800">
-                        <button type="button" onclick="createNewBrand()" class="bg-gray-800 hover:bg-gray-900 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">Add Brand</button>
+                        <input type="text" id="new-brand-name" placeholder="Add new generic..." class="flex-1 px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 text-gray-800">
+                        <button type="button" onclick="createNewBrand()" class="bg-gray-800 hover:bg-gray-900 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap">Add Generic</button>
                     </div>
-                    <p class="text-xs text-gray-500 mt-1">Select one or more brands linked to this medicine.</p>
+                    <p class="text-xs text-gray-500 mt-1">Select one or more generics linked to this medicine.</p>
                 </div>
 
                 <div>
                     <label class="block text-sm font-bold text-gray-700 mb-1">Medical Representatives</label>
+                    <input type="text" id="search-reps" placeholder="Search medical reps..." oninput="filterCheckboxList('med-reps-container', this.value)" class="w-full px-3 py-1.5 mb-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 text-gray-800">
                     <div class="border border-gray-300 rounded-xl p-3 max-h-40 overflow-y-auto bg-gray-50" id="med-reps-container">
                         <!-- Checkboxes populated via JS -->
                     </div>
@@ -488,6 +490,16 @@ async function toggleMedicineStatus(medicineId, name, targetStatus) {
     } catch (e) {
         alert(`Network error while trying to ${actionText} medicine.`);
     }
+}
+
+function filterCheckboxList(containerId, query) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const q = (query || '').trim().toLowerCase();
+    container.querySelectorAll('label').forEach(lbl => {
+        const text = (lbl.textContent || '').toLowerCase();
+        lbl.style.display = (!q || text.includes(q)) ? '' : 'none';
+    });
 }
 
 function renderTable(data) {
