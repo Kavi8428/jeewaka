@@ -51,7 +51,7 @@ $canViewRevenue = can_access('action:view_revenue');
     </div>
 
     <!-- Outstanding -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col cursor-help" title="Today's collected outstanding balance (NP): Total of previous unpaid balances collected at the cashier today.">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col cursor-help" title="Today's unpaid remaining balance (c.remain): Amount still owed from bills created today. Excluded from Total Income.">
       <div class="p-5 flex justify-between items-start">
         <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-400 flex items-center justify-center text-white shadow-lg shadow-amber-200">
           <i data-lucide="clock" class="w-6 h-6"></i>
@@ -64,12 +64,12 @@ $canViewRevenue = can_access('action:view_revenue');
         </div>
       </div>
       <div class="px-5 pb-4 pt-2 border-t border-gray-100 mt-auto">
-        <p class="text-sm text-gray-500" id="stat-outstanding-sub">Collected today</p>
+        <p class="text-sm text-gray-500" id="stat-outstanding-sub">Unpaid balance today</p>
       </div>
     </div>
 
     <!-- Total Income -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col cursor-help" title="Today's combined clinic income: Service Income + Drugs Income + Outstanding collected today (excluding remaining unpaid balance). Compared against the same day last month.">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 flex flex-col cursor-help" title="Today's net clinic income: Service Income + Drugs Income - Outstanding (excludes unpaid remaining balance). Compared against the same day last month.">
       <div class="p-5 flex justify-between items-start">
         <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-600 to-green-400 flex items-center justify-center text-white shadow-lg shadow-green-200">
           <i data-lucide="circle-dollar-sign" class="w-6 h-6"></i>

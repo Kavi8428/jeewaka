@@ -47,8 +47,8 @@ try {
             SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.pharmacy_charge, 0) ELSE 0 END) as today_drug,
             SUM(CASE WHEN DATE(c.created_at) = '$lastWeek' THEN IFNULL(c.pharmacy_charge, 0) ELSE 0 END) as last_week_drug,
             SUM(CASE WHEN DATE(c.created_at) = '$lastMonth' THEN IFNULL(c.pharmacy_charge, 0) ELSE 0 END) as last_month_drug,
-            SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.not_paid_value, 0) ELSE 0 END) as today_outstanding,
-            SUM(CASE WHEN DATE(c.created_at) = '$yesterday' THEN IFNULL(c.not_paid_value, 0) ELSE 0 END) as yesterday_outstanding,
+            SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.remain, 0) ELSE 0 END) as today_outstanding,
+            SUM(CASE WHEN DATE(c.created_at) = '$yesterday' THEN IFNULL(c.remain, 0) ELSE 0 END) as yesterday_outstanding,
             SUM(CASE WHEN DATE(c.created_at) = '$today' THEN GREATEST(0, IFNULL(c.total, 0) - IFNULL(c.remain, 0)) ELSE 0 END) as today_total,
             SUM(CASE WHEN DATE(c.created_at) = '$lastMonth' THEN GREATEST(0, IFNULL(c.total, 0) - IFNULL(c.remain, 0)) ELSE 0 END) as last_month_total
         FROM cashier c 
