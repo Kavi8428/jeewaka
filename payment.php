@@ -553,7 +553,7 @@ if (isset($_SESSION["user_id"])) {
                                 <td class="py-2.5 px-3 font-medium text-gray-800">${q.name || '-'}</td>
                                 <td class="py-2.5 px-3 font-semibold text-indigo-700">${q.doctor || '-'}</td>
                                 <td class="py-2.5 px-3 text-gray-600">${timeStr}</td>
-                                <td class="py-2.5 px-3 text-right font-bold text-gray-900">Rs. ${(parseFloat(q.jd || q.total || 0)).toFixed(2)}</td>
+                                <td class="py-2.5 px-3 text-right font-bold text-gray-900">Rs. ${(parseFloat(q.quoted_amount ?? q.jd ?? q.total ?? 0)).toFixed(2)}</td>
                                 <td class="py-2.5 px-3 text-center">${statusBadge}</td>
                             </tr>`;
                         }).join('');
@@ -1955,7 +1955,16 @@ if (isset($_SESSION["user_id"])) {
         if (selectedPatient) {
             patientNameInput.value = (selectedPatient.name || '').toUpperCase();
             patientname2.value = (selectedPatient.name || '').toUpperCase();
-            jdInput.value = selectedPatient.jd || '';
+            const isQuotation = (selectedPatient.jmcStatus === 'QUOTATION' || parseInt(selectedPatient.print_status_id) === 2);
+            if (isQuotation) {
+                jdInput.value = 1;
+                jdInput.readOnly = true;
+                jdInput.title = 'Quotation bill: JD fixed at 1';
+            } else {
+                jdInput.value = selectedPatient.jd || '';
+                jdInput.readOnly = false;
+                jdInput.title = '';
+            }
             document.getElementById('jmc').value = selectedPatient.jmc || '';
             
             // Asynchronously fetch unpaid sessions for the patient
@@ -1966,7 +1975,7 @@ if (isset($_SESSION["user_id"])) {
                     populateTableByDOB(unpaidData);
                     
                     // Calculate totals after fetching unpaid data
-                    const jdVal = parseFloat(selectedPatient.jd) || 0;
+                    const jdVal = isQuotation ? 1 : (parseFloat(selectedPatient.jd) || 0);
                     const jmcVal = parseFloat(selectedPatient.jmc) || 0;
                     const npVal = parseFloat(notPaid) || 0;
                     const bsum = jdVal + jmcVal + npVal;

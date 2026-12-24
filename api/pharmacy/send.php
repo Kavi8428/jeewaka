@@ -157,6 +157,13 @@ try {
         $discount = floatval($med['discount']);
         $dPrice = floatval($med['dPrice']);
 
+        // For Quotation-only prints, store value as 1 (never reuse quotation prices)
+        if ($printStatusId === 2) {
+            $cost = 1.0;
+            $discount = 0.0;
+            $dPrice = 1.0;
+        }
+
         $totalPharmacyCharge += $dPrice;
 
         // Insert into pharmacy_data

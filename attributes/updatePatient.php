@@ -78,6 +78,22 @@ if (!empty($doctorCode)) {
 // Format date for nextVisitDate if empty
 $nvdFormatted = !empty($nextVisitDate) ? date('Y-m-d', strtotime(str_replace('/', '-', $nextVisitDate))) : date('Y-m-d');
 
+// 3b. Safety guard: if latest pharmacy_session is Quotation-only (print_status_id = 2), force JD = 0.5 (1 / 2)
+$stmtPs = $conn->prepare("SELECT print_status_id FROM pharmacy_session WHERE medical_session_id = ? ORDER BY id DESC LIMIT 1");
+if ($stmtPs) {
+    $stmtPs->bind_param("i", $medicalSessionId);
+    $stmtPs->execute();
+    $resPs = $stmtPs->get_result();
+    if ($rowPs = $resPs->fetch_assoc()) {
+        if (intval($rowPs['print_status_id']) === 2) {
+            $jd = 0.5;
+            $total = $jd + $jmc + $np;
+            $remain = max(0, $total - $received);
+        }
+    }
+    $stmtPs->close();
+}
+
 // 4. Check if cashier record exists
 $stmtCheck = $conn->prepare("SELECT id FROM cashier WHERE medical_session_id = ? LIMIT 1");
 $stmtCheck->bind_param("i", $medicalSessionId);
