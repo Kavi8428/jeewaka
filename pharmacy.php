@@ -262,6 +262,7 @@ if (isset($_SESSION["user_id"])) {
         }
         table#pharmacyTable {
             width: 100%;
+            table-layout: fixed;
             border-collapse: separate;
             border-spacing: 0;
             margin-bottom: 0;
@@ -328,6 +329,24 @@ if (isset($_SESSION["user_id"])) {
         }
         table#pharmacyTable input[readonly] {
             color: #334155;
+        }
+        /* Hide number spinners so values get the full box width */
+        table#pharmacyTable input[type="number"]::-webkit-outer-spin-button,
+        table#pharmacyTable input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        table#pharmacyTable input[type="number"] {
+            -moz-appearance: textfield;
+            appearance: textfield;
+        }
+        /* Price (P, PFD) and Total inputs: right-aligned like a bill */
+        table#pharmacyTable tbody td:nth-child(10) input,
+        table#pharmacyTable tbody td:nth-child(11) input,
+        table#pharmacyTable tfoot td:nth-child(2) input,
+        table#pharmacyTable tfoot td:nth-child(3) input {
+            text-align: right;
+            padding-right: 8px;
         }
 
         /* Choices.js Table Dropdown Fit & Z-index */
@@ -426,7 +445,7 @@ if (isset($_SESSION["user_id"])) {
             font-weight: 700;
         }
         table#pharmacyTable tfoot td {
-            padding: 10px 12px;
+            padding: 10px 4px;
             border-top: 2px solid #cbd5e1;
             color: #0f172a;
         }
@@ -715,18 +734,18 @@ if (isset($_SESSION["user_id"])) {
             <table id="pharmacyTable">
                 <thead>
                     <tr>
-                        <th style="width: 32%;">Item Code</th>
-                        <th style="width: 6%;">M</th>
-                        <th style="width: 6%;">N</th>
-                        <th style="width: 6%;">E</th>
-                        <th style="width: 6%;">Nt</th>
-                        <th style="width: 6%;">D</th>
-                        <th style="width: 7%;">Qt</th>
-                        <th style="width: 7%;">A+/A-</th>
-                        <th style="width: 7%;">D%</th>
-                        <th style="width: 85px;">P</th>
-                        <th style="width: 85px;">PFD</th>
-                        <th></th>
+                        <th style="width: 31%;">Item Code</th>
+                        <th style="width: 4.8%;">M</th>
+                        <th style="width: 4.8%;">N</th>
+                        <th style="width: 4.8%;">E</th>
+                        <th style="width: 4.8%;">Nt</th>
+                        <th style="width: 4.8%;">D</th>
+                        <th style="width: 5.6%;">Qt</th>
+                        <th style="width: 5.6%;">A+/A-</th>
+                        <th style="width: 5.2%;">D%</th>
+                        <th style="width: 12.55%;">P</th>
+                        <th style="width: 12.55%;">PFD</th>
+                        <th style="width: 3.5%;"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -765,8 +784,8 @@ if (isset($_SESSION["user_id"])) {
                 <tfoot>
                     <tr>
                         <td colspan="9" style="text-align: right; font-weight: 700; padding-right: 15px;">Total:</td>
-                        <td><input name="total" id="total" type="number" readonly style="text-align: center; font-weight: 700;"></td>
-                        <td><input name="dpTotal" id="dpTotal" type="number" readonly style="text-align: center; font-weight: 700;"></td>
+                        <td><input name="total" id="total" type="number" readonly style="text-align: right; font-weight: 700;"></td>
+                        <td><input name="dpTotal" id="dpTotal" type="number" readonly style="text-align: right; font-weight: 700;"></td>
                     </tr>
                 </tfoot>
             </table>
