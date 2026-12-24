@@ -58,7 +58,7 @@ $sql = "
         c.payment_method_id,
         COALESCE(pm.name, 'cash') AS payment_method,
         c.cashier_nurse_id,
-        COALESCE(u_nurse.name, 'System') AS cashier_name,
+        COALESCE(NULLIF(u_nurse.user_code, ''), u_nurse.name, 'System') AS cashier_name,
         COALESCE(u_doc.user_code, u_doc.name, '-') AS doctor_code,
         COALESCE(c.remarks, '') AS remarks
     FROM cashier c
@@ -215,7 +215,7 @@ if ($pmRes) {
 }
 
 $nurses = [];
-$nRes = $conn->query("SELECT DISTINCT u.id, u.name FROM cashier c JOIN user u ON u.id = c.cashier_nurse_id ORDER BY u.name ASC");
+$nRes = $conn->query("SELECT DISTINCT u.id, COALESCE(NULLIF(u.user_code, ''), u.name) AS name FROM cashier c JOIN user u ON u.id = c.cashier_nurse_id ORDER BY name ASC");
 if ($nRes) {
     while ($r = $nRes->fetch_assoc()) {
         $nurses[] = ['id' => (int)$r['id'], 'name' => $r['name']];
