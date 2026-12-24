@@ -38,7 +38,7 @@ try {
     $lastWeek = date('Y-m-d', strtotime('-1 week'));
     $lastMonth = date('Y-m-d', strtotime('-1 month'));
 
-    // 1. Consolidated Service (JMC), Drug (JD), and Total Income from cashier (exact DB values, by payment date c.created_at)
+    // 1. Consolidated Service (JMC), Drug (JD), Outstanding (NP), and Total Income (excluding remain) from cashier (exact DB values, by payment date c.created_at)
     $resCashier = $conn->query("
         SELECT 
             SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.service_charge, 0) ELSE 0 END) as today_service,
@@ -47,8 +47,10 @@ try {
             SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.pharmacy_charge, 0) ELSE 0 END) as today_drug,
             SUM(CASE WHEN DATE(c.created_at) = '$lastWeek' THEN IFNULL(c.pharmacy_charge, 0) ELSE 0 END) as last_week_drug,
             SUM(CASE WHEN DATE(c.created_at) = '$lastMonth' THEN IFNULL(c.pharmacy_charge, 0) ELSE 0 END) as last_month_drug,
-            SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.total, 0) ELSE 0 END) as today_total,
-            SUM(CASE WHEN DATE(c.created_at) = '$lastMonth' THEN IFNULL(c.total, 0) ELSE 0 END) as last_month_total
+            SUM(CASE WHEN DATE(c.created_at) = '$today' THEN IFNULL(c.not_paid_value, 0) ELSE 0 END) as today_outstanding,
+            SUM(CASE WHEN DATE(c.created_at) = '$yesterday' THEN IFNULL(c.not_paid_value, 0) ELSE 0 END) as yesterday_outstanding,
+            SUM(CASE WHEN DATE(c.created_at) = '$today' THEN GREATEST(0, IFNULL(c.total, 0) - IFNULL(c.remain, 0)) ELSE 0 END) as today_total,
+            SUM(CASE WHEN DATE(c.created_at) = '$lastMonth' THEN GREATEST(0, IFNULL(c.total, 0) - IFNULL(c.remain, 0)) ELSE 0 END) as last_month_total
         FROM cashier c 
         WHERE DATE(c.created_at) IN ('$today', '$yesterday', '$lastWeek', '$lastMonth')
     ");
@@ -57,6 +59,8 @@ try {
     $prevService = 0;
     $todayDrug = 0;
     $prevDrug = 0;
+    $todayOutstanding = 0;
+    $prevOutstanding = 0;
     $todayTotal = 0;
     $prevTotal = 0;
     if ($resCashier && $row = $resCashier->fetch_assoc()) {
@@ -64,12 +68,15 @@ try {
         $prevService = (float)($row['yesterday_service'] ?? 0);
         $todayDrug = (float)($row['today_drug'] ?? 0);
         $prevDrug = (float)($row['last_week_drug'] ?? 0);
+        $todayOutstanding = (float)($row['today_outstanding'] ?? 0);
+        $prevOutstanding = (float)($row['yesterday_outstanding'] ?? 0);
         $todayTotal = (float)($row['today_total'] ?? 0);
         $prevTotal = (float)($row['last_month_total'] ?? 0);
     }
 
     $response['today']['service_income'] = $todayService;
     $response['today']['drug_income'] = $todayDrug;
+    $response['today']['outstanding_income'] = $todayOutstanding;
     $response['today']['total_income'] = $todayTotal;
 
     // Service vs Yesterday Comparison
@@ -93,8 +100,14 @@ try {
         $response['comparison']['total_vs_last_month'] = $response['today']['total_income'] > 0 ? 100 : 0;
     }
 
-    // 3. Today's Patient Count
-    $resPatient = $conn->query("SELECT COUNT(id) as patient_count FROM medical_session WHERE DATE(created_at) = '$today'");
+    // 3. Today's Patient Count (distinct visits registered OR billed today)
+    $resPatient = $conn->query("
+        SELECT COUNT(DISTINCT ms_id) as patient_count FROM (
+            SELECT id AS ms_id FROM medical_session WHERE DATE(created_at) = '$today'
+            UNION
+            SELECT medical_session_id AS ms_id FROM cashier WHERE DATE(created_at) = '$today'
+        ) t
+    ");
     if ($resPatient && $row = $resPatient->fetch_assoc()) {
         $response['today']['patient_count'] = (int)($row['patient_count'] ?? 0);
     }
@@ -123,6 +136,7 @@ try {
     if (!can_access('action:view_revenue')) {
         $response['today']['service_income'] = 0;
         $response['today']['drug_income'] = 0;
+        $response['today']['outstanding_income'] = 0;
         $response['today']['total_income'] = 0;
         $response['comparison']['service_vs_yesterday'] = 0;
         $response['comparison']['drug_vs_last_week'] = 0;
