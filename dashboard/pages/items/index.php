@@ -85,7 +85,7 @@ $canManageStatus = can_access('action:status_medicines');
                     <th class="px-6 py-4 text-right">Retail Price</th>
                     <th class="px-6 py-4 cursor-pointer hover:bg-gray-100 transition-colors text-center" onclick="toggleSort('status')">Status <i data-lucide="arrow-up-down" class="w-3 h-3 inline-block ml-1"></i></th>
                 </tr>
-            </thead>
+            </thead> 
             <tbody id="items-tbody" class="divide-y divide-gray-100">
                 <!-- Rows populated by JS -->
             </tbody>
