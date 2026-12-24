@@ -590,7 +590,7 @@ if ($result->num_rows > 0) {
                                                 <div class="form-label mb-3">
                                                     <label for="name">NAME</label>
                                                     <div class="input-with-star">
-                                                        <input type="text" class="form-control" style="font-size: larger;" id="name" placeholder="Ex : M D L U Kavishka">
+                                                        <input type="text" class="form-control" style="font-size: larger;" id="name" placeholder="EX : M D L U KAVISHKA">
                                                         <!--<i class="fa fa-star star-mark"></i>-->
                                                     </div>
                                                 </div>
@@ -1208,6 +1208,17 @@ function populateHiddenTable(latestPatients) {
 var dateInput = document.getElementById('dateInput');
 var namesInput = document.getElementById('name');
 
+  // Patient names are stored in uppercase: convert while typing/pasting,
+  // keeping the cursor where the nurse is editing
+  namesInput.addEventListener('input', function() {
+    var start = this.selectionStart;
+    var end = this.selectionEnd;
+    this.value = this.value.toUpperCase();
+    if (start !== null) {
+        this.setSelectionRange(start, end);
+    }
+  });
+
   function refreshDateInput() {
     // Clear the input field
     dateInput.value = ''; 
@@ -1382,7 +1393,8 @@ document.addEventListener('DOMContentLoaded', function() {
         var age = document.getElementById('age').value;
         document.getElementById('hideAge').value = age.trim() +'                  '+ docName;
 
-        var name = document.getElementById('name').value;
+        var name = document.getElementById('name').value.trim().replace(/\s+/g, ' ').toUpperCase();
+        document.getElementById('name').value = name;
         document.getElementById('hideName').value = name;
 
         var tel = document.getElementById('tel').value;

@@ -6,7 +6,7 @@ header('Content-Type: application/json');
 $doctorId = isset($_POST['doctorId']) ? (int)$_POST['doctorId'] : (isset($_POST['docName']) ? (int)$_POST['docName'] : 0);
 $oppointment = isset($_POST['oppointment']) ? $_POST['oppointment'] : null;
 $dateInput = isset($_POST['dateInput']) ? $_POST['dateInput'] : '';
-$name = isset($_POST['name']) ? trim($_POST['name']) : '';
+$name = isset($_POST['name']) ? mb_strtoupper(preg_replace('/\s+/', ' ', trim($_POST['name'])), 'UTF-8') : '';
 $tel = isset($_POST['tel']) ? trim($_POST['tel']) : '';
 $nurseCode = isset($_POST['nurse']) ? trim($_POST['nurse']) : '';
 $sex = isset($_POST['sex']) ? $_POST['sex'] : '0'; // '0' or 'M' = 0, '1' or 'F' = 1
@@ -94,6 +94,13 @@ try {
         }
         $stmtUp->execute();
         $stmtUp->close();
+        // Normalize the stored name to uppercase for returning patients
+        if (!empty($name)) {
+            $stmtName = $conn->prepare("UPDATE patient SET name = ? WHERE id = ?");
+            $stmtName->bind_param("si", $name, $patientId);
+            $stmtName->execute();
+            $stmtName->close();
+        }
     } else {
         // Create new patient
         $dobVal = (!empty($dateInput) && $dateInput !== '0000-00-00') ? $dateInput : '1900-01-01';

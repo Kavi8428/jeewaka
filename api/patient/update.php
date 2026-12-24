@@ -18,7 +18,7 @@ if ($id <= 0) {
     exit;
 }
 
-$name = trim($data['name'] ?? '');
+$name = mb_strtoupper(preg_replace('/\s+/', ' ', trim($data['name'] ?? '')), 'UTF-8');
 $dob = trim($data['dob'] ?? '');
 $gender = (int)($data['gender'] ?? 0);
 $tel = trim($data['tel'] ?? '');
