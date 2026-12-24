@@ -370,8 +370,8 @@ $extraHead = '
         <thead>
           <tr>
             <th class="text-center sticky-col-idx" style="width: 44px; min-width: 44px; max-width: 44px;">#</th>
-            <th onclick="sortTable('brand_name')" class="sticky-col-brand" style="min-width: 170px;">Brand Name <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('generic_name')">Generic Formulation <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('brand_name')" class="sticky-col-brand" style="min-width: 170px;">Generic <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('generic_name')">Medicine Name <i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('medi_rep')" class="text-center">Med Rep <i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('ws_price')" class="text-right">WS<i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('retail_price')" class="text-right">Retail<i class="fa-solid fa-sort sort-icon"></i></th>
@@ -929,7 +929,7 @@ function exportReportToPDF() {
 
   // Table Data Mapping
   const headers = [
-    ['#', 'Brand Name', 'Generic Name', 'Rep', 'WS (Rs)', 'Retail (Rs)', 'Cost PI', 'Qty', 'Gross (Rs)', 'Net Sale (Rs)', 'Discount', 'Total Cost', 'Net Profit', 'Margin']
+    ['#', 'Generic', 'Medicine Name', 'Rep', 'WS (Rs)', 'Retail (Rs)', 'Cost PI', 'Qty', 'Gross (Rs)', 'Net Sale (Rs)', 'Discount', 'Total Cost', 'Net Profit', 'Margin']
   ];
 
   const rows = filteredSalesData.map((item, i) => [
@@ -1025,8 +1025,8 @@ function exportReportToExcel() {
 
   const excelRows = filteredSalesData.map((item, idx) => ({
     '#': idx + 1,
-    'Brand Name': item.brand_name,
-    'Generic Formulation': item.generic_name,
+    'Generic': item.brand_name,
+    'Medicine Name': item.generic_name,
     'Medical Rep': item.medi_rep,
     'WS Price (Rs)': item.ws_price,
     'Retail Price (Rs)': item.retail_price,
@@ -1091,7 +1091,7 @@ function exportReportToCSV() {
   const fileName = `Jeewaka_Medicine_Sales_Report_${cleanFrom}_to_${cleanTo}.csv`;
 
   // Start with UTF-8 BOM so Excel opens it with proper characters and column recognition
-  let csv = "\uFEFF#,Brand Name,Generic Formulation,Med Rep,WS Price (Rs),Retail Price (Rs),Bill P%,Final P%,Cost Per Item (Rs),Qty Sold,Gross Retail (Rs),Net Revenue (Rs),Discount (Rs),Total Cost (Rs),Net Profit (Rs),Margin %\n";
+  let csv = "\uFEFF#,Generic,Medicine Name,Med Rep,WS Price (Rs),Retail Price (Rs),Bill P%,Final P%,Cost Per Item (Rs),Qty Sold,Gross Retail (Rs),Net Revenue (Rs),Discount (Rs),Total Cost (Rs),Net Profit (Rs),Margin %\n";
 
   filteredSalesData.forEach((item, idx) => {
     const rowNum = idx + 1;
