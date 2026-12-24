@@ -39,6 +39,14 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
             </select>
         </div>
         <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Status</label>
+            <select id="filter-status" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
+                <option value="1" selected>Active Only</option>
+                <option value="0">Inactive Only</option>
+                <option value="all">All Companies</option>
+            </select>
+        </div>
+        <div>
             <button onclick="clearFilters()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
                 Clear Filters
             </button>
@@ -307,7 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 400);
     });
 
-    ['filter-sort', 'per-page-select'].forEach(id => {
+    ['filter-sort', 'filter-status', 'per-page-select'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
             el.addEventListener('change', () => {
@@ -334,13 +342,16 @@ async function fetchTableData() {
     if (typeof lucide !== 'undefined') lucide.createIcons();
 
     const search = document.getElementById('filter-search').value;
+    const statusEl = document.getElementById('filter-status');
+    const status = statusEl ? statusEl.value : '1';
     
     const params = new URLSearchParams({
         page: currentPage,
         per_page: perPage,
         sort: currentSort,
         dir: currentDir,
-        search: search
+        search: search,
+        status: status
     });
 
     try {
