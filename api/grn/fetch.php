@@ -24,7 +24,8 @@ if (!in_array($sort, $validSorts)) {
 $where = ["1=1"];
 
 if ($search !== '') {
-    $where[] = "(g.inv_number LIKE '%$search%' OR c.name LIKE '%$search%')";
+    $grnSearch = $conn->real_escape_string(ltrim(trim($_GET['search']), '#'));
+    $where[] = "(CAST(g.id AS CHAR) LIKE '%$grnSearch%' OR g.inv_number LIKE '%$search%' OR c.name LIKE '%$search%')";
 }
 
 if ($mrStatus !== '') {
