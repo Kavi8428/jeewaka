@@ -162,6 +162,7 @@ try {
                 'rep_ids' => $repIdsArr,
                 'total_qty' => (float)$row['total_qty'],
                 'latest_cost' => (float)$row['latest_cost'],
+                'latest_retail_price' => (float)($row['latest_retail_price'] ?? 0),
                 'status' => (int)$row['status']
             ];
         }
