@@ -712,7 +712,7 @@ if (isset($_SESSION["user_id"])) {
             <div class="info-col-input">
                 <div class="custom-floating-group">
                     <label for="name">Name</label>
-                    <input type="text" id="name" value="" placeholder="Patient Full Name" readonly>
+                    <input type="text" id="name" value="" placeholder="Patient Full Name" readonly style="text-transform: uppercase;">
                 </div>
             </div>
             <div class="info-col-input">
@@ -1791,7 +1791,7 @@ function save(status) {
         const selectedData = data.find(item => item.serial === selectedSerial);
 
         if (selectedData) {
-            document.getElementById('name').value = selectedData.name;
+            document.getElementById('name').value = (selectedData.name || '').toUpperCase();
 
             // Calculate age based on date of birth
             const dob = new Date(selectedData.dob);

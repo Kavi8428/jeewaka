@@ -288,6 +288,11 @@ if ($result->num_rows > 0) {
         input[type="text"] {
             text-transform: uppercase;}
 
+        /* Existing patient names display in uppercase even if stored mixed-case */
+        #regTable td.name {
+            text-transform: uppercase;
+        }
+
         /* Milestone bottom-right toast */
         #milestoneToast {
             position: fixed;
@@ -1054,7 +1059,7 @@ function populateSearchableTable(data) {
         row.appendChild(serialCell);
 
         const nameCell = document.createElement('td');
-        nameCell.textContent = patient.name;
+        nameCell.textContent = (patient.name || '').toUpperCase();
         nameCell.className = 'name';
         row.appendChild(nameCell);
 
@@ -1135,7 +1140,7 @@ function populateInputFields(historyData) {
     }
 
     document.getElementById('tel').value = latestVisit.tel || '';
-    document.getElementById('name').value = latestVisit.name || '';
+    document.getElementById('name').value = (latestVisit.name || '').toUpperCase();
     document.getElementById('dateInput').value = latestVisit.dob || '';
     document.getElementById('age').value = `${years} Y ${months} M`; // Set the age field
     
@@ -1157,7 +1162,7 @@ function populateInputFields(historyData) {
     document.getElementById('female').checked = latestVisit.sex === '1';
 
     //<-----Populate hidden fields start-------->
-    document.getElementById('hideName').value = latestVisit.name || '';
+    document.getElementById('hideName').value = (latestVisit.name || '').toUpperCase();
     document.getElementById('tel').value = latestVisit.tel;
     document.getElementById('hideAllergies').value = latestVisit.allergies || '';
     document.getElementById('hidePastMediHis').value = latestVisit.medicalHistory || '';
@@ -1614,7 +1619,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // Set basic text fields
-        document.getElementById('name').value = patient.name || '';
+        document.getElementById('name').value = (patient.name || '').toUpperCase();
         document.getElementById('tel').value = patient.tel || '';
         document.getElementById('oppointment').value = patient.oppointment || '';
         
@@ -1660,7 +1665,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const rt = `${currentTime.getHours()}:${currentTime.getMinutes()}`;
         const sexLabel = patient.sex == '1' ? 'F' : 'M';
 
-        document.getElementById('hideName').value = patient.name || '';
+        document.getElementById('hideName').value = (patient.name || '').toUpperCase();
         document.getElementById('hideTel').value = patient.tel || '';
         document.getElementById('hideAllergies').value = patient.allergies || '';
         document.getElementById('hidePastMediHis').value = patient.medicalHistory || '';
@@ -1678,7 +1683,7 @@ document.addEventListener('DOMContentLoaded', function() {
         nfcBadge.textContent = 'EXISTS ✓';
         nfcBadge.style.color = '#10b981'; // Green
         nfcInput.style.borderColor = '#10b981';
-        showToast(`Patient found: ${patient.name}`, true);
+        showToast(`Patient found: ${(patient.name || '').toUpperCase()}`, true);
 
         // Fetch visit count → populate display & check milestone
         if (patient.nfc_card_id) {
@@ -1688,7 +1693,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         const suffix = data.current_visit === 1 ? 'st' : data.current_visit === 2 ? 'nd' : data.current_visit === 3 ? 'rd' : 'th';
                         document.getElementById('visit_count_display').value = `Visit #${data.current_visit} (${data.visit_count} previous)`;
                         if (data.is_milestone) {
-                            showMilestoneNotification(patient.name, data.current_visit);
+                            showMilestoneNotification((patient.name || '').toUpperCase(), data.current_visit);
                         }
                     }
                 })

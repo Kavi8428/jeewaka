@@ -413,7 +413,7 @@ function renderTable() {
         <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${escapeHtml(e.created_at)}</td>
         <td class="px-3 py-2.5 font-mono font-bold text-slate-700">#${e.serial}</td>
         <td class="px-3 py-2.5">
-          <button onclick="openPatientLedger(${e.patient_id})" class="font-bold text-blue-700 hover:underline text-left">${escapeHtml(e.patient_name)}</button>
+          <button onclick="openPatientLedger(${e.patient_id})" class="font-bold text-blue-700 hover:underline text-left uppercase">${escapeHtml((e.patient_name || '').toUpperCase())}</button>
         </td>
         <td class="px-3 py-2.5">${eventBadgeHtml(e.event_type, e.event_label)}</td>
         <td class="px-3 py-2.5 text-right font-mono">${fmtMoney(e.bill_total)}</td>
@@ -465,7 +465,7 @@ function renderTable() {
     return `
       <tr class="hover:bg-slate-50/70">
         <td class="px-3 py-2.5">
-          <div class="font-bold text-slate-900">${escapeHtml(p.patient_name)} ${p.patient_status === 0 ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 bg-slate-200 text-slate-600 rounded">Hidden</span>' : ''}</div>
+          <div class="font-bold text-slate-900 uppercase">${escapeHtml((p.patient_name || '').toUpperCase())} ${p.patient_status === 0 ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 bg-slate-200 text-slate-600 rounded">Hidden</span>' : ''}</div>
           <div class="text-[11px] text-slate-400">DOB: ${escapeHtml(p.dob || '-')} • ${p.entry_count} entries</div>
         </td>
         <td class="px-3 py-2.5 whitespace-nowrap">
@@ -496,7 +496,7 @@ async function openPatientLedger(patientId) {
   }
 
   activeStatement = data.patient;
-  document.getElementById('stmtPatientName').textContent = activeStatement.patient_name;
+  document.getElementById('stmtPatientName').textContent = (activeStatement.patient_name || '').toUpperCase();
   document.getElementById('stmtPatientMeta').textContent = `Phone: ${activeStatement.tel || 'N/A'} • DOB: ${activeStatement.dob || 'N/A'}`;
   document.getElementById('stmtTotalDebt').textContent = `Rs. ${fmtMoney(activeStatement.total_debt)}`;
   document.getElementById('stmtTotalSettled').textContent = `Rs. ${fmtMoney(activeStatement.total_settled)}`;
@@ -532,7 +532,7 @@ function exportPatientStatementPdf() {
   doc.setFontSize(14);
   doc.text(`Jeewaka Medical Center - Patient Not Paid Statement`, 14, 15);
   doc.setFontSize(10);
-  doc.text(`Patient: ${activeStatement.patient_name} | Phone: ${activeStatement.tel || 'N/A'} | DOB: ${activeStatement.dob || 'N/A'}`, 14, 22);
+  doc.text(`Patient: ${(activeStatement.patient_name || '').toUpperCase()} | Phone: ${activeStatement.tel || 'N/A'} | DOB: ${activeStatement.dob || 'N/A'}`, 14, 22);
   doc.text(`Total Debits: Rs. ${fmtMoney(activeStatement.total_debt)} | Total Credits: Rs. ${fmtMoney(activeStatement.total_settled)} | Balance Due: Rs. ${fmtMoney(activeStatement.current_balance)}`, 14, 28);
 
   const headers = ['Date & Time', 'Serial', 'Event', 'Bill Total', 'Paid Now', 'Debit (+)', 'Credit (-)', 'Balance', 'Method', 'Cashier'];
@@ -559,10 +559,10 @@ function exportExcel() {
 
   if (currentView === 'ledger') {
     headers = ['Date & Time', 'Serial', 'Patient', 'Event', 'Bill Total', 'Paid Now', 'Debit (+)', 'Credit (-)', 'Balance', 'Method', 'Cashier', 'Remarks'];
-    rows = reportRows.map(e => [e.created_at, e.serial, e.patient_name, e.event_label, e.bill_total, e.paid_now, e.debit, e.credit, e.running_balance, e.payment_method, e.cashier_name, e.remarks]);
+    rows = reportRows.map(e => [e.created_at, e.serial, (e.patient_name || '').toUpperCase(), e.event_label, e.bill_total, e.paid_now, e.debit, e.credit, e.running_balance, e.payment_method, e.cashier_name, e.remarks]);
   } else {
     headers = ['Patient', 'DOB', 'Phone', 'Unpaid Since', 'Days Overdue', 'Last Activity', 'Total Debit', 'Total Credit', 'Balance Due', 'Status'];
-    rows = reportRows.map(p => [p.patient_name, p.dob, p.tel, p.unpaid_since || '-', p.days_overdue, p.last_activity_date, p.total_debt, p.total_settled, p.current_balance, p.status.toUpperCase()]);
+    rows = reportRows.map(p => [(p.patient_name || '').toUpperCase(), p.dob, p.tel, p.unpaid_since || '-', p.days_overdue, p.last_activity_date, p.total_debt, p.total_settled, p.current_balance, p.status.toUpperCase()]);
   }
   const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
   const wb = XLSX.utils.book_new();
@@ -590,10 +590,10 @@ function exportPdf() {
 
   if (currentView === 'ledger') {
     headers = ['Date', 'Serial', 'Patient', 'Event', 'Bill', 'Paid', 'Debit', 'Credit', 'Balance', 'Method'];
-    body = reportRows.map(e => [e.created_at.slice(0, 16), `#${e.serial}`, e.patient_name, e.event_label, fmtMoney(e.bill_total), fmtMoney(e.paid_now), e.debit > 0 ? '+' + fmtMoney(e.debit) : '-', e.credit > 0 ? '-' + fmtMoney(e.credit) : '-', fmtMoney(e.running_balance), e.payment_method.toUpperCase()]);
+    body = reportRows.map(e => [e.created_at.slice(0, 16), `#${e.serial}`, (e.patient_name || '').toUpperCase(), e.event_label, fmtMoney(e.bill_total), fmtMoney(e.paid_now), e.debit > 0 ? '+' + fmtMoney(e.debit) : '-', e.credit > 0 ? '-' + fmtMoney(e.credit) : '-', fmtMoney(e.running_balance), e.payment_method.toUpperCase()]);
   } else {
     headers = ['Patient', 'Phone', 'Unpaid Since', 'Last Activity', 'Debit', 'Credit', 'Balance Due', 'Status'];
-    body = reportRows.map(p => [p.patient_name, p.tel || '-', p.unpaid_since ? p.unpaid_since.slice(0, 10) : '-', p.last_activity_date ? p.last_activity_date.slice(0, 10) : '-', fmtMoney(p.total_debt), fmtMoney(p.total_settled), fmtMoney(p.current_balance), p.status.toUpperCase()]);
+    body = reportRows.map(p => [(p.patient_name || '').toUpperCase(), p.tel || '-', p.unpaid_since ? p.unpaid_since.slice(0, 10) : '-', p.last_activity_date ? p.last_activity_date.slice(0, 10) : '-', fmtMoney(p.total_debt), fmtMoney(p.total_settled), fmtMoney(p.current_balance), p.status.toUpperCase()]);
   }
   doc.autoTable({ head: [headers], body, startY: 25, styles: { fontSize: 7.5 }, headStyles: { fillColor: [30, 41, 59] } });
   doc.save(`Patient_Not_Paid_${currentView}_${new Date().toISOString().slice(0, 10)}.pdf`);

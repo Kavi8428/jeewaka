@@ -607,7 +607,7 @@ function renderTable() {
       <td class="sticky-col-idx text-center text-slate-400 font-medium">${idx + 1}</td>
       <td class="sticky-col-serial font-mono font-bold text-sky-700">${row.serial || '-'}</td>
       <td class="font-medium text-slate-600">${row.session_date || '-'}</td>
-      <td class="font-semibold text-slate-800">${row.patient_name || '-'}</td>
+      <td class="font-semibold text-slate-800 uppercase">${(row.patient_name || '-').toUpperCase()}</td>
       <td><span class="inline-block px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-medium text-xs">${row.doctor || '-'}</span></td>
       <td><span class="inline-block px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 font-bold text-xs">${row.cn_code || '-'}</span></td>
       <td><span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs">${row.pn_code || '-'}</span></td>
@@ -659,7 +659,7 @@ function exportExcel() {
       '#': i + 1,
       'Serial': r.serial,
       'Date': r.session_date,
-      'Patient Name': r.patient_name,
+      'Patient Name': (r.patient_name || '').toUpperCase(),
       'Doctor': r.doctor,
       'Nurse': r.nurse
     };
@@ -703,7 +703,7 @@ function exportCSV() {
       i + 1,
       `"${r.serial || ''}"`,
       `"${r.session_date || ''}"`,
-      `"${(r.patient_name || '').replace(/"/g, '""')}"`,
+      `"${(r.patient_name || '').toUpperCase().replace(/"/g, '""')}"`,
       `"${r.doctor || ''}"`,
       `"${r.nurse || ''}"`
     ];
@@ -770,7 +770,7 @@ function exportPDF() {
       i + 1,
       r.serial || '',
       r.session_date || '',
-      r.patient_name || '',
+      (r.patient_name || '').toUpperCase(),
       r.doctor || '',
       r.nurse || ''
     ];

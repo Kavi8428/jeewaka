@@ -1251,7 +1251,7 @@ function loadSoldHistory(page = 1) {
             <tr class="hover:bg-slate-50/70">
               <td class="px-3 py-2.5 text-gray-700 whitespace-nowrap">${r.sold_at}</td>
               <td class="px-3 py-2.5 font-mono font-bold text-gray-700">${r.serial ? '#' + r.serial : '-'}</td>
-              <td class="px-3 py-2.5 font-semibold text-gray-900">${r.patient_name || '-'}</td>
+              <td class="px-3 py-2.5 font-semibold text-gray-900 uppercase">${(r.patient_name || '-').toUpperCase()}</td>
               <td class="px-3 py-2.5 text-center font-bold text-indigo-700">${r.doc_code || '-'}</td>
               <td class="px-3 py-2.5 text-center font-bold text-teal-700">${r.pn_code || '-'}</td>
               <td class="px-3 py-2.5 text-center font-mono text-gray-600 whitespace-nowrap">${r.dosage || '-'}</td>
@@ -1296,7 +1296,7 @@ function exportSoldHistoryCsv() {
       if (!res.success || !res.data || res.data.length === 0) return alert('No sold history data to export');
       let csv = '\uFEFFDate & Time,Serial,Patient,DOC,PN,Dosage,Qty Sold,Discount %,' + (res.can_view_revenue ? 'Net Price (Rs.),' : '') + 'Bill Status\n';
       res.data.forEach(r => {
-        const name = `"${String(r.patient_name || '').replace(/"/g, '""')}"`;
+        const name = `"${String(r.patient_name || '').toUpperCase().replace(/"/g, '""')}"`;
         csv += `${r.sold_at},${r.serial || ''},${name},${r.doc_code},${r.pn_code},${r.dosage},${r.qty},${r.discount_percent},${res.can_view_revenue ? Number(r.net_price || 0).toFixed(2) + ',' : ''}${r.bill_type}\n`;
       });
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
