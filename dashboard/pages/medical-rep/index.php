@@ -41,6 +41,14 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
             </select>
         </div>
         <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Status</label>
+            <select id="filter-status" class="w-full py-2 px-3 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 bg-white">
+                <option value="1" selected>Active Only</option>
+                <option value="0">Inactive Only</option>
+                <option value="all">All Reps</option>
+            </select>
+        </div>
+        <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">Show</label>
             <select id="filter-limit" class="w-full py-2 px-3 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500 bg-white">
                 <option value="10">10 per page</option>
@@ -509,6 +517,15 @@ document.addEventListener('DOMContentLoaded', () => {
         fetchData();
     });
 
+    const filterStatusEl = document.getElementById('filter-status');
+    if (filterStatusEl) {
+        filterStatusEl.addEventListener('change', (e) => {
+            state.status = e.target.value;
+            state.page = 1;
+            fetchData();
+        });
+    }
+
     document.getElementById('filter-limit').addEventListener('change', (e) => {
         state.per_page = parseInt(e.target.value);
         state.page = 1;
@@ -583,9 +600,12 @@ function updateSortHeaders() {
 function clearFilters() {
     document.getElementById('filter-search').value = '';
     document.getElementById('filter-sponsor-status').value = '';
+    const filterStatusEl = document.getElementById('filter-status');
+    if (filterStatusEl) filterStatusEl.value = '1';
     document.getElementById('filter-limit').value = '25';
     state.search = '';
     state.sponsor_status = '';
+    state.status = '1';
     state.sort = 'name';
     state.dir = 'asc';
     state.per_page = 25;
@@ -608,6 +628,7 @@ function fetchData() {
         per_page: state.per_page,
         search: state.search,
         sponsor_status: state.sponsor_status,
+        status: state.status || '1',
         sort: state.sort,
         dir: state.dir
     });
