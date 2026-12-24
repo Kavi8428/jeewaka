@@ -413,6 +413,15 @@ const RepContextMenu = {
     show(e, rowData) {
         e.preventDefault();
         
+        const isInactive = parseInt(rowData.status) === 0;
+        const statusHtml = isInactive
+            ? `<button onclick="toggleRepStatus(${rowData.id}, 1, '${String(rowData.name || '').replace(/'/g, "\\'")}')" class="w-full text-left px-4 py-2 text-sm text-emerald-700 hover:bg-emerald-50 flex items-center gap-2">
+                  <i data-lucide="user-check" class="w-4 h-4"></i> Activate Rep
+               </button>`
+            : `<button onclick="toggleRepStatus(${rowData.id}, 0, '${String(rowData.name || '').replace(/'/g, "\\'")}')" class="w-full text-left px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+                  <i data-lucide="user-x" class="w-4 h-4"></i> Inactive Rep
+               </button>`;
+
         const deleteHtml = <?php echo $isAdmin ? 'true' : 'false'; ?> 
             ? `<div class="h-px bg-gray-100 my-1"></div>
                <button onclick="deleteRep(${rowData.id})" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 hover:text-red-700 flex items-center gap-2">
@@ -437,6 +446,7 @@ const RepContextMenu = {
             <button onclick="openSponsorsModal(${rowData.id}, '${rowData.name}')" class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2">
                 <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i> Sponsorships
             </button>
+            ${statusHtml}
             ${deleteHtml}
         `;
         
@@ -630,8 +640,11 @@ function renderTable() {
         lucide.createIcons();
     } else {
         state.data.forEach(rep => {
+            const isInactive = parseInt(rep.status) === 0;
             const tr = document.createElement('tr');
-            tr.className = "hover:bg-blue-50/50 transition-colors cursor-context-menu group";
+            tr.className = isInactive
+                ? "bg-rose-50/40 hover:bg-rose-50 transition-colors cursor-context-menu group"
+                : "hover:bg-blue-50/50 transition-colors cursor-context-menu group";
             tr.addEventListener('contextmenu', (e) => RepContextMenu.show(e, rep));
             
             let sponsorDueBadge = '';
@@ -644,7 +657,7 @@ function renderTable() {
 
             tr.innerHTML = `
                 <td class="px-6 py-4">
-                    <div class="font-bold text-gray-900">${rep.name}</div>
+                    <div class="font-bold text-gray-900">${rep.name} ${isInactive ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 rounded">Inactive</span>' : ''}</div>
                     <div class="text-[10px] font-bold text-blue-600 bg-blue-50 inline-block px-1.5 py-0.5 rounded mt-1 border border-blue-100">${rep.code}</div>
                 </td>
                 <td class="px-6 py-4 text-gray-700">
@@ -796,6 +809,27 @@ function deleteRep(id) {
 }
 
 // --- View Details Dialog ---
+
+async function toggleRepStatus(id, targetStatus, name) {
+    const label = targetStatus === 1 ? 'activate' : 'mark as inactive';
+    if (!confirm(`Are you sure you want to ${label} "${name || 'this rep'}"?`)) return;
+
+    try {
+        const res = await fetch('../api/medical-rep/status.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: parseInt(id), status: targetStatus })
+        });
+        const json = await res.json();
+        if (!json.success) {
+            alert(json.error || 'Failed to update rep status.');
+            return;
+        }
+        fetchData();
+    } catch (e) {
+        alert('Network error while updating rep status.');
+    }
+}
 
 function openViewModal(id) {
     openModal('modal-view');
