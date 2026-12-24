@@ -119,7 +119,7 @@ try {
          FROM medicine_brand m_b 
          JOIN medi_brand mb ON m_b.brand_id = mb.id 
          WHERE m_b.medicine_id = m.id) as brand_ids,
-        (SELECT mr.name 
+        (SELECT COALESCE(NULLIF(mr.code, ''), mr.name) 
          FROM rep_item ri 
          JOIN medi_rep mr ON ri.rep_id = mr.id 
          WHERE ri.medi_id = m.id LIMIT 1) as first_rep_name,
@@ -128,7 +128,8 @@ try {
          FROM rep_item ri 
          WHERE ri.medi_id = m.id) as rep_ids,
         IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) as total_qty,
-        (SELECT s.cost FROM stock s WHERE s.medicine_id = m.id ORDER BY s.created_at DESC LIMIT 1) as latest_cost
+        (SELECT s.cost FROM stock s WHERE s.medicine_id = m.id ORDER BY s.created_at DESC LIMIT 1) as latest_cost,
+        (SELECT gi.retail_price FROM grn_items gi WHERE gi.medi_id = m.id ORDER BY gi.id DESC LIMIT 1) as latest_retail_price
     FROM medicine m
     WHERE m.id IN (
         SELECT id FROM (
