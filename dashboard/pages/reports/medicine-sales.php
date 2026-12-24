@@ -370,8 +370,8 @@ $extraHead = '
         <thead>
           <tr>
             <th class="text-center sticky-col-idx" style="width: 44px; min-width: 44px; max-width: 44px;">#</th>
-            <th onclick="sortTable('brand_name')" class="sticky-col-brand" style="min-width: 170px;">Generic <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('generic_name')">Medicine Name <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('generic_name')" class="sticky-col-brand" style="min-width: 170px;">Medicine Name <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('brand_name')">Generic <i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('medi_rep')" class="text-center">Med Rep <i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('ws_price')" class="text-right">WS<i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('retail_price')" class="text-right">Retail<i class="fa-solid fa-sort sort-icon"></i></th>
@@ -756,8 +756,8 @@ function renderTable() {
     return `
       <tr class="cursor-pointer" onclick="openSoldHistoryModal(${item.medicine_id || item.id}, ${idx})" title="Click to view sold history">
         <td class="text-center text-slate-400 font-mono text-[11px] sticky-col-idx" style="width: 44px; min-width: 44px; max-width: 44px;">${idx + 1}</td>
-        <td class="font-bold text-slate-800 sticky-col-brand" style="min-width: 170px;">${item.brand_name}</td>
-        <td class="text-slate-600 font-medium">${item.generic_name}</td>
+        <td class="font-bold text-slate-800 sticky-col-brand" style="min-width: 170px;">${item.generic_name}</td>
+        <td class="text-slate-600 font-medium">${item.brand_name}</td>
         <td class="text-center"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium text-[11px]">${item.medi_rep}</span></td>
         <td class="text-right font-mono">${item.ws_price !== null && item.ws_price > 0 ? formatMoney(item.ws_price) : (canViewRevenue ? '-' : '***')}</td>
         <td class="text-right font-mono font-medium">${item.retail_price !== null && item.retail_price > 0 ? formatMoney(item.retail_price) : (canViewRevenue ? '-' : '***')}</td>
@@ -929,7 +929,7 @@ function exportReportToPDF() {
 
   // Table Data Mapping
   const headers = [
-    ['#', 'Generic', 'Medicine Name', 'Rep', 'WS (Rs)', 'Retail (Rs)', 'Cost PI', 'Qty', 'Gross (Rs)', 'Net Sale (Rs)', 'Discount', 'Total Cost', 'Net Profit', 'Margin']
+    ['#', 'Medicine Name', 'Generic', 'Rep', 'WS (Rs)', 'Retail (Rs)', 'Cost PI', 'Qty', 'Gross (Rs)', 'Net Sale (Rs)', 'Discount', 'Total Cost', 'Net Profit', 'Margin']
   ];
 
   const rows = filteredSalesData.map((item, i) => [
@@ -1025,8 +1025,8 @@ function exportReportToExcel() {
 
   const excelRows = filteredSalesData.map((item, idx) => ({
     '#': idx + 1,
-    'Generic': item.brand_name,
     'Medicine Name': item.generic_name,
+    'Generic': item.brand_name,
     'Medical Rep': item.medi_rep,
     'WS Price (Rs)': item.ws_price,
     'Retail Price (Rs)': item.retail_price,
@@ -1091,7 +1091,7 @@ function exportReportToCSV() {
   const fileName = `Jeewaka_Medicine_Sales_Report_${cleanFrom}_to_${cleanTo}.csv`;
 
   // Start with UTF-8 BOM so Excel opens it with proper characters and column recognition
-  let csv = "\uFEFF#,Generic,Medicine Name,Med Rep,WS Price (Rs),Retail Price (Rs),Bill P%,Final P%,Cost Per Item (Rs),Qty Sold,Gross Retail (Rs),Net Revenue (Rs),Discount (Rs),Total Cost (Rs),Net Profit (Rs),Margin %\n";
+  let csv = "\uFEFF#,Medicine Name,Generic,Med Rep,WS Price (Rs),Retail Price (Rs),Bill P%,Final P%,Cost Per Item (Rs),Qty Sold,Gross Retail (Rs),Net Revenue (Rs),Discount (Rs),Total Cost (Rs),Net Profit (Rs),Margin %\n";
 
   filteredSalesData.forEach((item, idx) => {
     const rowNum = idx + 1;
