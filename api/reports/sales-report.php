@@ -143,13 +143,13 @@ $summary = [
 
 while ($row = $result->fetch_assoc()) {
     $qtySold = (float)$row['qty_sold'];
-    $wsPrice = $row['ws_price'] !== null ? (float)$row['ws_price'] : 0.0;
-    $retailPrice = $row['latest_retail_price'] !== null ? (float)$row['latest_retail_price'] : 0.0;
+    $wsPrice = ($row['ws_price'] !== null ? (float)$row['ws_price'] : 0.0) / 2;
+    $retailPrice = ($row['latest_retail_price'] !== null ? (float)$row['latest_retail_price'] : 0.0) / 2;
     $billProfitP = $row['bill_profit_percent'] !== null ? (float)$row['bill_profit_percent'] : 0.0;
     $finalProfitP = $row['final_profit_percent'] !== null ? (float)$row['final_profit_percent'] : 0.0;
-    $costPI = $row['cost_per_item'] !== null ? (float)$row['cost_per_item'] : 0.0;
+    $costPI = ($row['cost_per_item'] !== null ? (float)$row['cost_per_item'] : 0.0) / 2;
     
-    $discountedSale = (float)$row['total_discounted_sale'];
+    $discountedSale = ((float)$row['total_discounted_sale']) / 2;
     $grossSale = $qtySold * $retailPrice;
     
     // If discountedSale is 0 but we have sales with retailPrice
