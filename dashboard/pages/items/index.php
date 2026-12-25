@@ -467,12 +467,36 @@ async function fetchTableData() {
     }
 }
 
+function showItemsToast(message, type = 'success') {
+    let container = document.getElementById('items-toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'items-toast-container';
+        container.className = 'fixed top-5 right-5 z-[9999] flex flex-col gap-2 pointer-events-none';
+        document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    const isErr = type === 'error';
+    toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs font-bold flex items-center gap-2 transition-all duration-200 ${
+        isErr ? 'bg-rose-600 text-white border-rose-700' : 'bg-emerald-600 text-white border-emerald-700'
+    }`;
+    toast.textContent = message;
+    container.appendChild(toast);
+    setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-x-2');
+        setTimeout(() => toast.remove(), 220);
+    }, 2500);
+}
+
 async function toggleMedicineStatus(medicineId, name, targetStatus) {
-    const actionText = targetStatus === 0 ? 'hide' : 'restore';
-    const confirmMsg = targetStatus === 0
-        ? `Hide "${name}" from the entire system?`
-        : `Restore "${name}" so it is active across the system again?`;
-    if (!confirm(confirmMsg)) return;
+    const actionText = targetStatus === 0 ? 'inactivate' : 'activate';
+    const row = document.querySelector(`#items-tbody tr[data-medicine-id="${medicineId}"]`);
+    const statusCell = row ? row.querySelector('.status-cell') : null;
+    const prevBtn = statusCell ? statusCell.querySelector('button') : null;
+    if (prevBtn) {
+        prevBtn.disabled = true;
+        prevBtn.classList.add('opacity-60', 'pointer-events-none');
+    }
 
     let basePath = window.location.pathname.includes('/pages/') ? '../../../' : '../';
     try {
@@ -483,12 +507,37 @@ async function toggleMedicineStatus(medicineId, name, targetStatus) {
         });
         const json = await res.json();
         if (!json.success) {
-            alert(json.error || `Failed to ${actionText} medicine`);
+            if (prevBtn) {
+                prevBtn.disabled = false;
+                prevBtn.classList.remove('opacity-60', 'pointer-events-none');
+            }
+            showItemsToast(json.error || `Failed to ${actionText} medicine`, 'error');
             return;
         }
-        fetchTableData();
+
+        const item = tableData.find(x => parseInt(x.id) === parseInt(medicineId));
+        if (item) item.status = targetStatus;
+
+        if (row) {
+            row.className = targetStatus === 0
+                ? 'bg-rose-50/40 hover:bg-rose-50 transition-colors cursor-context-menu group'
+                : 'hover:bg-blue-50/50 transition-colors cursor-context-menu group';
+        }
+        if (statusCell && canManageStatus) {
+            const nextStatus = targetStatus === 1 ? 0 : 1;
+            const safeName = JSON.stringify(name || '').replace(/"/g, '&quot;');
+            statusCell.innerHTML = targetStatus === 1
+                ? `<button type="button" onclick="event.stopPropagation(); toggleMedicineStatus(${medicineId}, ${safeName}, ${nextStatus})" title="Click to mark as Inactive" class="px-2.5 py-1 bg-green-50 hover:bg-green-100 text-green-700 rounded-full text-xs font-bold border border-green-200 cursor-pointer transition-colors">Active</button>`
+                : `<button type="button" onclick="event.stopPropagation(); toggleMedicineStatus(${medicineId}, ${safeName}, ${nextStatus})" title="Click to mark as Active" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-full text-xs font-bold border border-rose-200 cursor-pointer transition-colors">Inactive</button>`;
+        }
+
+        showItemsToast(json.message || `${name} marked as ${targetStatus === 0 ? 'Inactive' : 'Active'}`, 'success');
     } catch (e) {
-        alert(`Network error while trying to ${actionText} medicine.`);
+        if (prevBtn) {
+            prevBtn.disabled = false;
+            prevBtn.classList.remove('opacity-60', 'pointer-events-none');
+        }
+        showItemsToast(`Network error while trying to ${actionText} medicine.`, 'error');
     }
 }
 
@@ -537,7 +586,7 @@ function renderTable(data) {
         }
 
         html += `
-        <tr class="${rowClass}" data-index="${index}">
+        <tr class="${rowClass}" data-index="${index}" data-medicine-id="${item.id}">
             <td class="px-6 py-4">
                 <div class="font-bold text-gray-900 group-hover:text-blue-700 transition-colors">${item.name}</div>
             </td>
@@ -559,7 +608,7 @@ function renderTable(data) {
             <td class="px-6 py-4 text-right font-bold text-emerald-700">
                 ${parseFloat(item.latest_retail_price || 0) > 0 ? parseFloat(item.latest_retail_price).toFixed(2) : '-'}
             </td>
-            <td class="px-6 py-4 text-center">
+            <td class="px-6 py-4 text-center status-cell">
                 ${statusBadge}
             </td>
         </tr>`;
