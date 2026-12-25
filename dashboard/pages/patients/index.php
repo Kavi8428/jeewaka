@@ -31,9 +31,9 @@ $isAdmin = (isset($userRole) && strtolower($userRole) === 'admin');
         <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">Gender</label>
             <select id="filter-gender" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-blue-500 focus:border-blue-500">
-                <option value="0">All Genders</option>
-                <option value="1">Male</option>
-                <option value="2">Female</option>
+                <option value="all">All Genders</option>
+                <option value="0">Male</option>
+                <option value="1">Female</option>
             </select>
         </div>
         <div>
@@ -322,7 +322,7 @@ let state = {
     page: 1,
     per_page: 20,
     search: '',
-    gender: 0,
+    gender: 'all',
     status: '1',
     has_visits: 'all',
     sort: 'created_at',
@@ -446,11 +446,12 @@ function toggleSort(col) {
 
 function clearFilters() {
     document.getElementById('filter-search').value = '';
-    document.getElementById('filter-gender').value = '0';
-    document.getElementById('filter-dob').value = '';
+    document.getElementById('filter-gender').value = 'all';
     document.getElementById('filter-visits').value = 'all';
+    const statusEl = document.getElementById('filter-status');
+    if (statusEl) statusEl.value = '1';
     
-    state = { ...state, search: '', gender: 0, dob: '', has_visits: 'all', page: 1 };
+    state = { ...state, search: '', gender: 'all', status: '1', dob: '', has_visits: 'all', page: 1 };
     loadPatients();
 }
 
@@ -598,7 +599,7 @@ function viewPatient(id) {
                 document.getElementById('panel-id').innerText = 'Patient ID: #' + p.id;
                 document.getElementById('panel-avatar').innerText = p.name ? p.name.charAt(0).toUpperCase() : 'P';
                 document.getElementById('panel-dob').innerText = formatDOB(p.dob) + ` (${calculateAge(p.dob)} yrs)`;
-                document.getElementById('panel-gender').innerText = p.gender == 1 ? 'Male' : (p.gender == 2 ? 'Female' : 'Unknown');
+                document.getElementById('panel-gender').innerText = p.gender == 0 ? 'Male' : (p.gender == 1 ? 'Female' : 'Unknown');
                 document.getElementById('panel-tel').innerText = p.tel || '-';
                     const nfcEl = document.getElementById('panel-nfc');
                     if (p.loyalty_card_number && canTogglePatientStatus) {
