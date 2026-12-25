@@ -58,7 +58,7 @@ if ($stock_status === 'in_stock') {
 
 // Expiry filter
 if ($expiry_filter === 'expired') {
-    $where[] = "EXISTS (SELECT 1 FROM stock s WHERE s.medicine_id = m.id AND s.expire_date IS NOT NULL AND s.expire_date < CURDATE() AND s.quantity > 0)";
+    $where[] = "EXISTS (SELECT 1 FROM stock s WHERE s.medicine_id = m.id AND s.expire_date IS NOT NULL AND s.expire_date > '1970-01-01' AND s.expire_date < CURDATE() AND s.quantity > 0)";
 } elseif ($expiry_filter === 'expiring_30') {
     $where[] = "EXISTS (SELECT 1 FROM stock s WHERE s.medicine_id = m.id AND s.expire_date IS NOT NULL AND s.expire_date >= CURDATE() AND s.expire_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY) AND s.quantity > 0)";
 } elseif ($expiry_filter === 'expiring_60') {
@@ -106,6 +106,7 @@ try {
                 WHERE m3.status = 1
                   AND s3.quantity > 0 
                   AND s3.expire_date IS NOT NULL 
+                  AND s3.expire_date > '1970-01-01'
                   AND s3.expire_date < CURDATE()
             ) as expired_count
         FROM medicine m
@@ -164,8 +165,8 @@ try {
         IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) as total_qty,
         (SELECT s.cost FROM stock s WHERE s.medicine_id = m.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) as latest_cost,
         COALESCE(
-            (SELECT gi.expire_date FROM grn_items gi WHERE gi.medi_id = m.id AND gi.expire_date IS NOT NULL AND gi.expire_date > '1970-01-01' ORDER BY gi.id DESC LIMIT 1),
-            (SELECT MIN(s.expire_date) FROM stock s WHERE s.medicine_id = m.id AND s.quantity > 0 AND s.expire_date IS NOT NULL AND s.expire_date > '1970-01-01')
+            (SELECT MIN(s.expire_date) FROM stock s WHERE s.medicine_id = m.id AND s.quantity > 0 AND s.expire_date IS NOT NULL AND s.expire_date > '1970-01-01'),
+            (SELECT gi.expire_date FROM grn_items gi WHERE gi.medi_id = m.id AND gi.expire_date IS NOT NULL AND gi.expire_date > '1970-01-01' ORDER BY gi.id DESC LIMIT 1)
         ) as nearest_expiry,
         (SELECT gi.retail_price FROM grn_items gi WHERE gi.medi_id = m.id ORDER BY gi.id DESC LIMIT 1) as latest_retail_price,
         (SELECT gi.pack_size FROM grn_items gi WHERE gi.medi_id = m.id ORDER BY gi.id DESC LIMIT 1) as latest_pack_size,

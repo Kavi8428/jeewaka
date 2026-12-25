@@ -15,7 +15,7 @@ $per_page = isset($_GET['per_page']) ? max(1, (int)$_GET['per_page']) : 20;
 $offset = ($page - 1) * $per_page;
 
 $search = isset($_GET['search']) ? trim($_GET['search']) : '';
-$gender = isset($_GET['gender']) ? (int)$_GET['gender'] : 0;
+$gender = isset($_GET['gender']) ? trim($_GET['gender']) : 'all';
 $date_from = isset($_GET['date_from']) ? trim($_GET['date_from']) : '';
 $date_to = isset($_GET['date_to']) ? trim($_GET['date_to']) : '';
 $dob_from = isset($_GET['dob_from']) ? trim($_GET['dob_from']) : '';
@@ -59,9 +59,9 @@ if ($search !== '') {
     $types .= "ssss";
 }
 
-if ($gender > 0) {
+if ($gender === '0' || $gender === '1') {
     $where[] = "p.gender = ?";
-    $params[] = $gender;
+    $params[] = (int)$gender;
     $types .= "i";
 }
 
