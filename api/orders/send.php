@@ -85,8 +85,23 @@ function getRepId($conn, $nameOrId, &$cache) {
     return 1; // fallback
 }
 
-// Prepare statement for insertion
-$stmt = $conn->prepare("
+// Wrap in transaction so editing a month replaces its forecast atomically
+$conn->begin_transaction();
+
+try {
+    // Delete existing forecast rows for this month before inserting the updated list
+    $delStmt = $conn->prepare("DELETE FROM order_forecast WHERE order_month = ?");
+    if (!$delStmt) {
+        throw new Exception('Database delete prepare failed: ' . $conn->error);
+    }
+    $delStmt->bind_param("s", $orderMonth);
+    if (!$delStmt->execute()) {
+        throw new Exception('Database delete failed: ' . $delStmt->error);
+    }
+    $delStmt->close();
+
+    // Prepare statement for insertion
+    $stmt = $conn->prepare("
     INSERT INTO order_forecast (
         medicine_id, 
         rep_id, 
@@ -113,10 +128,9 @@ $stmt = $conn->prepare("
     )
 ");
 
-if (!$stmt) {
-    echo json_encode(['success' => false, 'error' => 'Database prepare failed: ' . $conn->error]);
-    exit;
-}
+    if (!$stmt) {
+        throw new Exception('Database prepare failed: ' . $conn->error);
+    }
 
 $insertedCount = 0;
 
@@ -185,18 +199,28 @@ foreach ($rows as $row) {
         $rowMonth
     );
     
-    if ($stmt->execute()) {
+        if (!$stmt->execute()) {
+            throw new Exception('Database insert failed: ' . $stmt->error);
+        }
         $insertedCount++;
     }
+
+    $stmt->close();
+    $conn->commit();
+    $conn->close();
+
+    echo json_encode([
+        'success' => true,
+        'message' => "Successfully saved $insertedCount forecast item(s) for $orderMonth",
+        'count' => $insertedCount,
+        'order_month' => $orderMonth
+    ]);
+} catch (Exception $e) {
+    $conn->rollback();
+    $conn->close();
+    echo json_encode([
+        'success' => false,
+        'error' => $e->getMessage()
+    ]);
 }
-
-$stmt->close();
-$conn->close();
-
-echo json_encode([
-    'success' => true,
-    'message' => "Successfully saved $insertedCount forecast item(s) for $orderMonth",
-    'count' => $insertedCount,
-    'order_month' => $orderMonth
-]);
 ?>
