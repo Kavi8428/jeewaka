@@ -94,8 +94,10 @@ if ($stmtPs) {
     $stmtPs->close();
 }
 
-// 4. Check if cashier record exists
-$stmtCheck = $conn->prepare("SELECT id FROM cashier WHERE medical_session_id = ? LIMIT 1");
+// 4. Atomic check + update/insert inside a transaction to prevent duplicate cashier rows
+$conn->begin_transaction();
+try {
+    $stmtCheck = $conn->prepare("SELECT id FROM cashier WHERE medical_session_id = ? LIMIT 1 FOR UPDATE");
 $stmtCheck->bind_param("i", $medicalSessionId);
 $stmtCheck->execute();
 $resCheck = $stmtCheck->get_result();
@@ -182,6 +184,11 @@ if ($rowCheck = $resCheck->fetch_assoc()) {
     $stmtIns->close();
 }
 
-$stmtCheck->close();
+    $stmtCheck->close();
+    $conn->commit();
+} catch (Throwable $e) {
+    $conn->rollback();
+    echo json_encode(["status" => "error", "message" => $e->getMessage()]);
+}
 $conn->close();
 ?>

@@ -2513,7 +2513,11 @@ if (isset($_SESSION["user_id"])) {
         }
     });
 
+    let isSubmittingPayment = false;
+
     function submitForm() {
+        if (isSubmittingPayment) return;
+        const submitBtn = document.getElementById('submitBtn');
         const userCode = '<?php echo $userCode?>';
         var card = document.getElementById('cardInput').value / 2;
         var serialNumber = document.getElementById('serialNumber').value;
@@ -2576,32 +2580,41 @@ if (isset($_SESSION["user_id"])) {
 
         //console.log('updating data' , data);
 
+        if (doctor == '' || doctor == 'SELECT') {
+            alert('PLEASE SELECT DOCTOR BEFORE SUBMIT THE DATA');
+            return;
+        } else if (jmcInput == 0 || jmcInput < 0 || jmcInput == '') {
+            alert('PLEASE FILL JMC BEFORE SUBMIT THE DATA');
+            return;
+        }
+
+        isSubmittingPayment = true;
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+
         var xhr = new XMLHttpRequest();
         xhr.open('POST', './attributes/updatePatient.php', true);
         xhr.setRequestHeader('Content-Type', 'application/json');
         xhr.onreadystatechange = function() {
             if (xhr.readyState === XMLHttpRequest.DONE) {
                 if (xhr.status === 200) {
-                    // Handle successful response from PHP script
-                    console.log(xhr.responseText);
-                    // You can process the response here if needed
                     location.reload();
                 } else {
-                    // Handle errors
+                    isSubmittingPayment = false;
+                    if (typeof updateSaveButtonState === 'function') updateSaveButtonState();
                     console.error('Error:', xhr.status);
+                    alert('Failed to save payment. Please try again.');
                 }
             }
         };
-
-        if(doctor=='' || doctor == 'SELECT'){
-            alert('PLEASE SELECT DOCTOR BEFORE SUBMIT THE DATA')
-        }
-        if(jmcInput == 0 || jmcInput < 0 || jmcInput == ''){
-            alert('PLEASE FILL JMC BEFORE SUBMIT THE DATA')
-        }
-        else{
-            xhr.send(JSON.stringify(data));
-        }
+        xhr.onerror = function() {
+            isSubmittingPayment = false;
+            if (typeof updateSaveButtonState === 'function') updateSaveButtonState();
+            alert('Network error while saving payment.');
+        };
+        xhr.send(JSON.stringify(data));
 
 
         // Now 'data' object contains the values of your form inputs
