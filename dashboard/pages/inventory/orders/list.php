@@ -875,7 +875,7 @@ function calcForecastRow(r) {
   const bb = parseFloat(document.getElementById(`f_bb_${r}`).value) || 0;
   const mrb = parseFloat(document.getElementById(`f_mrb_${r}`).value) || 0;
 
-  const totalItems = ps * pq;
+  const totalItems = oq * ps;
   document.getElementById(`f_ti_${r}`).value = totalItems > 0 ? totalItems : '';
 
   const bbp = totalItems > 0 ? ((bb / totalItems) * 100).toFixed(0) : 0;
