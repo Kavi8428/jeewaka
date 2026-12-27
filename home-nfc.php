@@ -1164,8 +1164,10 @@ function populateInputFields(historyData) {
     //<-----Populate hidden fields start-------->
     document.getElementById('hideName').value = (latestVisit.name || '').toUpperCase();
     document.getElementById('tel').value = latestVisit.tel;
-    document.getElementById('hideAllergies').value = latestVisit.allergies || '';
-    document.getElementById('hidePastMediHis').value = latestVisit.medicalHistory || '';
+    const selectedAllergiesText = getSelectedOptions(document.getElementById('allergies')).join(', ');
+    const selectedMediHisText = getSelectedOptions(document.getElementById('medicalHistory')).join(', ');
+    document.getElementById('hideAllergies').value = selectedAllergiesText || latestVisit.allergies || '';
+    document.getElementById('hidePastMediHis').value = selectedMediHisText || latestVisit.medicalHistory || '';
     document.getElementById('hideBday').value = `${latestVisit.dob}   ( ${latestVisit.sex === '1' ? 'F' : 'M'} )  ${formattedDate} ${rt}`;
     document.getElementById('hideAge').value = `${years} Y ${months} M      ${getSelectedDoctorCode()}`;
     document.getElementById('hideTel').value = latestVisit.tel;
@@ -1674,8 +1676,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
         document.getElementById('hideName').value = (patient.name || '').toUpperCase();
         document.getElementById('hideTel').value = patient.tel || '';
-        document.getElementById('hideAllergies').value = patient.allergies || '';
-        document.getElementById('hidePastMediHis').value = patient.medicalHistory || '';
+        const selectedAllergiesText = getSelectedOptions(document.getElementById('allergies')).join(', ');
+        const selectedMediHisText = getSelectedOptions(document.getElementById('medicalHistory')).join(', ');
+        document.getElementById('hideAllergies').value = selectedAllergiesText || patient.allergies || '';
+        document.getElementById('hidePastMediHis').value = selectedMediHisText || patient.medicalHistory || '';
         document.getElementById('hideBday').value = `${patient.dob}   ( ${sexLabel} )  ${formattedDate}  ${rt}`;
         
         if (patient.dob) {
