@@ -927,7 +927,7 @@ function getSelectedOptions(selectElement) {
     const selectedOptions = [];
     for (let i = 0; i < selectElement.options.length; i++) {
         if (selectElement.options[i].selected) {
-            selectedOptions.push(selectElement.options[i].value);
+            selectedOptions.push(selectElement.options[i].text);
         }
     }
     return selectedOptions;
@@ -1167,7 +1167,7 @@ function populateInputFields(historyData) {
     document.getElementById('hideAllergies').value = latestVisit.allergies || '';
     document.getElementById('hidePastMediHis').value = latestVisit.medicalHistory || '';
     document.getElementById('hideBday').value = `${latestVisit.dob}   ( ${latestVisit.sex === '1' ? 'F' : 'M'} )  ${formattedDate} ${rt}`;
-    document.getElementById('hideAge').value = `${years} Y ${months} M      ${document.getElementById('doctor').value}`;
+    document.getElementById('hideAge').value = `${years} Y ${months} M      ${getSelectedDoctorCode()}`;
     document.getElementById('hideTel').value = latestVisit.tel;
     //<-----------Populate hidden fields end-------------->
 }
@@ -1306,7 +1306,14 @@ function formatDate(dateString) {
     fetchDoctors();
 
     // Function to populate select options
-    function populateSelectOptions(data) {
+    function getSelectedDoctorCode() {
+    const doctorSelect = document.getElementById('doctor');
+    if (!doctorSelect || doctorSelect.selectedIndex < 0) return '';
+    const selectedOption = doctorSelect.options[doctorSelect.selectedIndex];
+    return selectedOption && selectedOption.value ? selectedOption.text : '';
+}
+
+function populateSelectOptions(data) {
     var selectElement = document.getElementById("doctor");
     var docNameInput = document.getElementById("docName");
 
@@ -1396,7 +1403,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var oppointment = document.getElementById('oppointment').value;
 
         var age = document.getElementById('age').value;
-        document.getElementById('hideAge').value = age.trim() +'                  '+ docName;
+        document.getElementById('hideAge').value = age.trim() +'                  '+ getSelectedDoctorCode();
 
         var name = document.getElementById('name').value.trim().replace(/\s+/g, ' ').toUpperCase();
         document.getElementById('name').value = name;
@@ -1673,9 +1680,9 @@ document.addEventListener('DOMContentLoaded', function() {
         
         if (patient.dob) {
              const { years, months } = calculateAge(patient.dob);
-             document.getElementById('hideAge').value = `${years} Y ${months} M      ${document.getElementById('doctor').value}`;
+             document.getElementById('hideAge').value = `${years} Y ${months} M      ${getSelectedDoctorCode()}`;
         } else {
-             document.getElementById('hideAge').value = `      ${document.getElementById('doctor').value}`;
+             document.getElementById('hideAge').value = `      ${getSelectedDoctorCode()}`;
         }
         // ========================================
 
