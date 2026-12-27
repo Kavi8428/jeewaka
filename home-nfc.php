@@ -927,7 +927,7 @@ function getSelectedOptions(selectElement) {
     const selectedOptions = [];
     for (let i = 0; i < selectElement.options.length; i++) {
         if (selectElement.options[i].selected) {
-            selectedOptions.push(selectElement.options[i].value);
+            selectedOptions.push(selectElement.options[i].text);
         }
     }
     return selectedOptions;
