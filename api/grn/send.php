@@ -54,7 +54,18 @@ try {
         foreach ($items as $item) {
             $mediId = (int)$item['medi_id'];
             $mediRepId = !empty($item['medi_rep_id']) ? (int)$item['medi_rep_id'] : null;
-            $expireDate = $conn->real_escape_string($item['expire_date']);
+            $rawExpire = isset($item['expire_date']) ? trim((string)$item['expire_date']) : '';
+            $expireDate = '1970-01-01';
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawExpire)) {
+                $expireDate = $rawExpire;
+            } elseif (preg_match('/^(\d{1,2})\/(\d{2})$/', $rawExpire, $m)) {
+                $expMonth = (int)$m[1];
+                $expYear = 2000 + (int)$m[2];
+                if ($expMonth >= 1 && $expMonth <= 12) {
+                    $expireDate = date('Y-m-t', strtotime(sprintf('%04d-%02d-01', $expYear, $expMonth)));
+                }
+            }
+            $expireDate = $conn->real_escape_string($expireDate);
             $tc = (float)$item['tc'];
             $packSize = (float)$item['pack_size'];
             $packQt = (float)$item['pack_qt'];

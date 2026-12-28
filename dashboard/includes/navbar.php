@@ -13,6 +13,21 @@
           <span class="self-center text-lg font-bold whitespace-nowrap text-gray-800">JEEWAKA MEDICAL</span>
         </a>
       </div>
+      <!-- Quick Screen Switcher -->
+      <div class="hidden md:flex items-center gap-1.5 bg-gray-50 p-1 rounded-xl border border-gray-200/80">
+        <a href="../home-nfc.php" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-700 hover:text-blue-700 hover:bg-white hover:shadow-sm transition-all">
+          <i data-lucide="clipboard-plus" class="w-4 h-4 text-blue-600"></i>
+          <span>Registration</span>
+        </a>
+        <a href="../pharmacy.php" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-700 hover:text-emerald-700 hover:bg-white hover:shadow-sm transition-all">
+          <i data-lucide="pill" class="w-4 h-4 text-emerald-600"></i>
+          <span>Pharmacy</span>
+        </a>
+        <a href="../payment.php" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-700 hover:text-amber-700 hover:bg-white hover:shadow-sm transition-all">
+          <i data-lucide="banknote" class="w-4 h-4 text-amber-600"></i>
+          <span>Cashier</span>
+        </a>
+      </div>
       <div class="flex items-center gap-3">
         <div class="hidden sm:flex items-center text-sm font-medium text-gray-700 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
           <i data-lucide="user" class="w-4 h-4 mr-2 text-gray-500"></i>

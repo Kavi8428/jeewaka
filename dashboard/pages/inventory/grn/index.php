@@ -1372,17 +1372,22 @@ function calculateGrandTotal() {
 
 // Convert MM/YY to YYYY-MM-DD (last day of month)
 function parseExpiry(val) {
-  if(!val || val.length !== 5) return null;
-  const [mm, yy] = val.split('/');
-  if(!mm || !yy) return null;
-  const year = 2000 + parseInt(yy);
-  const month = parseInt(mm);
+  if (!val) return null;
+  const trimmed = String(val).trim();
+  const match = trimmed.match(/^(\d{2})\/(\d{2})$/);
+  if (!match) return null;
+  const month = parseInt(match[1], 10);
+  const year = 2000 + parseInt(match[2], 10);
+  if (month < 1 || month > 12) return null;
   // Get last day of month
   const d = new Date(year, month, 0);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+let isSavingGrn = false;
+
 async function saveGrn(mrStatus) {
+  if (isSavingGrn) return;
   const inv = document.getElementById('dlgInvoice').value.trim();
   const comp = document.getElementById('dlgCompany').value;
   const grnDate = document.getElementById('dlgDate').value;
@@ -1467,6 +1472,20 @@ async function saveGrn(mrStatus) {
     }
   }
   
+  isSavingGrn = true;
+  const saveMenuBtn = document.getElementById('saveMenuBtn');
+  const saveMenuDropdown = document.getElementById('saveMenuDropdown');
+  const dialogEl = document.querySelector('#grnDialog .grn-dialog');
+  const originalBtnHtml = saveMenuBtn ? saveMenuBtn.innerHTML : '';
+
+  if (saveMenuDropdown) saveMenuDropdown.classList.add('hidden');
+  if (saveMenuBtn) {
+    saveMenuBtn.disabled = true;
+    saveMenuBtn.classList.add('opacity-60', 'cursor-not-allowed');
+    saveMenuBtn.innerHTML = 'Saving...';
+  }
+  if (dialogEl) dialogEl.style.pointerEvents = 'none';
+
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -1482,6 +1501,14 @@ async function saveGrn(mrStatus) {
     }
   } catch(err) {
     alert("Network error.");
+  } finally {
+    isSavingGrn = false;
+    if (saveMenuBtn) {
+      saveMenuBtn.disabled = false;
+      saveMenuBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+      saveMenuBtn.innerHTML = originalBtnHtml;
+    }
+    if (dialogEl) dialogEl.style.pointerEvents = '';
   }
 }
 
@@ -1719,13 +1746,27 @@ async function submitMrbReceipt(e) {
 
 function formatExpiryDate(input, event) {
   // Allow normal deletion without re-adding slash
-  if (event && event.inputType && event.inputType.startsWith('delete')) return;
+  if (event && event.inputType && event.inputType.startsWith('delete')) {
+    input.classList.remove('border-red-500', 'bg-red-50', 'text-red-700');
+    return;
+  }
   
   let val = input.value.replace(/\D/g, ''); // keep only digits
+  if (val.length >= 2) {
+    const mm = parseInt(val.substring(0, 2), 10);
+    if (mm < 1 || mm > 12) {
+      input.classList.add('border-red-500', 'bg-red-50', 'text-red-700');
+      alert('Invalid month! Please enter a valid month (01 - 12).');
+      input.value = '';
+      input.classList.remove('border-red-500', 'bg-red-50', 'text-red-700');
+      return;
+    }
+  }
   if (val.length > 2) {
     val = val.substring(0, 2) + '/' + val.substring(2, 4);
   }
   input.value = val;
+  input.classList.remove('border-red-500', 'bg-red-50', 'text-red-700');
 }
 
 </script>

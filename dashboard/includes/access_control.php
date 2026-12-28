@@ -25,6 +25,7 @@ function get_all_permissions_catalog(): array {
             'page:reports/doctor'        => ['name' => 'Doctor Activity Reports', 'desc' => 'Doctor consultation and billing reports'],
             'page:reports/pending-mr-bonus' => ['name' => 'Pending MR Bonus Report', 'desc' => 'View pending and partial medical rep bonus balances across GRNs'],
             'page:reports/not-paid'         => ['name' => 'Patient Not Paid Ledger', 'desc' => 'View patient unpaid balances, credit history, and settlement ledger'],
+            'page:reports/pharmacy-removals'=> ['name' => 'Pharmacy Item Removals Report', 'desc' => 'View audit report of items removed from billed pharmacy prescriptions'],
             'page:pharmacy'              => ['name' => 'Pharmacy Dispensing Terminal', 'desc' => 'Access standalone pharmacy prescription dispensing UI'],
             'page:payment'               => ['name' => 'Cashier & Billing Terminal', 'desc' => 'Access standalone cashier billing and receipt settlement UI']
         ],
@@ -39,7 +40,8 @@ function get_all_permissions_catalog(): array {
             'action:users_manage'        => ['name' => 'Create / Edit System Users', 'desc' => 'Create new staff logins, update roles, or delete users'],
             'action:settings_manage'     => ['name' => 'Modify Clinic Settings', 'desc' => 'Update clinic details, payment methods, and master catalogs'],
             'action:system_purge'        => ['name' => 'Database Refresh & Purge', 'desc' => 'Perform database purges and reset operations'],
-            'action:view_revenue'        => ['name' => 'See Company Revenue Figures', 'desc' => 'Allow viewing financial earnings, revenue statistics, and monetary reports across all dashboards and reports']
+            'action:view_revenue'        => ['name' => 'See Company Revenue Figures', 'desc' => 'Allow viewing financial earnings, revenue statistics, and monetary reports across all dashboards and reports'],
+            'action:pharmacy_remove_item'=> ['name' => 'Approve Pharmacy Item Removal', 'desc' => 'Authorize removing medicines from unsettled billed prescriptions and restoring stock']
         ],
         'Entity Status Management' => [
             'action:status_patients'     => ['name' => 'Activate / Inactivate Patients', 'desc' => 'Toggle patients (and their NFC loyalty cards) between Active, Inactive, or Lost'],
@@ -75,9 +77,11 @@ function get_default_permissions_for(string $role, string $department): array {
             'page:inventory/orders',
             'page:reports/medicine-sales',
             'page:reports/pending-mr-bonus',
+            'page:reports/pharmacy-removals',
             'page:pharmacy',
             'page:register',
             'action:grn_create',
+            'action:pharmacy_remove_item',
             'action:view_revenue'
         ];
     }
@@ -226,6 +230,8 @@ function get_effective_permissions(int $roleId, int $departmentId, ?string $role
             if ($res && $res->num_rows > 0) {
                 $hasExplicitRegisterRule = false;
                 $hasExplicitRevenueRule = false;
+                $hasExplicitRemovalsReportRule = false;
+                $hasExplicitRemoveItemRule = false;
                 $allowed = [];
                 while ($row = $res->fetch_assoc()) {
                     if ($row['permission_slug'] === 'page:register') {
@@ -233,6 +239,12 @@ function get_effective_permissions(int $roleId, int $departmentId, ?string $role
                     }
                     if ($row['permission_slug'] === 'action:view_revenue') {
                         $hasExplicitRevenueRule = true;
+                    }
+                    if ($row['permission_slug'] === 'page:reports/pharmacy-removals') {
+                        $hasExplicitRemovalsReportRule = true;
+                    }
+                    if ($row['permission_slug'] === 'action:pharmacy_remove_item') {
+                        $hasExplicitRemoveItemRule = true;
                     }
                     if ((int)$row['is_allowed'] === 1) {
                         $allowed[] = $row['permission_slug'];
@@ -248,6 +260,12 @@ function get_effective_permissions(int $roleId, int $departmentId, ?string $role
                 }
                 if (!$hasExplicitRevenueRule && in_array('action:view_revenue', $defaultRules, true)) {
                     $allowed[] = 'action:view_revenue';
+                }
+                if (!$hasExplicitRemovalsReportRule && (in_array('*', $defaultRules, true) || in_array('page:reports/pharmacy-removals', $defaultRules, true))) {
+                    $allowed[] = 'page:reports/pharmacy-removals';
+                }
+                if (!$hasExplicitRemoveItemRule && (in_array('*', $defaultRules, true) || in_array('action:pharmacy_remove_item', $defaultRules, true))) {
+                    $allowed[] = 'action:pharmacy_remove_item';
                 }
 
                 return $allowed;

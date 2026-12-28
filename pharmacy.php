@@ -496,6 +496,9 @@ if (isset($_SESSION["user_id"])) {
         .btn-addrow { background-color: #16a34a; }
         .btn-addrow:hover { background-color: #15803d; }
 
+        .btn-remove-billed { background-color: #d97706; }
+        .btn-remove-billed:hover { background-color: #b45309; }
+
         /* Row Delete Button Styling */
         .btn-row-delete {
             display: inline-flex;
@@ -798,6 +801,107 @@ if (isset($_SESSION["user_id"])) {
             <button class="btn-action btn-print" id="p&s" onclick="printANDsave()">SALE PRINT</button>
             <button class="btn-action btn-clear" id="clear">CLEAR</button>
             <button class="btn-action btn-addrow" onclick="addNewRow()">ADD ROW</button>
+            <button class="btn-action btn-remove-billed" type="button" onclick="openRemoveBilledModal()">REMOVE BILLED ITEM</button>
+        </div>
+    </div>
+
+    <!-- Remove Billed Item Modal (ONLY Unsettled Bills pending Cashier) -->
+    <div id="removeBilledModal" style="display:none; position:fixed; inset:0; z-index:2000; background:rgba(15,23,42,0.65); backdrop-filter:blur(2px); align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#fff; border-radius:12px; width:100%; max-width:980px; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 25px 50px -12px rgba(0,0,0,0.3);">
+            <!-- Header -->
+            <div style="background:linear-gradient(135deg,#b45309,#d97706); color:#fff; padding:14px 20px; display:flex; align-items:center; justify-content:space-between;">
+                <div>
+                    <h3 style="margin:0; font-size:1.05rem; font-weight:700;">Remove Item from Billed Prescription</h3>
+                    <p style="margin:2px 0 0; font-size:0.75rem; opacity:0.9;">Showing only <strong>unsettled bills</strong> (pending Cashier). Cashier-settled bills are hidden and locked.</p>
+                </div>
+                <button type="button" onclick="closeRemoveBilledModal()" style="background:none; border:none; color:#fff; font-size:1.6rem; cursor:pointer; line-height:1;">&times;</button>
+            </div>
+
+            <!-- Body -->
+            <div style="padding:16px 20px; overflow-y:auto; flex:1; background:#f8fafc;">
+                <!-- Search & Date Filter -->
+                <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:14px;">
+                    <input type="date" id="rbDate" value="<?php echo date('Y-m-d'); ?>" onchange="loadUnsettledBills()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">
+                    <input type="text" id="rbSearch" placeholder="Search Serial # or Patient Name..." oninput="debounceLoadUnsettledBills()" style="flex:1; min-width:180px; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">
+                    <button type="button" onclick="loadUnsettledBills()" style="padding:6px 14px; background:#0f766e; color:#fff; border:none; border-radius:6px; font-size:0.82rem; font-weight:600; cursor:pointer;">Refresh</button>
+                </div>
+
+                <!-- Two-column layout: List & Details -->
+                <div style="display:grid; grid-template-columns:1fr 1.5fr; gap:14px;">
+                    <!-- Left: Unsettled Bills List -->
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; display:flex; flex-direction:column; max-height:420px;">
+                        <div style="padding:8px 12px; background:#f1f5f9; border-bottom:1px solid #e2e8f0; font-size:0.75rem; font-weight:700; color:#475569; text-transform:uppercase;">
+                            Unsettled Billed Serials (<span id="rbBillCount">0</span>)
+                        </div>
+                        <div id="rbBillsList" style="overflow-y:auto; flex:1; divide-y:#f1f5f9;">
+                            <div style="padding:20px; text-align:center; color:#94a3b8; font-size:0.85rem;">Loading...</div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Selected Bill Items -->
+                    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; display:flex; flex-direction:column; max-height:420px;">
+                        <div style="padding:10px 14px; background:#f1f5f9; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <div id="rbDetailTitle" style="font-size:0.9rem; font-weight:700; color:#0f172a;">Select a bill from the left</div>
+                                <div id="rbDetailSub" style="font-size:0.74rem; color:#64748b;">Only items from unsettled bills can be removed with Admin approval.</div>
+                            </div>
+                            <button type="button" id="rbReprintBtn" onclick="reprintUpdatedBill()" style="display:none; padding:5px 12px; background:#2563eb; color:#fff; border:none; border-radius:6px; font-size:0.75rem; font-weight:700; cursor:pointer;">Re-print Updated Receipt</button>
+                        </div>
+                        <div id="rbFeedback" style="display:none; margin:10px 14px 0; padding:8px 12px; border-radius:6px; font-size:0.8rem; font-weight:600;"></div>
+                        <div id="rbItemsContainer" style="overflow-y:auto; flex:1; padding:10px 14px;">
+                            <div style="padding:36px 10px; text-align:center; color:#94a3b8; font-size:0.85rem;">No bill selected.</div>
+                        </div>
+                        <div id="rbDetailFooter" style="display:none; padding:10px 14px; background:#f8fafc; border-top:1px solid #e2e8f0; justify-content:space-between; align-items:center;">
+                            <span style="font-size:0.8rem; font-weight:700; color:#475569;">UPDATED BILL TOTAL:</span>
+                            <span id="rbCurrentTotal" style="font-size:1.05rem; font-weight:800; color:#0f766e;">Rs. 0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Approval Confirmation Sub-Modal -->
+    <div id="adminApproveModal" style="display:none; position:fixed; inset:0; z-index:2100; background:rgba(15,23,42,0.7); align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#fff; border-radius:10px; width:100%; max-width:440px; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.35);">
+            <div style="background:#dc2626; color:#fff; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+                <h4 style="margin:0; font-size:0.95rem; font-weight:700;">Admin Approval Required</h4>
+                <button type="button" onclick="closeAdminApproveModal()" style="background:none; border:none; color:#fff; font-size:1.4rem; cursor:pointer; line-height:1;">&times;</button>
+            </div>
+            <form id="adminApproveForm" onsubmit="submitItemRemoval(event)" style="padding:16px 18px;">
+                <input type="hidden" id="aaPharmacyDataId">
+                <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:10px 12px; margin-bottom:12px; font-size:0.82rem; color:#991b1b;">
+                    <div><strong>Removing:</strong> <span id="aaItemName">-</span></div>
+                    <div style="margin-top:3px;"><strong>Stock Impact:</strong> <span id="aaStockImpact">-</span></div>
+                    <div style="margin-top:3px;"><strong>Bill Change:</strong> <span id="aaBillChange">-</span></div>
+                </div>
+
+                <label style="display:block; font-size:0.75rem; font-weight:700; color:#475569; margin-bottom:4px;">Reason for Removal <span style="color:#dc2626;">*</span></label>
+                <select id="aaReasonPreset" onchange="toggleCustomReason()" style="width:100%; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.83rem; margin-bottom:8px;">
+                    <option value="Patient declined item">Patient declined item</option>
+                    <option value="Price too high">Price too high</option>
+                    <option value="Patient already has medicine">Patient already has medicine</option>
+                    <option value="Wrong medicine billed">Wrong medicine billed</option>
+                    <option value="Doctor changed prescription">Doctor changed prescription</option>
+                    <option value="Other">Other (specify below)</option>
+                </select>
+                <input type="text" id="aaReasonCustom" placeholder="Optional note / custom reason..." style="width:100%; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.83rem; margin-bottom:12px;">
+
+                <div style="border-top:1px solid #e2e8f0; padding-top:10px; margin-bottom:12px;">
+                    <div style="font-size:0.74rem; font-weight:700; color:#1e293b; margin-bottom:8px; text-transform:uppercase;">Admin Authorization</div>
+                    <label style="display:block; font-size:0.73rem; font-weight:600; color:#475569; margin-bottom:3px;">Admin User Code / Name <span style="color:#dc2626;">*</span></label>
+                    <input type="text" id="aaAdminUser" required autocomplete="off" placeholder="e.g. HM" style="width:100%; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem; margin-bottom:8px;">
+                    <label style="display:block; font-size:0.73rem; font-weight:600; color:#475569; margin-bottom:3px;">Admin Password <span style="color:#dc2626;">*</span></label>
+                    <input type="password" id="aaAdminPass" required autocomplete="new-password" placeholder="Enter admin password" style="width:100%; padding:7px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">
+                </div>
+
+                <div id="aaError" style="display:none; background:#fee2e2; color:#991b1b; padding:7px 10px; border-radius:6px; font-size:0.78rem; font-weight:600; margin-bottom:10px;"></div>
+
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                    <button type="button" onclick="closeAdminApproveModal()" style="padding:8px 14px; background:#e2e8f0; color:#334155; border:none; border-radius:6px; font-size:0.82rem; font-weight:600; cursor:pointer;">Cancel</button>
+                    <button type="submit" id="aaSubmitBtn" style="padding:8px 16px; background:#dc2626; color:#fff; border:none; border-radius:6px; font-size:0.82rem; font-weight:700; cursor:pointer;">Approve &amp; Remove Item</button>
+                </div>
+            </form>
         </div>
     </div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
@@ -2248,6 +2352,355 @@ document.addEventListener('wheel', function(e) {
         document.activeElement.blur();
     }
 });
+
+// =========================================================================
+// POST-BILLING ITEM REMOVAL (UNSETTLED BILLS ONLY + ADMIN APPROVAL)
+// =========================================================================
+let rbSearchTimer = null;
+let rbCurrentBill = null;
+let isRemovingBilledItem = false;
+
+function openRemoveBilledModal() {
+    document.getElementById('removeBilledModal').style.display = 'flex';
+    loadUnsettledBills();
+}
+
+function closeRemoveBilledModal() {
+    document.getElementById('removeBilledModal').style.display = 'none';
+}
+
+function debounceLoadUnsettledBills() {
+    clearTimeout(rbSearchTimer);
+    rbSearchTimer = setTimeout(loadUnsettledBills, 250);
+}
+
+async function loadUnsettledBills() {
+    const date = document.getElementById('rbDate').value;
+    const search = document.getElementById('rbSearch').value.trim();
+    const listEl = document.getElementById('rbBillsList');
+    listEl.innerHTML = '<div style="padding:20px; text-align:center; color:#64748b; font-size:0.82rem;">Loading unsettled bills...</div>';
+
+    try {
+        const params = new URLSearchParams({ date, search });
+        const res = await fetch(`./api/pharmacy/fetch-billed.php?${params.toString()}`);
+        const json = await res.json();
+        if (!json.success) {
+            listEl.innerHTML = `<div style="padding:18px; text-align:center; color:#dc2626; font-size:0.82rem;">${json.error || 'Failed to load bills.'}</div>`;
+            return;
+        }
+        const bills = json.data || [];
+        document.getElementById('rbBillCount').textContent = bills.length;
+        if (bills.length === 0) {
+            listEl.innerHTML = '<div style="padding:24px 12px; text-align:center; color:#94a3b8; font-size:0.82rem;">No unsettled billed prescriptions found for this date.</div>';
+            return;
+        }
+
+        listEl.innerHTML = bills.map(b => {
+            const isSel = rbCurrentBill && rbCurrentBill.header && rbCurrentBill.header.serial === b.serial;
+            const bg = isSel ? '#fef3c7' : '#fff';
+            const badgeColor = b.print_status_id === 2 ? '#ea580c' : (b.print_status_id === 1 ? '#16a34a' : '#0284c7');
+            return `
+                <div onclick="loadBilledDetail(${b.serial})" style="padding:10px 12px; border-bottom:1px solid #f1f5f9; cursor:pointer; background:${bg}; transition:background 0.15s;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:700; color:#0f766e; font-size:0.88rem;">#${b.serial}</span>
+                        <span style="background:${badgeColor}; color:#fff; font-size:0.65rem; font-weight:700; padding:2px 6px; border-radius:4px;">${b.print_status_label}</span>
+                    </div>
+                    <div style="font-size:0.8rem; font-weight:600; color:#1e293b; margin-top:2px;">${(b.patient_name || '').toUpperCase()}</div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:#64748b; margin-top:3px;">
+                        <span>${b.item_count} item(s)${b.removed_count > 0 ? ` • <strong style="color:#dc2626;">${b.removed_count} removed</strong>` : ''}</span>
+                        <span style="font-weight:700; color:#0f172a;">Rs. ${Number(b.current_total || 0).toFixed(2)}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    } catch (err) {
+        listEl.innerHTML = '<div style="padding:18px; text-align:center; color:#dc2626; font-size:0.82rem;">Network error loading bills.</div>';
+    }
+}
+
+async function loadBilledDetail(serial) {
+    const container = document.getElementById('rbItemsContainer');
+    const feedback = document.getElementById('rbFeedback');
+    feedback.style.display = 'none';
+    container.innerHTML = '<div style="padding:30px; text-align:center; color:#64748b; font-size:0.82rem;">Loading bill items...</div>';
+
+    try {
+        const res = await fetch(`./api/pharmacy/fetch-billed.php?serial=${encodeURIComponent(serial)}`);
+        const json = await res.json();
+        if (!json.success) {
+            rbCurrentBill = null;
+            document.getElementById('rbReprintBtn').style.display = 'none';
+            document.getElementById('rbDetailFooter').style.display = 'none';
+            container.innerHTML = `<div style="padding:20px; text-align:center; color:#dc2626; font-size:0.84rem; font-weight:600;">${json.error || 'Could not load bill details.'}</div>`;
+            if (json.cashier_settled) {
+                loadUnsettledBills();
+            }
+            return;
+        }
+
+        rbCurrentBill = json;
+        const h = json.header;
+        document.getElementById('rbDetailTitle').textContent = `Serial #${h.serial} — ${(h.patient_name || '').toUpperCase()}`;
+        document.getElementById('rbDetailSub').textContent = `${h.print_status_label} • Billed: ${h.created_at} • Nurse: ${h.pharmacy_nurse_code || '-'}`;
+        document.getElementById('rbCurrentTotal').textContent = `Rs. ${Number(h.current_total || 0).toFixed(2)}`;
+        document.getElementById('rbDetailFooter').style.display = 'flex';
+        document.getElementById('rbReprintBtn').style.display = (json.items && json.items.length > 0) ? 'inline-block' : 'none';
+
+        let html = '';
+        if (!json.items || json.items.length === 0) {
+            html += '<div style="padding:20px; text-align:center; color:#64748b; font-size:0.83rem;">All items have been removed from this bill.</div>';
+        } else {
+            html += `
+                <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+                    <thead>
+                        <tr style="background:#f8fafc; border-bottom:1px solid #cbd5e1; text-align:left; color:#475569;">
+                            <th style="padding:6px 8px;">Medicine</th>
+                            <th style="padding:6px 6px; text-align:center;">Qty</th>
+                            <th style="padding:6px 6px; text-align:right;">Price</th>
+                            <th style="padding:6px 6px; text-align:center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${json.items.map(it => `
+                            <tr style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:8px; font-weight:600; color:#1e293b;">${it.display_name}</td>
+                                <td style="padding:8px 6px; text-align:center;">${it.qty}</td>
+                                <td style="padding:8px 6px; text-align:right; font-weight:700;">Rs. ${Number(it.line_total || 0).toFixed(2)}</td>
+                                <td style="padding:8px 6px; text-align:center;">
+                                    <button type="button" onclick='openAdminApproveModal(${JSON.stringify(it).replace(/'/g, "&#39;")})' style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; padding:4px 10px; border-radius:5px; font-size:0.74rem; font-weight:700; cursor:pointer;">Remove</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        if (json.removed_items && json.removed_items.length > 0) {
+            html += `
+                <div style="margin-top:14px; border-top:1px dashed #cbd5e1; padding-top:10px;">
+                    <div style="font-size:0.72rem; font-weight:700; color:#dc2626; text-transform:uppercase; margin-bottom:6px;">Previously Removed Items</div>
+                    ${json.removed_items.map(r => `
+                        <div style="font-size:0.74rem; color:#475569; background:#fef2f2; border:1px solid #fecaca; border-radius:5px; padding:6px 8px; margin-bottom:4px; display:flex; justify-content:space-between; gap:8px;">
+                            <span><strong>${r.medicine_name}</strong> (Qty: ${r.qty_removed}) — ${r.reason}</span>
+                            <span style="white-space:nowrap; color:#991b1b; font-weight:600;">-Rs. ${Number(r.removed_value || 0).toFixed(2)} (by ${r.approved_by})</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        container.innerHTML = html;
+        loadUnsettledBills();
+    } catch (err) {
+        container.innerHTML = '<div style="padding:20px; text-align:center; color:#dc2626; font-size:0.82rem;">Network error loading bill details.</div>';
+    }
+}
+
+function openAdminApproveModal(item) {
+    if (!rbCurrentBill || !rbCurrentBill.header) return;
+    const h = rbCurrentBill.header;
+    const currentTotal = Number(h.current_total || 0);
+    const lineTotal = Number(item.line_total || 0);
+    const newTotal = Math.max(0, currentTotal - lineTotal);
+
+    document.getElementById('aaPharmacyDataId').value = item.id;
+    document.getElementById('aaItemName').textContent = `${item.display_name} (Qty: ${item.qty})`;
+    document.getElementById('aaStockImpact').textContent = (h.print_status_id === 2)
+        ? 'Quotation only — stock will NOT be changed'
+        : `+${item.qty} unit(s) will be restored to stock`;
+    document.getElementById('aaBillChange').textContent = `Rs. ${currentTotal.toFixed(2)} → Rs. ${newTotal.toFixed(2)} (-Rs. ${lineTotal.toFixed(2)})`;
+    document.getElementById('aaReasonPreset').value = 'Patient declined item';
+    document.getElementById('aaReasonCustom').value = '';
+    document.getElementById('aaAdminUser').value = '';
+    document.getElementById('aaAdminPass').value = '';
+    document.getElementById('aaError').style.display = 'none';
+    document.getElementById('adminApproveModal').style.display = 'flex';
+    setTimeout(() => document.getElementById('aaAdminUser').focus(), 50);
+}
+
+function closeAdminApproveModal() {
+    document.getElementById('adminApproveModal').style.display = 'none';
+}
+
+function toggleCustomReason() {
+    const customInput = document.getElementById('aaReasonCustom');
+    if (document.getElementById('aaReasonPreset').value === 'Other') {
+        customInput.required = true;
+        customInput.focus();
+    } else {
+        customInput.required = false;
+    }
+}
+
+async function submitItemRemoval(e) {
+    e.preventDefault();
+    if (isRemovingBilledItem) return;
+
+    const preset = document.getElementById('aaReasonPreset').value;
+    const custom = document.getElementById('aaReasonCustom').value.trim();
+    const reason = (preset === 'Other') ? custom : (custom ? `${preset} - ${custom}` : preset);
+    const errEl = document.getElementById('aaError');
+    const btn = document.getElementById('aaSubmitBtn');
+
+    if (!reason) {
+        errEl.textContent = 'Please enter a reason for removal.';
+        errEl.style.display = 'block';
+        return;
+    }
+
+    isRemovingBilledItem = true;
+    btn.disabled = true;
+    btn.textContent = 'Approving...';
+    errEl.style.display = 'none';
+
+    try {
+        const res = await fetch('./api/pharmacy/remove-item.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                pharmacy_data_id: parseInt(document.getElementById('aaPharmacyDataId').value, 10),
+                reason: reason,
+                admin_username: document.getElementById('aaAdminUser').value.trim(),
+                admin_password: document.getElementById('aaAdminPass').value
+            })
+        });
+        const json = await res.json();
+        if (!json.success) {
+            errEl.textContent = json.error || 'Failed to remove item.';
+            errEl.style.display = 'block';
+            if (json.cashier_settled) {
+                setTimeout(() => {
+                    closeAdminApproveModal();
+                    loadUnsettledBills();
+                }, 1200);
+            }
+            return;
+        }
+
+        closeAdminApproveModal();
+        const fb = document.getElementById('rbFeedback');
+        fb.style.display = 'block';
+        fb.style.background = '#dcfce7';
+        fb.style.color = '#166534';
+        fb.style.border = '1px solid #86efac';
+        fb.textContent = json.message;
+
+        await loadBilledDetail(json.serial);
+    } catch (err) {
+        errEl.textContent = 'Network error while removing item.';
+        errEl.style.display = 'block';
+    } finally {
+        isRemovingBilledItem = false;
+        btn.disabled = false;
+        btn.textContent = 'Approve & Remove Item';
+    }
+}
+
+function reprintUpdatedBill() {
+    if (!rbCurrentBill || !rbCurrentBill.header) return;
+    const h = rbCurrentBill.header;
+    const items = rbCurrentBill.items || [];
+    const totalCost = items.reduce((sum, it) => sum + (parseFloat(it.cost || it.line_total) || 0), 0).toFixed(2);
+    const dpTotal = Number(h.current_total || 0).toFixed(2);
+    const currentDate = new Date().toLocaleDateString();
+    const currentTime = new Date().toLocaleTimeString();
+
+    const tableRowsContent = items.map(it => `
+        <tr>
+            <td style="text-align:start; font-size:15px;">${it.medicine_name}</td>
+            <td style="text-align:start; font-size:15px;">@</td>
+            <td style="text-align:start; font-size:15px;">${Number(it.unit_price || 0).toFixed(2)}</td>
+            <td style="text-align:center; font-size:15px;">X</td>
+            <td style="text-align:start; font-size:15px;">${it.qty}</td>
+            <td style="text-align:end; font-size:15px;">${Number(it.cost || it.line_total || 0).toFixed(2)}</td>
+        </tr>
+    `).join('');
+
+    const receiptContent = `
+      <br><br>
+      <br><br>
+      <br><br>
+      <h1><center>RECIEPT</center></h1>
+      <label><center>Bill No :${h.serial}</center></label>
+      <div class="flex flex-wrap -mx-3 w-full">
+        <div class="w-full px-3 text-center">
+        <center>  <p>${currentDate} <strong>,</strong> ${currentTime}</p> </center>
+        </div>
+      </div>
+      <table   style="font-size : 15px">
+      
+        <tbody>
+          ${tableRowsContent}
+        </tbody>
+        <tfoot>
+         <tr>
+          <td colspan="6" ><hr></td>
+          </tr>
+          <tr>
+            <td style="font-size : 25px;" colspan="5" class="mt-2" >TOTAL:</td>
+            <td style="text-align:end ; font-size : 25px;" >${totalCost}</td>
+          </tr>
+          <tr>
+            <td style="font-size : 25px;" colspan="5">DISCOUNTED TOTAL:</td>
+            <td  style="text-align:end; font-size : 25px;" >${dpTotal}</td>
+          </tr>
+        </tfoot>
+      </table>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    document.body.appendChild(iframe);
+    const iframeDoc = iframe.contentWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(`
+        <html>
+          <head>
+            <title>Receipt</title>
+            <style>
+              body {
+                margine-top: 30px,
+                font-family: Arial, sans-serif;
+                font-size : 12px;
+              }
+              table {
+                border-collapse: collapse;
+                width: 100%;
+                border:none;
+                font-size : 12px;
+              }
+              th, td {
+                text-align: left;
+                font-size : 12px;
+              }
+              th {
+                background-color: #f2f2f2;
+                font-size : 12px;
+              }
+              tfoot td {
+                font-weight: bold;
+                font-size : 12px;
+              }
+            </style>
+          </head>
+          <body>
+           .
+              <br><br>
+              <br><br>
+              <br><br>
+            ${receiptContent}
+            <hr>
+            <center>    <p style="font-size: 5px ;"  >© 2024,made by Cryptech Solutions for a better web.<br>
+                +94704973144 | +94775450990 | admin@mdlukavishka.online
+                </p></center>
+          </body>
+        </html>
+    `);
+    iframeDoc.close();
+    iframe.contentWindow.print();
+    setTimeout(() => document.body.removeChild(iframe), 1000);
+}
 
         </script>
 
