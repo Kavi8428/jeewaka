@@ -1384,7 +1384,10 @@ function parseExpiry(val) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+let isSavingGrn = false;
+
 async function saveGrn(mrStatus) {
+  if (isSavingGrn) return;
   const inv = document.getElementById('dlgInvoice').value.trim();
   const comp = document.getElementById('dlgCompany').value;
   const grnDate = document.getElementById('dlgDate').value;
@@ -1469,6 +1472,20 @@ async function saveGrn(mrStatus) {
     }
   }
   
+  isSavingGrn = true;
+  const saveMenuBtn = document.getElementById('saveMenuBtn');
+  const saveMenuDropdown = document.getElementById('saveMenuDropdown');
+  const dialogEl = document.querySelector('#grnDialog .grn-dialog');
+  const originalBtnHtml = saveMenuBtn ? saveMenuBtn.innerHTML : '';
+
+  if (saveMenuDropdown) saveMenuDropdown.classList.add('hidden');
+  if (saveMenuBtn) {
+    saveMenuBtn.disabled = true;
+    saveMenuBtn.classList.add('opacity-60', 'cursor-not-allowed');
+    saveMenuBtn.innerHTML = 'Saving...';
+  }
+  if (dialogEl) dialogEl.style.pointerEvents = 'none';
+
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -1484,6 +1501,14 @@ async function saveGrn(mrStatus) {
     }
   } catch(err) {
     alert("Network error.");
+  } finally {
+    isSavingGrn = false;
+    if (saveMenuBtn) {
+      saveMenuBtn.disabled = false;
+      saveMenuBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+      saveMenuBtn.innerHTML = originalBtnHtml;
+    }
+    if (dialogEl) dialogEl.style.pointerEvents = '';
   }
 }
 
