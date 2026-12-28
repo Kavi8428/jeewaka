@@ -1721,13 +1721,27 @@ async function submitMrbReceipt(e) {
 
 function formatExpiryDate(input, event) {
   // Allow normal deletion without re-adding slash
-  if (event && event.inputType && event.inputType.startsWith('delete')) return;
+  if (event && event.inputType && event.inputType.startsWith('delete')) {
+    input.classList.remove('border-red-500', 'bg-red-50', 'text-red-700');
+    return;
+  }
   
   let val = input.value.replace(/\D/g, ''); // keep only digits
+  if (val.length >= 2) {
+    const mm = parseInt(val.substring(0, 2), 10);
+    if (mm < 1 || mm > 12) {
+      input.classList.add('border-red-500', 'bg-red-50', 'text-red-700');
+      alert('Invalid month! Please enter a valid month (01 - 12).');
+      input.value = '';
+      input.classList.remove('border-red-500', 'bg-red-50', 'text-red-700');
+      return;
+    }
+  }
   if (val.length > 2) {
     val = val.substring(0, 2) + '/' + val.substring(2, 4);
   }
   input.value = val;
+  input.classList.remove('border-red-500', 'bg-red-50', 'text-red-700');
 }
 
 </script>
