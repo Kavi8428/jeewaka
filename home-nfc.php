@@ -336,7 +336,7 @@ if ($result->num_rows > 0) {
             <label  for="hidePastMediHis">P Medi His:</label>
         </div>
         <div class="form-floating mb-1 col-3 text-start text-sm">
-                <input type="text" name="hideAllergies" class="form-control border-0 " id="hideAllergies" value=" " >
+                <input type="text" name="hideAllergies" class="form-control border-0 " id="hideAllergies" value="None" >
                 <label for="hideAllergies">Allergies :</label>
         </div>
         <div class="form-floating mb-1 col-3 text-start text-sm">
@@ -919,7 +919,7 @@ function updateInput() {
     const medicalHistorySelect = document.getElementById('medicalHistory');
     const medicalHistory = getSelectedOptions(medicalHistorySelect);
 
-    document.getElementById('hideAllergies').value = allergies.join(', ');
+    document.getElementById('hideAllergies').value = allergies.length > 0 ? allergies.join(', ') : 'None';
     document.getElementById('hidePastMediHis').value = medicalHistory.join(', ');
 }
 
@@ -1166,7 +1166,7 @@ function populateInputFields(historyData) {
     document.getElementById('tel').value = latestVisit.tel;
     const selectedAllergiesText = getSelectedOptions(document.getElementById('allergies')).join(', ');
     const selectedMediHisText = getSelectedOptions(document.getElementById('medicalHistory')).join(', ');
-    document.getElementById('hideAllergies').value = selectedAllergiesText || latestVisit.allergies || '';
+    document.getElementById('hideAllergies').value = selectedAllergiesText || latestVisit.allergies || 'None';
     document.getElementById('hidePastMediHis').value = selectedMediHisText || latestVisit.medicalHistory || '';
     document.getElementById('hideBday').value = `${latestVisit.dob}   ( ${latestVisit.sex === '1' ? 'F' : 'M'} )  ${formattedDate} ${rt}`;
     document.getElementById('hideAge').value = `${years} Y ${months} M      ${getSelectedDoctorCode()}`;
@@ -1678,7 +1678,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('hideTel').value = patient.tel || '';
         const selectedAllergiesText = getSelectedOptions(document.getElementById('allergies')).join(', ');
         const selectedMediHisText = getSelectedOptions(document.getElementById('medicalHistory')).join(', ');
-        document.getElementById('hideAllergies').value = selectedAllergiesText || patient.allergies || '';
+        document.getElementById('hideAllergies').value = selectedAllergiesText || patient.allergies || 'None';
         document.getElementById('hidePastMediHis').value = selectedMediHisText || patient.medicalHistory || '';
         document.getElementById('hideBday').value = `${patient.dob}   ( ${sexLabel} )  ${formattedDate}  ${rt}`;
         
