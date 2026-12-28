@@ -2601,45 +2601,103 @@ function reprintUpdatedBill() {
     if (!rbCurrentBill || !rbCurrentBill.header) return;
     const h = rbCurrentBill.header;
     const items = rbCurrentBill.items || [];
-    const total = Number(h.current_total || 0).toFixed(2);
-    const nowDate = new Date().toLocaleDateString();
-    const nowTime = new Date().toLocaleTimeString();
+    const totalCost = items.reduce((sum, it) => sum + (parseFloat(it.cost || it.line_total) || 0), 0).toFixed(2);
+    const dpTotal = Number(h.current_total || 0).toFixed(2);
+    const currentDate = new Date().toLocaleDateString();
+    const currentTime = new Date().toLocaleTimeString();
 
-    const rowsHtml = items.map(it => `
+    const tableRowsContent = items.map(it => `
         <tr>
-            <td style="text-align:start; font-size:14px;">${it.medicine_name}</td>
-            <td style="text-align:start; font-size:14px;">@</td>
-            <td style="text-align:start; font-size:14px;">${Number(it.unit_price || 0).toFixed(2)}</td>
-            <td style="text-align:center; font-size:14px;">X</td>
-            <td style="text-align:start; font-size:14px;">${it.qty}</td>
-            <td style="text-align:end; font-size:14px;">${Number(it.line_total || 0).toFixed(2)}</td>
+            <td style="text-align:start; font-size:15px;">${it.medicine_name}</td>
+            <td style="text-align:start; font-size:15px;">@</td>
+            <td style="text-align:start; font-size:15px;">${Number(it.unit_price || 0).toFixed(2)}</td>
+            <td style="text-align:center; font-size:15px;">X</td>
+            <td style="text-align:start; font-size:15px;">${it.qty}</td>
+            <td style="text-align:end; font-size:15px;">${Number(it.cost || it.line_total || 0).toFixed(2)}</td>
         </tr>
     `).join('');
+
+    const receiptContent = `
+      <br><br>
+      <br><br>
+      <br><br>
+      <h1><center>RECIEPT</center></h1>
+      <label><center>Bill No :${h.serial}</center></label>
+      <div class="flex flex-wrap -mx-3 w-full">
+        <div class="w-full px-3 text-center">
+        <center>  <p>${currentDate} <strong>,</strong> ${currentTime}</p> </center>
+        </div>
+      </div>
+      <table   style="font-size : 15px">
+      
+        <tbody>
+          ${tableRowsContent}
+        </tbody>
+        <tfoot>
+         <tr>
+          <td colspan="6" ><hr></td>
+          </tr>
+          <tr>
+            <td style="font-size : 25px;" colspan="5" class="mt-2" >TOTAL:</td>
+            <td style="text-align:end ; font-size : 25px;" >${totalCost}</td>
+          </tr>
+          <tr>
+            <td style="font-size : 25px;" colspan="5">DISCOUNTED TOTAL:</td>
+            <td  style="text-align:end; font-size : 25px;" >${dpTotal}</td>
+          </tr>
+        </tfoot>
+      </table>
+    `;
 
     const iframe = document.createElement('iframe');
     iframe.style.display = 'none';
     document.body.appendChild(iframe);
-    const doc = iframe.contentWindow.document;
-    doc.open();
-    doc.write(`
-        <html><head><title>Updated Receipt #${h.serial}</title>
-        <style>body{font-family:Arial,sans-serif;font-size:12px;} table{border-collapse:collapse;width:100%;} tfoot td{font-weight:bold;}</style>
-        </head><body>
-            <br><br><br>
-            <h1><center>UPDATED RECEIPT</center></h1>
-            <center><label>Bill No : ${h.serial}</label></center>
-            <center><p>${nowDate}, ${nowTime}</p></center>
-            <table>
-                <tbody>${rowsHtml}</tbody>
-                <tfoot>
-                    <tr><td colspan="6"><hr></td></tr>
-                    <tr><td colspan="5" style="font-size:20px;">TOTAL:</td><td style="text-align:end;font-size:20px;">${total}</td></tr>
-                </tfoot>
-            </table>
+    const iframeDoc = iframe.contentWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(`
+        <html>
+          <head>
+            <title>Receipt</title>
+            <style>
+              body {
+                margine-top: 30px,
+                font-family: Arial, sans-serif;
+                font-size : 12px;
+              }
+              table {
+                border-collapse: collapse;
+                width: 100%;
+                border:none;
+                font-size : 12px;
+              }
+              th, td {
+                text-align: left;
+                font-size : 12px;
+              }
+              th {
+                background-color: #f2f2f2;
+                font-size : 12px;
+              }
+              tfoot td {
+                font-weight: bold;
+                font-size : 12px;
+              }
+            </style>
+          </head>
+          <body>
+           .
+              <br><br>
+              <br><br>
+              <br><br>
+            ${receiptContent}
             <hr>
-        </body></html>
+            <center>    <p style="font-size: 5px ;"  >© 2024,made by Cryptech Solutions for a better web.<br>
+                +94704973144 | +94775450990 | admin@mdlukavishka.online
+                </p></center>
+          </body>
+        </html>
     `);
-    doc.close();
+    iframeDoc.close();
     iframe.contentWindow.print();
     setTimeout(() => document.body.removeChild(iframe), 1000);
 }
