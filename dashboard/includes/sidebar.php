@@ -97,9 +97,9 @@
 
       <!-- REPORTS Accordion -->
       <?php 
-        $hasReportsAccess = can_access('page:reports/visits') || can_access('page:reports/medicine-sales') || can_access('page:reports/doctor') || can_access('page:reports/pending-mr-bonus') || can_access('page:reports/not-paid');
+        $hasReportsAccess = can_access('page:reports/visits') || can_access('page:reports/medicine-sales') || can_access('page:reports/doctor') || can_access('page:reports/pending-mr-bonus') || can_access('page:reports/not-paid') || can_access('page:reports/pharmacy-removals');
         if ($hasReportsAccess):
-          $isReportsActive = in_array($activePage, ['reports', 'reports/patient-visits', 'reports/medicine-sales', 'reports/sales', 'reports/doctor', 'reports/pending-mr-bonus', 'reports/not-paid', 'inventory/grn/view']);
+          $isReportsActive = in_array($activePage, ['reports', 'reports/patient-visits', 'reports/medicine-sales', 'reports/sales', 'reports/doctor', 'reports/pending-mr-bonus', 'reports/not-paid', 'reports/pharmacy-removals', 'inventory/grn/view']);
       ?>
       <li>
         <button type="button" class="flex items-center w-full p-2 text-base text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100 <?php echo $isReportsActive ? 'bg-gray-50' : ''; ?>" aria-controls="dropdown-reports" data-collapse-toggle="dropdown-reports">
@@ -140,6 +140,13 @@
           <li>
             <a href="index.php?page=reports/not-paid" class="flex items-center w-full p-2 text-sm transition duration-75 rounded-lg pl-11 group <?php echo ($activePage === 'reports/not-paid') ? 'text-blue-700 font-semibold bg-blue-50' : 'text-gray-700 hover:bg-gray-100'; ?>">
               Not Paid Ledger
+            </a>
+          </li>
+          <?php endif; ?>
+          <?php if (can_access('page:reports/pharmacy-removals')): ?>
+          <li>
+            <a href="index.php?page=reports/pharmacy-removals" class="flex items-center w-full p-2 text-sm transition duration-75 rounded-lg pl-11 group <?php echo ($activePage === 'reports/pharmacy-removals') ? 'text-blue-700 font-semibold bg-blue-50' : 'text-gray-700 hover:bg-gray-100'; ?>">
+              Pharmacy Removals
             </a>
           </li>
           <?php endif; ?>
