@@ -230,6 +230,8 @@ function get_effective_permissions(int $roleId, int $departmentId, ?string $role
             if ($res && $res->num_rows > 0) {
                 $hasExplicitRegisterRule = false;
                 $hasExplicitRevenueRule = false;
+                $hasExplicitRemovalsReportRule = false;
+                $hasExplicitRemoveItemRule = false;
                 $allowed = [];
                 while ($row = $res->fetch_assoc()) {
                     if ($row['permission_slug'] === 'page:register') {
@@ -237,6 +239,12 @@ function get_effective_permissions(int $roleId, int $departmentId, ?string $role
                     }
                     if ($row['permission_slug'] === 'action:view_revenue') {
                         $hasExplicitRevenueRule = true;
+                    }
+                    if ($row['permission_slug'] === 'page:reports/pharmacy-removals') {
+                        $hasExplicitRemovalsReportRule = true;
+                    }
+                    if ($row['permission_slug'] === 'action:pharmacy_remove_item') {
+                        $hasExplicitRemoveItemRule = true;
                     }
                     if ((int)$row['is_allowed'] === 1) {
                         $allowed[] = $row['permission_slug'];
@@ -252,6 +260,12 @@ function get_effective_permissions(int $roleId, int $departmentId, ?string $role
                 }
                 if (!$hasExplicitRevenueRule && in_array('action:view_revenue', $defaultRules, true)) {
                     $allowed[] = 'action:view_revenue';
+                }
+                if (!$hasExplicitRemovalsReportRule && (in_array('*', $defaultRules, true) || in_array('page:reports/pharmacy-removals', $defaultRules, true))) {
+                    $allowed[] = 'page:reports/pharmacy-removals';
+                }
+                if (!$hasExplicitRemoveItemRule && (in_array('*', $defaultRules, true) || in_array('action:pharmacy_remove_item', $defaultRules, true))) {
+                    $allowed[] = 'action:pharmacy_remove_item';
                 }
 
                 return $allowed;
