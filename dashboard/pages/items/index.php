@@ -263,6 +263,7 @@ $canManageStatus = can_access('action:status_medicines');
                         <table class="w-full text-left text-sm whitespace-nowrap">
                             <thead class="bg-gray-50 sticky top-0 border-b border-gray-200">
                                 <tr>
+                                    <th class="px-4 py-3 font-semibold text-gray-600">GRN #</th>
                                     <th class="px-4 py-3 font-semibold text-gray-600">Date Added</th>
                                     <th class="px-4 py-3 font-semibold text-gray-600 text-right">Unit Cost (Rs)</th>
                                     <th class="px-4 py-3 font-semibold text-gray-600 text-right">Quantity</th>
@@ -854,7 +855,7 @@ async function openProfileModal(id) {
     document.getElementById('profile-category').textContent = '-';
     document.getElementById('profile-rep-count').textContent = '0';
     document.getElementById('profile-reps-list').innerHTML = '';
-    document.getElementById('profile-stock-history').innerHTML = '<tr><td colspan="4" class="text-center py-8 text-gray-500"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Fetching details...</td></tr>';
+    document.getElementById('profile-stock-history').innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-500"><i data-lucide="loader-2" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Fetching details...</td></tr>';
     
     showModal('profile-modal');
     if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -908,8 +909,10 @@ async function openProfileModal(id) {
                     let qtyClass = "text-gray-900";
                     if (s.quantity <= 0) qtyClass = "text-red-600 font-bold";
                     
+                    const grnDisplay = s.grn_id ? `<span class="font-bold text-blue-700">#${s.grn_id}</span>` : '<span class="text-gray-400">-</span>';
                     stockHtml += `
                     <tr class="hover:bg-blue-50/50 transition-colors">
+                        <td class="px-4 py-3 whitespace-nowrap">${grnDisplay}</td>
                         <td class="px-4 py-3 text-gray-600">${dateAdded}</td>
                         <td class="px-4 py-3 text-right font-medium text-gray-800">${s.cost > 0 ? s.cost.toFixed(2) : '-'}</td>
                         <td class="px-4 py-3 text-right ${qtyClass}">${s.quantity}</td>
@@ -917,7 +920,7 @@ async function openProfileModal(id) {
                     </tr>`;
                 });
             } else {
-                stockHtml = '<tr><td colspan="4" class="text-center py-8 text-gray-500">No stock history found.</td></tr>';
+                stockHtml = '<tr><td colspan="5" class="text-center py-8 text-gray-500">No stock history found.</td></tr>';
             }
             document.getElementById('profile-stock-history').innerHTML = stockHtml;
             

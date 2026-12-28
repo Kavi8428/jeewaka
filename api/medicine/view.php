@@ -67,12 +67,21 @@ try {
     }
 
     // Stock History
-    $sqlStock = "SELECT id, cost, quantity, expire_date, created_at FROM stock WHERE medicine_id = $id ORDER BY created_at DESC";
+    $sqlStock = "
+        SELECT s.id, s.cost, s.quantity, s.expire_date, s.created_at, gi.grn_id, g.inv_number
+        FROM stock s
+        LEFT JOIN grn_items gi ON s.grn_item_id = gi.id
+        LEFT JOIN grn g ON gi.grn_id = g.id
+        WHERE s.medicine_id = $id
+        ORDER BY s.created_at DESC
+    ";
     $resStock = $conn->query($sqlStock);
     if ($resStock) {
         while ($row = $resStock->fetch_assoc()) {
             $response['stock_history'][] = [
                 'id' => (int)$row['id'],
+                'grn_id' => $row['grn_id'] ? (int)$row['grn_id'] : null,
+                'inv_number' => $row['inv_number'] ?? null,
                 'cost' => (float)$row['cost'],
                 'quantity' => (float)$row['quantity'],
                 'expire_date' => $row['expire_date'],
