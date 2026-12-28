@@ -1372,14 +1372,16 @@ function calculateGrandTotal() {
 
 // Convert MM/YY to YYYY-MM-DD (last day of month)
 function parseExpiry(val) {
-  if(!val || val.length !== 5) return null;
-  const [mm, yy] = val.split('/');
-  if(!mm || !yy) return null;
-  const year = 2000 + parseInt(yy);
-  const month = parseInt(mm);
+  if (!val) return null;
+  const trimmed = String(val).trim();
+  const match = trimmed.match(/^(\d{2})\/(\d{2})$/);
+  if (!match) return null;
+  const month = parseInt(match[1], 10);
+  const year = 2000 + parseInt(match[2], 10);
+  if (month < 1 || month > 12) return null;
   // Get last day of month
   const d = new Date(year, month, 0);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 async function saveGrn(mrStatus) {
