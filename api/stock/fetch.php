@@ -21,7 +21,7 @@ $expiry_filter = isset($_GET['expiry_filter']) ? $_GET['expiry_filter'] : 'all';
 $sort = isset($_GET['sort']) ? $_GET['sort'] : 'name';
 $dir = isset($_GET['dir']) && strtolower($_GET['dir']) === 'desc' ? 'DESC' : 'ASC';
 
-$validSorts = ['name', 'brand_names', 'category', 'total_qty', 'retail_price', 'latest_cost', 'profit', 'pack_size', 'nearest_expiry'];
+$validSorts = ['name', 'brand_names', 'category', 'total_qty', 'retail_price', 'latest_cost', 'sale_stock_value', 'cost_stock_value', 'wholesale_stock_value', 'pack_size', 'nearest_expiry'];
 if (!in_array($sort, $validSorts)) {
     $sort = 'name';
 }
@@ -78,48 +78,50 @@ $response = [
     'total_pages' => 0,
     'kpis' => [
         'total_medicines' => 0,
-        'in_stock_items' => 0,
         'low_stock_count' => 0,
-        'expired_count' => 0,
-        'total_stock_value' => 0
+        'total_sale_stock_value' => 0,
+        'total_cost_stock_value' => 0,
+        'total_wholesale_stock_value' => 0
     ]
 ];
 
 try {
-    // 1. Calculate Global KPIs (independent of search/filter for full picture overview)
+    // 1. Calculate KPIs across matching active medicines strictly from latest GRN (MAX(id))
+    $latestGrnJoin = "
+        LEFT JOIN (
+            SELECT gi1.*
+            FROM grn_items gi1
+            INNER JOIN (
+                SELECT medi_id, MAX(id) AS max_id
+                FROM grn_items
+                GROUP BY medi_id
+            ) gi_max ON gi1.id = gi_max.max_id
+        ) gi_lat ON gi_lat.medi_id = m.id
+        LEFT JOIN (
+            SELECT medicine_id, SUM(quantity) AS total_qty
+            FROM stock
+            GROUP BY medicine_id
+        ) st ON st.medicine_id = m.id
+    ";
+
     $kpiSql = "
         SELECT 
-            COUNT(DISTINCT m.id) as total_medicines,
-            IFNULL(SUM(s.quantity), 0) as in_stock_items,
-            IFNULL(SUM(s.quantity * s.cost), 0) as total_stock_value,
-            (
-                SELECT COUNT(DISTINCT m2.id) 
-                FROM medicine m2 
-                WHERE m2.status = 1
-                  AND (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) > 0 
-                  AND (SELECT IFNULL(SUM(s2.quantity), 0) FROM stock s2 WHERE s2.medicine_id = m2.id) < 10
-            ) as low_stock_count,
-            (
-                SELECT COUNT(DISTINCT s3.id) 
-                FROM stock s3 
-                JOIN medicine m3 ON s3.medicine_id = m3.id
-                WHERE m3.status = 1
-                  AND s3.quantity > 0 
-                  AND s3.expire_date IS NOT NULL 
-                  AND s3.expire_date > '1970-01-01'
-                  AND s3.expire_date < CURDATE()
-            ) as expired_count
+            COUNT(DISTINCT m.id) AS total_medicines,
+            SUM(CASE WHEN IFNULL(st.total_qty, 0) > 0 AND IFNULL(st.total_qty, 0) < 10 THEN 1 ELSE 0 END) AS low_stock_count,
+            IFNULL(SUM(GREATEST(IFNULL(st.total_qty, 0), 0) * IFNULL(gi_lat.retail_price, 0)), 0) AS total_sale_stock_value,
+            IFNULL(SUM(GREATEST(IFNULL(st.total_qty, 0), 0) * IFNULL(NULLIF(gi_lat.cost_per_item, 0), IFNULL(gi_lat.price_per_item, 0))), 0) AS total_cost_stock_value,
+            IFNULL(SUM(GREATEST(IFNULL(st.total_qty, 0), 0) * IFNULL(gi_lat.price_per_item, 0)), 0) AS total_wholesale_stock_value
         FROM medicine m
-        LEFT JOIN stock s ON m.id = s.medicine_id
-        WHERE m.status = 1
+        $latestGrnJoin
+        WHERE $whereClause
     ";
     $kpiRes = $conn->query($kpiSql);
     if ($kpiRes && $kpiRow = $kpiRes->fetch_assoc()) {
         $response['kpis']['total_medicines'] = (int)$kpiRow['total_medicines'];
-        $response['kpis']['in_stock_items'] = (float)$kpiRow['in_stock_items'];
-        $response['kpis']['total_stock_value'] = (float)$kpiRow['total_stock_value'];
         $response['kpis']['low_stock_count'] = (int)$kpiRow['low_stock_count'];
-        $response['kpis']['expired_count'] = (int)$kpiRow['expired_count'];
+        $response['kpis']['total_sale_stock_value'] = (float)$kpiRow['total_sale_stock_value'];
+        $response['kpis']['total_cost_stock_value'] = (float)$kpiRow['total_cost_stock_value'];
+        $response['kpis']['total_wholesale_stock_value'] = (float)$kpiRow['total_wholesale_stock_value'];
     }
 
     // 2. Count Total Filtered Records
@@ -138,7 +140,9 @@ try {
         'total_qty' => 'total_qty',
         'retail_price' => 'latest_retail_price',
         'latest_cost' => 'latest_cost',
-        'profit' => 'latest_profit',
+        'sale_stock_value' => 'sale_stock_value',
+        'cost_stock_value' => 'cost_stock_value',
+        'wholesale_stock_value' => 'wholesale_stock_value',
         'pack_size' => 'latest_pack_size',
         'nearest_expiry' => 'nearest_expiry'
     ];
@@ -147,7 +151,7 @@ try {
 
     $limitClause = $isExport ? "" : "LIMIT $offset, $per_page";
 
-    // 4. Fetch Medicine Stock Data
+    // 4. Fetch Medicine Stock Data (strictly using latest GRN prices)
     $sql = "
     SELECT 
         m.id, 
@@ -162,16 +166,21 @@ try {
          FROM rep_item ri 
          JOIN medi_rep mr ON ri.rep_id = mr.id 
          WHERE ri.medi_id = m.id LIMIT 1) as rep_name,
-        IFNULL((SELECT SUM(s.quantity) FROM stock s WHERE s.medicine_id = m.id), 0) as total_qty,
-        (SELECT s.cost FROM stock s WHERE s.medicine_id = m.id ORDER BY s.created_at DESC, s.id DESC LIMIT 1) as latest_cost,
+        IFNULL(st.total_qty, 0) as total_qty,
+        IFNULL(NULLIF(gi_lat.cost_per_item, 0), IFNULL(gi_lat.price_per_item, 0)) as latest_cost,
+        IFNULL(gi_lat.price_per_item, 0) as latest_wholesale,
+        IFNULL(gi_lat.retail_price, 0) as latest_retail_price,
+        IFNULL(gi_lat.pack_size, 1) as latest_pack_size,
+        IFNULL(gi_lat.profit, 0) as latest_profit,
+        (GREATEST(IFNULL(st.total_qty, 0), 0) * IFNULL(gi_lat.retail_price, 0)) as sale_stock_value,
+        (GREATEST(IFNULL(st.total_qty, 0), 0) * IFNULL(NULLIF(gi_lat.cost_per_item, 0), IFNULL(gi_lat.price_per_item, 0))) as cost_stock_value,
+        (GREATEST(IFNULL(st.total_qty, 0), 0) * IFNULL(gi_lat.price_per_item, 0)) as wholesale_stock_value,
         COALESCE(
             (SELECT MIN(s.expire_date) FROM stock s WHERE s.medicine_id = m.id AND s.quantity > 0 AND s.expire_date IS NOT NULL AND s.expire_date > '1970-01-01'),
-            (SELECT gi.expire_date FROM grn_items gi WHERE gi.medi_id = m.id AND gi.expire_date IS NOT NULL AND gi.expire_date > '1970-01-01' ORDER BY gi.id DESC LIMIT 1)
-        ) as nearest_expiry,
-        (SELECT gi.retail_price FROM grn_items gi WHERE gi.medi_id = m.id ORDER BY gi.id DESC LIMIT 1) as latest_retail_price,
-        (SELECT gi.pack_size FROM grn_items gi WHERE gi.medi_id = m.id ORDER BY gi.id DESC LIMIT 1) as latest_pack_size,
-        (SELECT gi.profit FROM grn_items gi WHERE gi.medi_id = m.id ORDER BY gi.id DESC LIMIT 1) as latest_profit
+            gi_lat.expire_date
+        ) as nearest_expiry
     FROM medicine m
+    $latestGrnJoin
     WHERE $whereClause
     ORDER BY $orderClause, m.id ASC
     $limitClause
@@ -188,9 +197,13 @@ try {
 
             $totalQty = (float)$row['total_qty'];
             $latestCost = (float)($row['latest_cost'] ?? 0);
+            $latestWholesale = (float)($row['latest_wholesale'] ?? 0);
             $latestRetail = (float)($row['latest_retail_price'] ?? 0);
             $latestPackSize = (float)($row['latest_pack_size'] ?? 1);
             $latestProfit = (float)($row['latest_profit'] ?? 0);
+            $saleStockValue = (float)($row['sale_stock_value'] ?? 0);
+            $costStockValue = (float)($row['cost_stock_value'] ?? 0);
+            $wholesaleStockValue = (float)($row['wholesale_stock_value'] ?? 0);
 
             // Determine stock status
             if ($totalQty <= 0) {
@@ -232,7 +245,11 @@ try {
                 'pack_size' => $latestPackSize,
                 'total_qty' => $totalQty,
                 'latest_cost' => $latestCost,
+                'latest_wholesale' => $latestWholesale,
                 'retail_price' => $latestRetail,
+                'sale_stock_value' => $saleStockValue,
+                'cost_stock_value' => $costStockValue,
+                'wholesale_stock_value' => $wholesaleStockValue,
                 'profit' => $latestProfit,
                 'nearest_expiry' => $nearestExpiry,
                 'days_to_expiry' => $daysToExpiry,
