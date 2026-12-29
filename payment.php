@@ -481,7 +481,7 @@ if (isset($_SESSION["user_id"])) {
                     <input style="background:transparent; border: none; width: 85px;" class="font-bold text-gray-800 text-sm focus:outline-none" type="text" id="nurseName1"
                         value="<?php echo $fullName;?>" readonly>
                     <input style="background:transparent; border: none; width: 100px;" class="font-bold text-gray-800 text-sm focus:outline-none text-right" type="text" id="handCash"
-                        name="handCash" value="0.00" readonly title="Cash in hand for logged-in nurse today">
+                        name="handCash" value="0.00" readonly title="Total cashier cash collected today (all shifts)">
                 </div>
                 <div class="flex items-center gap-3">
                     <span class="text-sm font-bold text-gray-800 ml-2 whitespace-nowrap" id="date&time"></span>
@@ -2202,14 +2202,7 @@ if (isset($_SESSION["user_id"])) {
         .then(todayBills => {
             let totalCash = 0;
             (todayBills || []).forEach(patient => {
-                // Only count physical cash collected by the currently logged-in nurse
-                const rowNurseId = parseInt(patient.cashier_nurse_id || 0);
-                const rowNurseName = (patient.cashNurse || '').trim().toLowerCase();
-                const isCurrentNurse = (currentUserId > 0 && rowNurseId > 0)
-                    ? (rowNurseId === currentUserId)
-                    : (rowNurseName === fullName);
-                if (!isCurrentNurse) return;
-
+                // Count physical cash collected today across ALL cashier shifts
                 const pm = (patient.paymentMethod || patient.payment_method || '').toLowerCase();
                 const received = parseFloat(patient.received || 0);
                 const cardVal = parseFloat(patient.card || 0);
