@@ -24,6 +24,23 @@ if (empty($invNumber) || $companyId <= 0) {
     exit;
 }
 
+// Enforce unique invoice number (case-insensitive, trimmed)
+$rawInvNumber = trim((string)$input['inv_number']);
+$dupStmt = $conn->prepare("SELECT id FROM grn WHERE LOWER(TRIM(inv_number)) = LOWER(TRIM(?)) LIMIT 1");
+$dupStmt->bind_param("s", $rawInvNumber);
+$dupStmt->execute();
+$dupRes = $dupStmt->get_result();
+if ($dupRow = $dupRes->fetch_assoc()) {
+    $existingId = (int)$dupRow['id'];
+    $dupStmt->close();
+    echo json_encode([
+        'success' => false,
+        'error' => "Invoice number '$rawInvNumber' already exists in GRN #$existingId. Please enter a unique invoice number."
+    ]);
+    exit;
+}
+$dupStmt->close();
+
 $conn->begin_transaction();
 
 try {
