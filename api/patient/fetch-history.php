@@ -57,7 +57,10 @@ LEFT JOIN cashier c ON c.medical_session_id = ms.id
 LEFT JOIN user u_cash ON u_cash.id = c.cashier_nurse_id
 LEFT JOIN pharmacy_session ps ON ps.medical_session_id = ms.id
 LEFT JOIN user u_pharm ON u_pharm.id = ps.pharmacy_nurse_id
-WHERE p.id = ?
+WHERE p.id = ? OR (
+    p.dob = (SELECT dob FROM patient WHERE id = ? LIMIT 1)
+    AND LOWER(TRIM(p.name)) = (SELECT LOWER(TRIM(name)) FROM patient WHERE id = ? LIMIT 1)
+)
 ORDER BY ms.created_at DESC, ms.id DESC
 LIMIT 5";
 
@@ -66,7 +69,7 @@ if (!$stmt) {
     die(json_encode(["error" => "SQL Prepare failed: " . $conn->error]));
 }
 
-$stmt->bind_param("i", $patientId);
+$stmt->bind_param("iii", $patientId, $patientId, $patientId);
 $stmt->execute();
 $result = $stmt->get_result();
 
