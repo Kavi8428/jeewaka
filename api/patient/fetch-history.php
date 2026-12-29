@@ -13,7 +13,7 @@ if ($patientId <= 0) {
     exit;
 }
 
-// Fetch up to the last 4 medical sessions for the given patient_id
+// Fetch up to the latest 5 medical sessions for the given patient_id
 $sql = "SELECT 
     ms.id AS serial,
     p.id AS patient_id,
@@ -58,8 +58,8 @@ LEFT JOIN user u_cash ON u_cash.id = c.cashier_nurse_id
 LEFT JOIN pharmacy_session ps ON ps.medical_session_id = ms.id
 LEFT JOIN user u_pharm ON u_pharm.id = ps.pharmacy_nurse_id
 WHERE p.id = ?
-ORDER BY ms.id DESC
-LIMIT 4";
+ORDER BY ms.created_at DESC, ms.id DESC
+LIMIT 5";
 
 $stmt = $conn->prepare($sql);
 if (!$stmt) {
