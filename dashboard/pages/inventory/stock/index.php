@@ -33,8 +33,8 @@ $canToggleMedicineStatus = can_access('action:status_medicines');
         </div>
     </div>
 
-    <!-- KPI Summary Cards -->
-    <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+    <!-- KPI Summary Cards (5 Cards: Total Meds, Low Stock, Sale Value, Cost Value, Wholesale Value) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
         <!-- Total Medicines -->
         <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -42,18 +42,7 @@ $canToggleMedicineStatus = can_access('action:status_medicines');
             </div>
             <div class="min-w-0 flex-1">
                 <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Total Medicines</p>
-                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-gray-900 mt-0.5 tracking-tight truncate" id="kpi-total-meds">-</h3>
-            </div>
-        </div>
-
-        <!-- Total In-Stock Items -->
-        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                <i data-lucide="boxes" class="w-5 h-5"></i>
-            </div>
-            <div class="min-w-0 flex-1">
-                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Stock (Items)</p>
-                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-emerald-600 mt-0.5 tracking-tight truncate" id="kpi-in-stock-items">-</h3>
+                <h3 class="text-sm sm:text-base lg:text-lg font-extrabold text-gray-900 mt-0.5 tracking-tight truncate" id="kpi-total-meds">-</h3>
             </div>
         </div>
 
@@ -64,18 +53,40 @@ $canToggleMedicineStatus = can_access('action:status_medicines');
             </div>
             <div class="min-w-0 flex-1">
                 <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Low Stock (&lt; 10)</p>
-                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-amber-600 mt-0.5 tracking-tight truncate" id="kpi-low-stock">-</h3>
+                <h3 class="text-sm sm:text-base lg:text-lg font-extrabold text-amber-600 mt-0.5 tracking-tight truncate" id="kpi-low-stock">-</h3>
             </div>
         </div>
 
-        <!-- Expired / Expiring Batches -->
-        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 cursor-pointer hover:border-rose-200 min-w-0" onclick="filterByQuickExpiry('expired')">
-            <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                <i data-lucide="calendar-x" class="w-5 h-5"></i>
+        <!-- Total Sale Stock Value (Retail x Stock) -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <i data-lucide="badge-dollar-sign" class="w-5 h-5"></i>
             </div>
             <div class="min-w-0 flex-1">
-                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Expired Batches</p>
-                <h3 class="text-sm sm:text-base lg:text-lg xl:text-xl font-extrabold text-rose-600 mt-0.5 tracking-tight truncate" id="kpi-expired">-</h3>
+                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Total Sale Value</p>
+                <h3 class="text-xs sm:text-sm lg:text-base font-extrabold text-emerald-600 mt-0.5 tracking-tight truncate" id="kpi-sale-value">-</h3>
+            </div>
+        </div>
+
+        <!-- Total Cost Value (Last GRN Cost x Stock) -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Total Cost Value</p>
+                <h3 class="text-xs sm:text-sm lg:text-base font-extrabold text-indigo-600 mt-0.5 tracking-tight truncate" id="kpi-cost-value">-</h3>
+            </div>
+        </div>
+
+        <!-- Total Wholesale Value (Last GRN WS x Stock) -->
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-100 shadow-sm hover:shadow transition-all duration-200 flex items-center gap-3 sm:gap-4 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                <i data-lucide="boxes" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p class="text-[10px] sm:text-[11px] font-bold text-gray-400 uppercase tracking-wider truncate">Total Wholesale Value</p>
+                <h3 class="text-xs sm:text-sm lg:text-base font-extrabold text-purple-600 mt-0.5 tracking-tight truncate" id="kpi-ws-value">-</h3>
             </div>
         </div>
     </div>
@@ -141,39 +152,51 @@ $canToggleMedicineStatus = can_access('action:status_medicines');
                             </div>
                         </th>
                         <th class="px-3.5 py-3 min-w-[130px] bg-gray-50">Generic</th>
-                        <th class="px-3.5 py-3 min-w-[100px] bg-gray-50">Medical Rep</th>
-                        <th class="px-3 py-3 w-20 text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('pack_size')">
+                        <th class="px-2.5 py-3 w-16 text-center bg-gray-50">Rep</th>
+                        <th class="px-2 py-3 w-14 text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('pack_size')">
                             <div class="flex items-center justify-center gap-1">
-                                <span>Pack Size</span>
+                                <span>Pack</span>
                                 <span id="sort-icon-pack_size" class="text-gray-400">↕</span>
                             </div>
                         </th>
-                        <th class="px-3.5 py-3 min-w-[110px] text-right bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('total_qty')">
-                            <div class="flex items-center justify-end gap-1.5">
-                                <span>Stock (Items)</span>
+                        <th class="px-2.5 py-3 min-w-[90px] text-right bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('total_qty')">
+                            <div class="flex items-center justify-end gap-1">
+                                <span>Stock</span>
                                 <span id="sort-icon-total_qty" class="text-gray-400">↕</span>
                             </div>
                         </th>
-                        <th class="px-3.5 py-3 min-w-[95px] text-right bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('retail_price')">
+                        <th class="px-2.5 py-3 min-w-[85px] text-right bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('retail_price')">
                             <div class="flex items-center justify-end gap-1">
-                                <span>Retail Price</span>
+                                <span>Retail</span>
                                 <span id="sort-icon-retail_price" class="text-gray-400">↕</span>
                             </div>
                         </th>
-                        <th class="px-3 py-3 w-20 text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('profit')">
-                            <div class="flex items-center justify-center gap-1">
-                                <span>Profit %</span>
-                                <span id="sort-icon-profit" class="text-gray-400">↕</span>
+                        <th class="px-2.5 py-3 min-w-[100px] text-right bg-emerald-50/60 text-emerald-700 cursor-pointer hover:text-emerald-900 transition-colors" onclick="handleSort('sale_stock_value')">
+                            <div class="flex items-center justify-end gap-1">
+                                <span>Sale Value</span>
+                                <span id="sort-icon-sale_stock_value" class="text-emerald-400">↕</span>
                             </div>
                         </th>
-                        <th class="px-3.5 py-3 min-w-[120px] text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('nearest_expiry')">
+                        <th class="px-2.5 py-3 min-w-[100px] text-right bg-indigo-50/60 text-indigo-700 cursor-pointer hover:text-indigo-900 transition-colors" onclick="handleSort('cost_stock_value')">
+                            <div class="flex items-center justify-end gap-1">
+                                <span>Cost Value</span>
+                                <span id="sort-icon-cost_stock_value" class="text-indigo-400">↕</span>
+                            </div>
+                        </th>
+                        <th class="px-2.5 py-3 min-w-[100px] text-right bg-purple-50/60 text-purple-700 cursor-pointer hover:text-purple-900 transition-colors" onclick="handleSort('wholesale_stock_value')">
+                            <div class="flex items-center justify-end gap-1">
+                                <span>W/S Value</span>
+                                <span id="sort-icon-wholesale_stock_value" class="text-purple-400">↕</span>
+                            </div>
+                        </th>
+                        <th class="px-2.5 py-3 min-w-[105px] text-center bg-gray-50 cursor-pointer hover:text-blue-600 transition-colors" onclick="handleSort('nearest_expiry')">
                             <div class="flex items-center justify-center gap-1">
-                                <span>Nearest Expiry</span>
+                                <span>Expiry</span>
                                 <span id="sort-icon-nearest_expiry" class="text-gray-400">↕</span>
                             </div>
                         </th>
-                        <th class="px-3.5 py-3 min-w-[110px] text-center bg-gray-50">Status</th>
-                        <th class="px-3 py-3 w-12 text-center bg-gray-50"></th>
+                        <th class="px-2.5 py-3 min-w-[95px] text-center bg-gray-50">Status</th>
+                        <th class="px-2 py-3 w-10 text-center bg-gray-50"></th>
                     </tr>
                 </thead>
                 <tbody id="stock-tbody" class="divide-y divide-gray-100">
@@ -589,26 +612,23 @@ function fetchStockData() {
 function updateKPICards(kpis) {
     if (!kpis) return;
     const totalMeds = (kpis.total_medicines || 0).toLocaleString();
-    const inStockItems = Number(kpis.in_stock_items || 0).toLocaleString();
     const lowStock = (kpis.low_stock_count || 0).toLocaleString();
-    const expired = (kpis.expired_count || 0).toLocaleString();
-    const stockValNum = Number(kpis.total_stock_value || 0);
-    const stockValue = 'Rs. ' + stockValNum.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtRs = (v) => 'Rs. ' + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const elMeds = document.getElementById('kpi-total-meds');
     if (elMeds) { elMeds.textContent = totalMeds; elMeds.title = totalMeds; }
 
-    const elItems = document.getElementById('kpi-in-stock-items');
-    if (elItems) { elItems.textContent = inStockItems; elItems.title = inStockItems + ' items'; }
-
     const elLow = document.getElementById('kpi-low-stock');
     if (elLow) { elLow.textContent = lowStock; elLow.title = lowStock; }
 
-    const elExp = document.getElementById('kpi-expired');
-    if (elExp) { elExp.textContent = expired; elExp.title = expired; }
+    const elSale = document.getElementById('kpi-sale-value');
+    if (elSale) { const s = fmtRs(kpis.total_sale_stock_value); elSale.textContent = s; elSale.title = s; }
 
-    const elVal = document.getElementById('kpi-stock-value');
-    if (elVal) { elVal.textContent = stockValue; elVal.title = stockValue; }
+    const elCost = document.getElementById('kpi-cost-value');
+    if (elCost) { const s = fmtRs(kpis.total_cost_stock_value); elCost.textContent = s; elCost.title = s; }
+
+    const elWs = document.getElementById('kpi-ws-value');
+    if (elWs) { const s = fmtRs(kpis.total_wholesale_stock_value); elWs.textContent = s; elWs.title = s; }
 }
 
 function renderStockTable(items) {
@@ -640,7 +660,9 @@ function renderStockTable(items) {
         // Sanitize string fields
         const cleanName = escapeHtml((item.name || '').replace(/^['"\s]+|['"\s]+$/g, ''));
         const cleanBrand = escapeHtml((item.brand_names || 'Generic').replace(/^['"\s]+|['"\s]+$/g, ''));
-        const cleanRep = escapeHtml((item.rep_name || 'Unassigned').replace(/^['"\s]+|['"\s]+$/g, ''));
+        const cleanRepFull = (item.rep_name || 'Unassigned').replace(/^['"\s]+|['"\s]+$/g, '');
+        const cleanRepShort = (!cleanRepFull || cleanRepFull.toLowerCase() === 'unassigned') ? '-' : escapeHtml(cleanRepFull.substring(0, 4).toUpperCase());
+        const cleanRepTitle = escapeHtml(cleanRepFull);
 
         // Status Badge formatting
         let statusBadgeHtml = '';
@@ -667,9 +689,11 @@ function renderStockTable(items) {
         // Pack size formatting
         const packSizeFormatted = Number(item.pack_size || 1).toLocaleString();
 
-        // Profit % formatting
-        const profitNum = Number(item.profit || 0);
-        const profitText = profitNum > 999 ? '> 999%' : profitNum.toFixed(1) + '%';
+        // Valuation columns (computed from latest GRN)
+        const saleVal = Number(item.sale_stock_value || 0);
+        const costVal = Number(item.cost_stock_value || 0);
+        const wsVal = Number(item.wholesale_stock_value || 0);
+        const fmtMoney = (n) => n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
         // Row background highlights for warning
         let rowBgClass = 'hover:bg-blue-50/40 transition-colors';
@@ -692,25 +716,28 @@ function renderStockTable(items) {
                     <div class="font-medium text-gray-800">${cleanBrand}</div>
                     ${item.category ? `<div class="text-[11px] text-gray-400">${escapeHtml(item.category)}</div>` : ''}
                 </td>
-                <td class="px-3.5 py-2.5 text-xs text-gray-600 font-medium">
-                    ${cleanRep}
+                <td class="px-2.5 py-2.5 text-center text-xs text-gray-700 font-bold whitespace-nowrap" title="${cleanRepTitle}">
+                    ${cleanRepShort}
                 </td>
-                <td class="px-3 py-2.5 text-center text-xs text-gray-700 font-medium">
-                    <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded-md font-mono">${packSizeFormatted}</span>
+                <td class="px-2 py-2.5 text-center text-xs text-gray-700 font-medium">
+                    <span class="bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded-md font-mono">${packSizeFormatted}</span>
                 </td>
-                <td class="px-3.5 py-2.5 text-right whitespace-nowrap ${canAdjustStock ? 'cursor-text' : ''}" ${canAdjustStock ? `ondblclick="startInlineEdit(this, ${index}, 'quantity')" title="Double-click to edit stock"` : ''}>
+                <td class="px-2.5 py-2.5 text-right whitespace-nowrap ${canAdjustStock ? 'cursor-text' : ''}" ${canAdjustStock ? `ondblclick="startInlineEdit(this, ${index}, 'quantity')" title="Double-click to edit stock"` : ''}>
                     <span class="text-xs sm:text-sm font-extrabold ${item.total_qty <= 0 ? 'text-gray-400' : (item.total_qty < 10 ? 'text-amber-600' : 'text-gray-900')}">
                         ${Number(item.total_qty).toLocaleString()}
                     </span>
-                    <span class="text-[10px] text-gray-400 ml-0.5">items</span>
                 </td>
-                <td class="px-3.5 py-2.5 text-right text-xs font-semibold text-gray-900 font-mono whitespace-nowrap ${canAdjustStock ? 'cursor-text' : ''}" ${canAdjustStock ? `ondblclick="startInlineEdit(this, ${index}, 'retail_price')" title="Double-click to edit retail price"` : ''}>
-                    Rs. ${Number(item.retail_price || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <td class="px-2.5 py-2.5 text-right text-xs font-semibold text-gray-900 font-mono whitespace-nowrap ${canAdjustStock ? 'cursor-text' : ''}" ${canAdjustStock ? `ondblclick="startInlineEdit(this, ${index}, 'retail_price')" title="Double-click to edit retail price"` : ''}>
+                    ${fmtMoney(Number(item.retail_price || 0))}
                 </td>
-                <td class="px-3 py-2.5 text-center text-xs whitespace-nowrap">
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[11px] ${profitNum > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'}" title="${profitNum.toFixed(2)}%">
-                        ${profitText}
-                    </span>
+                <td class="px-2.5 py-2.5 text-right text-xs font-bold font-mono whitespace-nowrap bg-emerald-50/30 text-emerald-700" title="Retail x Stock">
+                    ${fmtMoney(saleVal)}
+                </td>
+                <td class="px-2.5 py-2.5 text-right text-xs font-bold font-mono whitespace-nowrap bg-indigo-50/30 text-indigo-700" title="Last GRN Cost (${fmtMoney(Number(item.latest_cost || 0))}) x Stock">
+                    ${fmtMoney(costVal)}
+                </td>
+                <td class="px-2.5 py-2.5 text-right text-xs font-bold font-mono whitespace-nowrap bg-purple-50/30 text-purple-700" title="Last GRN Wholesale (${fmtMoney(Number(item.latest_wholesale || 0))}) x Stock">
+                    ${fmtMoney(wsVal)}
                 </td>
                 <td class="px-3.5 py-2.5 text-center text-xs">
                     ${expiryHtml}
@@ -1352,23 +1379,32 @@ function exportToCSV() {
             const allItems = res.data;
 
             // Add UTF-8 BOM for Excel compatibility
-            let csv = "\uFEFF#,Medicine Name,Brand,Category,Rep,Pack Size,Stock Qty (Items),Retail Price (Rs),Profit %,Nearest Expiry,Status\n";
+            let csv = "\uFEFF#,Medicine Name,Generic,Category,Rep,Pack Size,Stock Qty (Items),Retail Price (Rs),Sale Stock Value (Rs),Cost Stock Value (Rs),Wholesale Stock Value (Rs),Nearest Expiry,Status\n";
 
+            let sumSale = 0, sumCost = 0, sumWs = 0;
             allItems.forEach((item, index) => {
                 const rowNum = index + 1;
                 const cleanName = `"${(item.name || '').replace(/^['"\s]+|['"\s]+$/g, '').replace(/"/g, '""')}"`;
                 const cleanBrand = `"${(item.brand_names || 'Generic').replace(/^['"\s]+|['"\s]+$/g, '').replace(/"/g, '""')}"`;
                 const cleanCat = `"${(item.category || '').replace(/"/g, '""')}"`;
-                const cleanRep = `"${(item.rep_name || 'Unassigned').replace(/^['"\s]+|['"\s]+$/g, '').replace(/"/g, '""')}"`;
+                const rawRep = (item.rep_name || 'Unassigned').replace(/^['"\s]+|['"\s]+$/g, '');
+                const shortRep = (!rawRep || rawRep.toLowerCase() === 'unassigned') ? '-' : rawRep.substring(0, 4).toUpperCase();
+                const cleanRep = `"${shortRep.replace(/"/g, '""')}"`;
                 const packSize = item.pack_size || 1;
                 const qty = item.total_qty || 0;
                 const retail = Number(item.retail_price || 0).toFixed(2);
-                const profit = Number(item.profit || 0).toFixed(1);
+                const saleVal = Number(item.sale_stock_value || 0);
+                const costVal = Number(item.cost_stock_value || 0);
+                const wsVal = Number(item.wholesale_stock_value || 0);
+                sumSale += saleVal;
+                sumCost += costVal;
+                sumWs += wsVal;
                 const expiry = item.nearest_expiry || 'N/A';
                 const status = item.stock_status === 'out_of_stock' ? 'Out of Stock' : (item.stock_status === 'low_stock' ? 'Low Stock' : 'In Stock');
 
-                csv += `${rowNum},${cleanName},${cleanBrand},${cleanCat},${cleanRep},${packSize},${qty},${retail},${profit}%,${expiry},${status}\n`;
+                csv += `${rowNum},${cleanName},${cleanBrand},${cleanCat},${cleanRep},${packSize},${qty},${retail},${saleVal.toFixed(2)},${costVal.toFixed(2)},${wsVal.toFixed(2)},${expiry},${status}\n`;
             });
+            csv += `,"GRAND TOTALS",,,,,,,${sumSale.toFixed(2)},${sumCost.toFixed(2)},${sumWs.toFixed(2)},,\n`;
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
