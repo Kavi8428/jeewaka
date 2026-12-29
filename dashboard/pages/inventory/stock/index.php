@@ -674,16 +674,33 @@ function renderStockTable(items) {
             statusBadgeHtml = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">In Stock</span>`;
         }
 
-        // Expiry formatting
+        // Expiry formatting: Primary = Latest GRN Expiry; Secondary = Oldest active batch if earlier
         let expiryHtml = '<span class="text-gray-400">-</span>';
-        if (item.nearest_expiry) {
-            if (item.expiry_status === 'expired') {
-                expiryHtml = `<span class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 whitespace-nowrap" title="Expired">${item.nearest_expiry} (Expired)</span>`;
-            } else if (item.expiry_status === 'expiring_soon') {
-                expiryHtml = `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 whitespace-nowrap" title="Expiring soon">${item.nearest_expiry} (${item.days_to_expiry}d)</span>`;
+        const primaryExp = item.latest_expiry || item.nearest_expiry;
+        const primaryExpStatus = item.latest_expiry ? (item.latest_expiry_status || item.expiry_status) : item.expiry_status;
+        const primaryDays = item.latest_expiry ? item.latest_days_to_expiry : item.days_to_expiry;
+
+        if (primaryExp) {
+            let mainBadge = '';
+            if (primaryExpStatus === 'expired') {
+                mainBadge = `<span class="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 whitespace-nowrap" title="Latest GRN batch expired">${primaryExp} (Expired)</span>`;
+            } else if (primaryExpStatus === 'expiring_soon') {
+                mainBadge = `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200 whitespace-nowrap" title="Latest GRN batch expiring soon">${primaryExp} (${primaryDays}d)</span>`;
             } else {
-                expiryHtml = `<span class="text-xs text-gray-700 whitespace-nowrap">${item.nearest_expiry}</span>`;
+                mainBadge = `<span class="text-xs font-semibold text-gray-800 whitespace-nowrap" title="Latest GRN expiry">${primaryExp}</span>`;
             }
+
+            let olderSub = '';
+            if (item.total_qty > 0 && item.nearest_expiry && item.nearest_expiry !== primaryExp && item.nearest_expiry < primaryExp) {
+                if (item.expiry_status === 'expired') {
+                    olderSub = `<div class="text-[10px] font-bold text-rose-600 mt-0.5 whitespace-nowrap" title="An older in-stock batch has expired">Oldest: ${item.nearest_expiry} (Exp)</div>`;
+                } else if (item.expiry_status === 'expiring_soon') {
+                    olderSub = `<div class="text-[10px] font-semibold text-amber-600 mt-0.5 whitespace-nowrap" title="An older in-stock batch is expiring soon">Oldest: ${item.nearest_expiry}</div>`;
+                } else {
+                    olderSub = `<div class="text-[10px] text-gray-400 mt-0.5 whitespace-nowrap" title="Earliest in-stock batch expiry">Oldest: ${item.nearest_expiry}</div>`;
+                }
+            }
+            expiryHtml = `<div class="flex flex-col items-center leading-tight">${mainBadge}${olderSub}</div>`;
         }
 
         // Pack size formatting
@@ -998,7 +1015,8 @@ function renderBatchModalPage() {
                     <td class="py-2.5 px-3 text-right font-mono text-gray-900 whitespace-nowrap">Rs. ${Number(b.retail_price || 0).toFixed(2)}</td>
                     <td class="py-2.5 px-3 text-center text-gray-600">${Number(b.pack_size || 1)}</td>
                     <td class="py-2.5 px-3 text-right font-bold text-gray-900 whitespace-nowrap">
-                        ${Number(b.received_qty ?? b.quantity).toLocaleString()} <span class="text-[10px] text-gray-400 font-normal">items</span>
+                        <div>${Number(b.received_qty ?? b.quantity).toLocaleString()} <span class="text-[10px] text-gray-400 font-normal">rcvd</span></div>
+                        <div class="text-[10px] font-semibold ${Number(b.quantity) > 0 ? 'text-emerald-600' : 'text-gray-400'}">${Number(b.quantity).toLocaleString()} in stock</div>
                     </td>
                 </tr>
             `;
@@ -1399,7 +1417,7 @@ function exportToCSV() {
                 sumSale += saleVal;
                 sumCost += costVal;
                 sumWs += wsVal;
-                const expiry = item.nearest_expiry || 'N/A';
+                const expiry = item.latest_expiry || item.nearest_expiry || 'N/A';
                 const status = item.stock_status === 'out_of_stock' ? 'Out of Stock' : (item.stock_status === 'low_stock' ? 'Low Stock' : 'In Stock');
 
                 csv += `${rowNum},${cleanName},${cleanBrand},${cleanCat},${cleanRep},${packSize},${qty},${retail},${saleVal.toFixed(2)},${costVal.toFixed(2)},${wsVal.toFixed(2)},${expiry},${status}\n`;

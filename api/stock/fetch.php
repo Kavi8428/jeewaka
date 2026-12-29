@@ -144,7 +144,7 @@ try {
         'cost_stock_value' => 'cost_stock_value',
         'wholesale_stock_value' => 'wholesale_stock_value',
         'pack_size' => 'latest_pack_size',
-        'nearest_expiry' => 'nearest_expiry'
+        'nearest_expiry' => 'latest_expiry'
     ];
     $orderBy = isset($orderMapping[$sort]) ? $orderMapping[$sort] : 'm.name';
     $orderClause = "$orderBy $dir";
@@ -175,9 +175,22 @@ try {
         (GREATEST(IFNULL(st.total_qty, 0), 0) * IFNULL(gi_lat.retail_price, 0)) as sale_stock_value,
         (GREATEST(IFNULL(st.total_qty, 0), 0) * IFNULL(NULLIF(gi_lat.cost_per_item, 0), IFNULL(gi_lat.price_per_item, 0))) as cost_stock_value,
         (GREATEST(IFNULL(st.total_qty, 0), 0) * IFNULL(gi_lat.price_per_item, 0)) as wholesale_stock_value,
+        CASE
+            WHEN gi_lat.expire_date IS NOT NULL AND gi_lat.expire_date > '1970-01-01' AND gi_lat.expire_date < '2099-01-01' THEN gi_lat.expire_date
+            ELSE (
+                SELECT s_lat.expire_date
+                FROM stock s_lat
+                WHERE s_lat.medicine_id = m.id
+                  AND s_lat.expire_date IS NOT NULL
+                  AND s_lat.expire_date > '1970-01-01'
+                  AND s_lat.expire_date < '2099-01-01'
+                ORDER BY s_lat.id DESC
+                LIMIT 1
+            )
+        END as latest_expiry,
         COALESCE(
-            (SELECT MIN(s.expire_date) FROM stock s WHERE s.medicine_id = m.id AND s.quantity > 0 AND s.expire_date IS NOT NULL AND s.expire_date > '1970-01-01'),
-            gi_lat.expire_date
+            (SELECT MIN(s.expire_date) FROM stock s WHERE s.medicine_id = m.id AND s.quantity > 0 AND s.expire_date IS NOT NULL AND s.expire_date > '1970-01-01' AND s.expire_date < '2099-01-01'),
+            CASE WHEN gi_lat.expire_date IS NOT NULL AND gi_lat.expire_date > '1970-01-01' AND gi_lat.expire_date < '2099-01-01' THEN gi_lat.expire_date ELSE NULL END
         ) as nearest_expiry
     FROM medicine m
     $latestGrnJoin
@@ -217,8 +230,9 @@ try {
                 $statusLabel = 'In Stock';
             }
 
-            // Determine expiry status
+            // Determine expiry status (nearest active batch + latest GRN batch)
             $nearestExpiry = $row['nearest_expiry'];
+            $latestExpiry = $row['latest_expiry'] ?: $nearestExpiry;
             $expiryStatus = 'none';
             $daysToExpiry = null;
             if ($nearestExpiry) {
@@ -233,6 +247,22 @@ try {
                     $expiryStatus = 'expiring_soon';
                 } else {
                     $expiryStatus = 'valid';
+                }
+            }
+
+            $latestExpiryStatus = 'none';
+            $latestDaysToExpiry = null;
+            if ($latestExpiry) {
+                $todayLat = new DateTime();
+                $latDate = new DateTime($latestExpiry);
+                $latDiff = $todayLat->diff($latDate);
+                $latestDaysToExpiry = (int)$latDiff->format("%r%a");
+                if ($latestDaysToExpiry < 0) {
+                    $latestExpiryStatus = 'expired';
+                } elseif ($latestDaysToExpiry <= 90) {
+                    $latestExpiryStatus = 'expiring_soon';
+                } else {
+                    $latestExpiryStatus = 'valid';
                 }
             }
 
@@ -251,6 +281,9 @@ try {
                 'cost_stock_value' => $costStockValue,
                 'wholesale_stock_value' => $wholesaleStockValue,
                 'profit' => $latestProfit,
+                'latest_expiry' => $latestExpiry,
+                'latest_days_to_expiry' => $latestDaysToExpiry,
+                'latest_expiry_status' => $latestExpiryStatus,
                 'nearest_expiry' => $nearestExpiry,
                 'days_to_expiry' => $daysToExpiry,
                 'expiry_status' => $expiryStatus,
@@ -283,7 +316,7 @@ try {
                 LEFT JOIN grn_items gi ON s.grn_item_id = gi.id
                 LEFT JOIN grn g ON gi.grn_id = g.id
                 WHERE s.medicine_id IN ($idsIn)
-                ORDER BY s.medicine_id ASC, s.expire_date ASC, s.created_at DESC
+                ORDER BY s.medicine_id ASC, COALESCE(g.id, 0) DESC, s.id DESC
             ";
             $batchRes = $conn->query($batchSql);
             if ($batchRes) {
