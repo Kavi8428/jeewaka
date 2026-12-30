@@ -290,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const today = new Date();
   document.getElementById('grn-from').value = fmtDate(new Date(today.getFullYear(), today.getMonth(), 1));
   document.getElementById('grn-to').value = fmtDate(today);
-  loadGrnReport();
+  setReportMode('all');
 });
 
 document.addEventListener('click', (e) => {
@@ -329,16 +329,27 @@ function setReportMode(mode) {
   document.querySelectorAll('.mode-tab').forEach(el => el.classList.remove('active'));
   document.getElementById('tab-' + mode).classList.add('active');
   const hint = document.getElementById('grn-mode-hint');
+  const wrapComp = document.getElementById('wrap-company');
+  const wrapItem = document.getElementById('wrap-item');
+
   if (mode === 'all') {
     document.getElementById('grn-company').value = '0';
     document.getElementById('grn-item').value = '0';
+    if (wrapComp) wrapComp.classList.add('hidden');
+    if (wrapItem) wrapItem.classList.add('hidden');
     hint.textContent = 'Showing all GRNs for the selected period.';
   } else if (mode === 'company') {
     document.getElementById('grn-item').value = '0';
+    if (wrapComp) wrapComp.classList.remove('hidden');
+    if (wrapItem) wrapItem.classList.add('hidden');
     hint.textContent = 'Select a Company below to view its GRNs and period total.';
+    setTimeout(() => document.getElementById('grn-company').focus(), 50);
   } else {
     document.getElementById('grn-company').value = '0';
+    if (wrapComp) wrapComp.classList.add('hidden');
+    if (wrapItem) wrapItem.classList.remove('hidden');
     hint.textContent = 'Select an Item / Medicine below to view only that item\'s GRNs and period total.';
+    setTimeout(() => document.getElementById('grn-item').focus(), 50);
   }
   loadGrnReport();
 }
