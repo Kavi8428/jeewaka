@@ -4,6 +4,9 @@ $pageTitle = "GRN Report";
 require_once __DIR__ . '/../../includes/access_control.php';
 require_access('page:reports/grn');
 $extraHead = '
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -380,6 +383,10 @@ async function loadGrnReport() {
       (json.filters.companies || []).forEach(c => { cSel.innerHTML += `<option value="${c.id}">${c.name}</option>`; });
       const mSel = document.getElementById('grn-item');
       (json.filters.medicines || []).forEach(m => { mSel.innerHTML += `<option value="${m.id}">${m.name}</option>`; });
+      if (window.jQuery && $.fn.select2) {
+        $('#grn-company').select2({ placeholder: 'All Companies', width: '190px' }).on('change', () => loadGrnReport());
+        $('#grn-item').select2({ placeholder: 'All Items / Medicines', width: '210px' }).on('change', () => loadGrnReport());
+      }
       grnFiltersLoaded = true;
     }
 
@@ -524,6 +531,9 @@ function ctxFilterCompany() {
   document.getElementById('grnRepCtxMenu').classList.add('hidden');
   if (!ctxTargetCompanyId) return;
   document.getElementById('grn-company').value = String(ctxTargetCompanyId);
+  if (window.jQuery && $.fn.select2) {
+    $('#grn-company').val(String(ctxTargetCompanyId)).trigger('change.select2');
+  }
   loadGrnReport();
 }
 
