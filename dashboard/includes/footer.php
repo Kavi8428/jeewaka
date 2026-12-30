@@ -18,14 +18,16 @@
       sidebarOpen = open;
       if (open) {
         sidebar.classList.remove('-translate-x-full');
-        sidebar.classList.add('translate-x-0');
+        sidebar.classList.add('translate-x-0', 'xl:translate-x-0');
         if (mainContent) {
+          mainContent.classList.add('xl:ml-64');
           mainContent.style.marginLeft = window.innerWidth >= 1280 ? '256px' : '0';
         }
       } else {
         sidebar.classList.add('-translate-x-full');
-        sidebar.classList.remove('translate-x-0');
+        sidebar.classList.remove('translate-x-0', 'xl:translate-x-0');
         if (mainContent) {
+          mainContent.classList.remove('xl:ml-64');
           mainContent.style.marginLeft = '0';
         }
       }

@@ -2,7 +2,7 @@
   $activePage = $currentPage ?? 'home';
 ?>
 <!-- Sidebar -->
-<aside class="fixed top-16 bottom-0 left-0 w-64 bg-white border-r border-gray-200 z-40 flex flex-col transition-transform duration-300 transform -translate-x-full" id="sidenav-main">
+<aside class="fixed top-16 bottom-0 left-0 w-64 bg-white border-r border-gray-200 z-40 flex flex-col transition-transform duration-300 transform -translate-x-full xl:translate-x-0" id="sidenav-main">
 
   <div class="flex-1 overflow-y-auto py-4 px-3 space-y-4">
     <ul class="space-y-1">
