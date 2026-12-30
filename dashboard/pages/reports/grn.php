@@ -210,6 +210,69 @@ $extraHead = '
   </div>
 </div>
 
+<!-- Right-Click Context Menu -->
+<div id="grnRepCtxMenu" class="hidden fixed z-[9999] bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 min-w-[200px] text-xs">
+  <button type="button" onclick="ctxViewGrnDetails()" class="w-full text-left px-3.5 py-2 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-2 font-semibold text-slate-700">
+    <i class="fa-solid fa-eye text-blue-600 w-4"></i> View GRN Details
+  </button>
+  <button type="button" onclick="ctxOpenInGrnPage()" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center gap-2 font-medium text-slate-700">
+    <i class="fa-solid fa-up-right-from-square text-slate-500 w-4"></i> Open in GRN Invoices
+  </button>
+  <button type="button" onclick="ctxTogglePayment()" class="w-full text-left px-3.5 py-2 hover:bg-emerald-50 hover:text-emerald-700 flex items-center gap-2 font-medium text-slate-700">
+    <i class="fa-solid fa-credit-card text-emerald-600 w-4"></i> Toggle Payment Status
+  </button>
+  <div class="my-1 border-t border-slate-100"></div>
+  <button type="button" onclick="ctxFilterCompany()" class="w-full text-left px-3.5 py-2 hover:bg-amber-50 hover:text-amber-700 flex items-center gap-2 font-medium text-slate-700">
+    <i class="fa-solid fa-building text-amber-600 w-4"></i> Filter by This Company
+  </button>
+</div>
+
+<!-- GRN Details Modal (same layout as GRN Invoices view) -->
+<div id="grnDetailModal" class="hidden fixed inset-0 z-[1050] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <h3 class="text-base font-bold text-slate-800 m-0">GRN Details</h3>
+        <span id="gdBadge" class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded">#-</span>
+      </div>
+      <button type="button" onclick="closeGrnDetailModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+    </div>
+    <div class="p-4 overflow-y-auto space-y-3 flex-1">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
+        <div><span class="text-[10px] font-bold uppercase text-slate-400 block">Invoice Number</span><span class="font-bold text-slate-800" id="gdInv">-</span></div>
+        <div><span class="text-[10px] font-bold uppercase text-slate-400 block">Company</span><span class="font-bold text-slate-800" id="gdComp">-</span></div>
+        <div><span class="text-[10px] font-bold uppercase text-slate-400 block">Date</span><span class="font-bold text-slate-800" id="gdDate">-</span></div>
+        <div><span class="text-[10px] font-bold uppercase text-slate-400 block">Total Cost (Rs)</span><span class="font-extrabold text-rose-700" id="gdTotal">0.00</span></div>
+      </div>
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left border-collapse text-[11px]">
+          <thead class="bg-slate-100 text-slate-600 uppercase font-bold border-b border-slate-200">
+            <tr>
+              <th class="p-2">Medicine</th>
+              <th class="p-2">MR</th>
+              <th class="p-2 text-center">EX</th>
+              <th class="p-2 text-right">TC</th>
+              <th class="p-2 text-center">PS</th>
+              <th class="p-2 text-center">PQ</th>
+              <th class="p-2 text-center">TI</th>
+              <th class="p-2 text-right">IP</th>
+              <th class="p-2 text-right">PP</th>
+              <th class="p-2 text-right text-rose-600">RP</th>
+              <th class="p-2 text-center">SP%</th>
+              <th class="p-2 text-center">BB</th>
+              <th class="p-2 text-center">MRB</th>
+              <th class="p-2 text-center">T.R.I</th>
+              <th class="p-2 text-right">A.C.P</th>
+              <th class="p-2 text-center">P%</th>
+            </tr>
+          </thead>
+          <tbody id="gdBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 let grnReportRows = [];
 let grnFiltersLoaded = false;
@@ -348,7 +411,7 @@ async function loadGrnReport() {
     }
 
     tbody.innerHTML = grnReportRows.map((r, i) => `
-      <tr class="hover:bg-blue-50/40 transition">
+      <tr class="hover:bg-blue-50/40 transition cursor-context-menu" oncontextmenu="showGrnRepCtxMenu(event, ${r.grn_id}, ${r.company_id})">
         <td class="py-2.5 px-3 text-center text-slate-400 font-mono">${i + 1}</td>
         <td class="py-2.5 px-3 font-bold text-blue-700"><a href="index.php?page=inventory/grn&grn_id=${r.grn_id}" class="hover:underline">#${r.grn_id}</a></td>
         <td class="py-2.5 px-3 font-mono font-semibold text-slate-800">${r.inv_number}</td>
@@ -418,5 +481,121 @@ function exportGrnPdf() {
     styles: { fontSize: 8 }
   });
   doc.save(`GRN_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+}
+
+let ctxTargetGrnId = null;
+let ctxTargetCompanyId = null;
+
+function showGrnRepCtxMenu(e, grnId, companyId) {
+  e.preventDefault();
+  e.stopPropagation();
+  ctxTargetGrnId = grnId;
+  ctxTargetCompanyId = companyId;
+  const menu = document.getElementById('grnRepCtxMenu');
+  menu.classList.remove('hidden');
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 215) + 'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 170) + 'px';
+}
+
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('grnRepCtxMenu');
+  if (menu && !menu.contains(e.target)) menu.classList.add('hidden');
+});
+
+function ctxViewGrnDetails() {
+  document.getElementById('grnRepCtxMenu').classList.add('hidden');
+  if (!ctxTargetGrnId) return;
+  openGrnDetailModal(ctxTargetGrnId);
+}
+
+function ctxOpenInGrnPage() {
+  document.getElementById('grnRepCtxMenu').classList.add('hidden');
+  if (ctxTargetGrnId) window.location.href = `index.php?page=inventory/grn&grn_id=${ctxTargetGrnId}`;
+}
+
+async function ctxTogglePayment() {
+  document.getElementById('grnRepCtxMenu').classList.add('hidden');
+  if (!ctxTargetGrnId) return;
+  try {
+    const res = await fetch('../api/grn/payment-toggle.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: ctxTargetGrnId })
+    });
+    const json = await res.json();
+    if (json.success) loadGrnReport();
+    else alert('Error: ' + (json.error || 'Failed to toggle payment'));
+  } catch (err) {
+    alert('Network error.');
+  }
+}
+
+function ctxFilterCompany() {
+  document.getElementById('grnRepCtxMenu').classList.add('hidden');
+  if (!ctxTargetCompanyId) return;
+  setReportMode('company');
+  document.getElementById('grn-company').value = String(ctxTargetCompanyId);
+  loadGrnReport();
+}
+
+async function openGrnDetailModal(grnId) {
+  const modal = document.getElementById('grnDetailModal');
+  const body = document.getElementById('gdBody');
+  modal.classList.remove('hidden');
+  document.getElementById('gdBadge').textContent = '#' + grnId;
+  body.innerHTML = '<tr><td colspan="16" class="p-6 text-center text-slate-400">Loading GRN items...</td></tr>';
+
+  try {
+    const res = await fetch(`../api/grn/fetch-products.php?grn_id=${grnId}`);
+    const json = await res.json();
+    if (!json.success) {
+      body.innerHTML = `<tr><td colspan="16" class="p-6 text-center text-rose-600">${json.error || 'Error loading details'}</td></tr>`;
+      return;
+    }
+    const rowSummary = grnReportRows.find(r => r.grn_id === grnId);
+    const g = json.grn || {};
+    document.getElementById('gdInv').textContent = g.inv_number || (rowSummary ? rowSummary.inv_number : '-');
+    document.getElementById('gdComp').textContent = rowSummary ? rowSummary.company_name : '-';
+    document.getElementById('gdDate').textContent = g.created_at ? g.created_at.split(' ')[0] : (rowSummary ? rowSummary.grn_date : '-');
+
+    const items = json.data || [];
+    const totalTc = items.reduce((s, it) => s + parseFloat(it.tc || 0), 0);
+    document.getElementById('gdTotal').textContent = fmtMoney(totalTc);
+
+    if (!items.length) {
+      body.innerHTML = '<tr><td colspan="16" class="p-6 text-center text-slate-400">No items in this GRN.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = items.map(it => {
+      const ex = it.expire_date ? (it.expire_date.substring(5,7) + '/' + it.expire_date.substring(2,4)) : '-';
+      return `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2 font-semibold text-slate-800">${it.medi_name || '-'}</td>
+          <td class="p-2 text-slate-600">${it.medi_rep_code || '-'}</td>
+          <td class="p-2 text-center font-mono">${ex}</td>
+          <td class="p-2 text-right font-mono">${fmtMoney(it.tc)}</td>
+          <td class="p-2 text-center">${it.pack_size}</td>
+          <td class="p-2 text-center">${it.pack_qt}</td>
+          <td class="p-2 text-center">${it.total_items}</td>
+          <td class="p-2 text-right font-mono">${Number(it.price_per_item || 0).toFixed(2)}</td>
+          <td class="p-2 text-right font-mono">${Number(it.price_per_pack || 0).toFixed(2)}</td>
+          <td class="p-2 text-right font-mono font-bold text-rose-600">${Number(it.retail_price || 0).toFixed(2)}</td>
+          <td class="p-2 text-center">${Number(it.sp || 0).toFixed(1)}%</td>
+          <td class="p-2 text-center">${it.bill_bonus || 0}</td>
+          <td class="p-2 text-center">${it.mr_bonus || 0}</td>
+          <td class="p-2 text-center">${it.total_received_item || 0}</td>
+          <td class="p-2 text-right font-mono font-bold">${Number(it.cost_per_item || 0).toFixed(2)}</td>
+          <td class="p-2 text-center font-bold">${Number(it.profit || 0).toFixed(1)}%</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    body.innerHTML = '<tr><td colspan="16" class="p-6 text-center text-rose-600">Network error loading GRN items.</td></tr>';
+  }
+}
+
+function closeGrnDetailModal() {
+  document.getElementById('grnDetailModal').classList.add('hidden');
 }
 </script>
