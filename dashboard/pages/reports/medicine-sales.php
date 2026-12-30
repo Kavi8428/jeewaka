@@ -36,12 +36,12 @@ $extraHead = '
       z-index: 20;
       background: #f8fafc;
       border-bottom: 2px solid #cbd5e1;
-      padding: 10px 8px;
-      font-size: 0.72rem;
+      padding: 8px 5px;
+      font-size: 0.68rem;
       font-weight: 700;
       color: #334155;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
       white-space: nowrap;
       cursor: pointer;
       user-select: none;
@@ -62,10 +62,10 @@ $extraHead = '
       color: #2563eb;
     }
     .report-table-container tbody td {
-      padding: 8px 8px;
+      padding: 7px 5px;
       border-bottom: 1px solid #f1f5f9;
       border-right: 1px solid #f8fafc;
-      font-size: 0.75rem;
+      font-size: 0.71rem;
       color: #1e293b;
       vertical-align: middle;
       white-space: nowrap;
@@ -83,7 +83,7 @@ $extraHead = '
     }
     .sticky-col-brand {
       position: sticky !important;
-      left: 44px;
+      left: 30px;
       z-index: 10;
       background-color: #ffffff;
       box-shadow: 3px 0 6px -2px rgba(0, 0, 0, 0.07);
@@ -100,7 +100,7 @@ $extraHead = '
     }
     thead th.sticky-col-brand {
       position: sticky !important;
-      left: 44px;
+      left: 30px;
       top: 0;
       z-index: 35 !important;
       background-color: #f8fafc !important;
@@ -120,8 +120,8 @@ $extraHead = '
       z-index: 15;
       background: #0f172a;
       color: #ffffff;
-      padding: 10px 8px;
-      font-size: 0.76rem;
+      padding: 8px 5px;
+      font-size: 0.72rem;
       font-weight: 700;
       border-top: 2px solid #334155;
       white-space: nowrap;
@@ -315,7 +315,7 @@ $extraHead = '
   </div>
 
   <!-- Table Card & Interactive Controls -->
-  <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-4">
+  <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-2.5 sm:p-3 space-y-3">
     <!-- Filter & Search Toolbar -->
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <!-- Search Input -->
@@ -369,22 +369,21 @@ $extraHead = '
       <table id="sales-table">
         <thead>
           <tr>
-            <th class="text-center sticky-col-idx" style="width: 44px; min-width: 44px; max-width: 44px;">#</th>
-            <th onclick="sortTable('generic_name')" class="sticky-col-brand" style="min-width: 170px;">Medicine Name <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('brand_name')">Generic <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('medi_rep')" class="text-center">Med Rep <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th class="text-center sticky-col-idx" style="width: 30px; min-width: 30px; max-width: 30px;">#</th>
+            <th onclick="sortTable('generic_name')" class="sticky-col-brand" style="max-width: 145px;">Medicine Name <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('brand_name')" style="max-width: 100px;">Generic <i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('ws_price')" class="text-right">WS<i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('retail_price')" class="text-right">Retail<i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('bill_profit_percent')" class="text-center">Bill P% <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('final_profit_percent')" class="text-center">Final P% <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('bill_profit_percent')" class="text-center">Bill% <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('final_profit_percent')" class="text-center">Final% <i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('cost_per_item')" class="text-right">Cost PI <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('qty_sold')" class="text-center">Qty Sold <i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('total_retail_sale')" class="text-right">Gross Retail<i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('total_discounted_sale')" class="text-right">Net Revenue<i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('discount_amount')" class="text-right">Discount<i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('total_cost')" class="text-right">Total Cost<i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('total_cost')" class="text-right">Gross Cost <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('qty_sold')" class="text-center">Qty <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('total_retail_sale')" class="text-right">Gross Ret<i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('total_discounted_sale')" class="text-right">Net Rev<i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('discount_amount')" class="text-right">Disc<i class="fa-solid fa-sort sort-icon"></i></th>
             <th onclick="sortTable('net_profit')" class="text-right">Net Profit<i class="fa-solid fa-sort sort-icon"></i></th>
-            <th onclick="sortTable('margin_percent')" class="text-center">Margin % <i class="fa-solid fa-sort sort-icon"></i></th>
+            <th onclick="sortTable('margin_percent')" class="text-center">Mgn% <i class="fa-solid fa-sort sort-icon"></i></th>
           </tr>
         </thead>
         <tbody id="sales-tbody">
@@ -392,12 +391,12 @@ $extraHead = '
         </tbody>
         <tfoot id="sales-tfoot">
           <tr>
-            <td colspan="9" class="text-right font-black uppercase tracking-wider text-slate-300">Grand Summary Totals:</td>
+            <td colspan="8" class="text-right font-black uppercase tracking-wider text-slate-300">Grand Summary Totals:</td>
+            <td class="text-right font-black text-rose-300" id="tf-cost">0.00</td>
             <td class="text-center font-black text-amber-400" id="tf-qty">0</td>
             <td class="text-right font-black" id="tf-gross-sale">0.00</td>
             <td class="text-right font-black text-emerald-400" id="tf-net-sale">0.00</td>
             <td class="text-right font-black text-amber-300" id="tf-discount">0.00</td>
-            <td class="text-right font-black text-rose-300" id="tf-cost">0.00</td>
             <td class="text-right font-black text-emerald-300" id="tf-profit">0.00</td>
             <td class="text-center font-black" id="tf-margin">0.0%</td>
           </tr>
@@ -529,7 +528,7 @@ async function loadSalesReport() {
     console.error('Sales report error:', error);
     document.getElementById('sales-tbody').innerHTML = `
       <tr>
-        <td colspan="16" class="text-center py-12 text-rose-500">
+        <td colspan="15" class="text-center py-12 text-rose-500">
           <i class="fa-solid fa-triangle-exclamation text-2xl mb-2"></i>
           <p class="font-bold text-sm">Failed to generate report</p>
           <p class="text-xs text-slate-500">${error.message}</p>
@@ -722,7 +721,7 @@ function renderTable() {
   if (filteredSalesData.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="16" class="text-center py-16 text-slate-400">
+        <td colspan="15" class="text-center py-16 text-slate-400">
           <i class="fa-solid fa-folder-open text-3xl mb-2 text-slate-300"></i>
           <p class="font-bold text-sm text-slate-600">No matching sales records found</p>
           <p class="text-xs text-slate-400">Try adjusting your date range or search filters.</p>
@@ -755,20 +754,19 @@ function renderTable() {
 
     return `
       <tr class="cursor-pointer" onclick="openSoldHistoryModal(${item.medicine_id || item.id}, ${idx})" title="Click to view sold history">
-        <td class="text-center text-slate-400 font-mono text-[11px] sticky-col-idx" style="width: 44px; min-width: 44px; max-width: 44px;">${idx + 1}</td>
-        <td class="font-bold text-slate-800 sticky-col-brand" style="min-width: 170px;">${item.generic_name}</td>
-        <td class="text-slate-600 font-medium">${item.brand_name}</td>
-        <td class="text-center"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium text-[11px]">${item.medi_rep}</span></td>
+        <td class="text-center text-slate-400 font-mono text-[11px] sticky-col-idx" style="width: 30px; min-width: 30px; max-width: 30px;">${idx + 1}</td>
+        <td class="font-bold text-slate-800 sticky-col-brand truncate" style="max-width: 145px;" title="${(item.generic_name || '').replace(/"/g, '&quot;')}">${item.generic_name}</td>
+        <td class="text-slate-600 font-medium truncate" style="max-width: 100px;" title="${(item.brand_name || '').replace(/"/g, '&quot;')}">${item.brand_name}</td>
         <td class="text-right font-mono">${item.ws_price !== null && item.ws_price > 0 ? formatMoney(item.ws_price) : (canViewRevenue ? '-' : '***')}</td>
         <td class="text-right font-mono font-medium">${item.retail_price !== null && item.retail_price > 0 ? formatMoney(item.retail_price) : (canViewRevenue ? '-' : '***')}</td>
         <td class="text-center font-mono text-slate-500">${canViewRevenue ? (item.bill_profit_percent > 0 ? item.bill_profit_percent.toFixed(0) + '%' : '-') : '***'}</td>
         <td class="text-center font-mono text-slate-500">${canViewRevenue ? (item.final_profit_percent > 0 ? item.final_profit_percent.toFixed(0) + '%' : '-') : '***'}</td>
         <td class="text-right font-mono text-slate-500">${item.cost_per_item !== null && item.cost_per_item > 0 ? formatMoney(item.cost_per_item) : (canViewRevenue ? '-' : '***')}</td>
+        <td class="text-right font-mono font-semibold text-indigo-700 bg-indigo-50/30">${item.total_cost !== null && item.total_cost > 0 ? formatMoney(item.total_cost) : (canViewRevenue ? '-' : '***')}</td>
         <td class="text-center font-bold text-slate-800 bg-slate-50/50">${item.qty_sold > 0 ? formatQty(item.qty_sold) : '<span class="text-slate-300">0</span>'}</td>
         <td class="text-right font-mono">${item.total_retail_sale !== null && item.total_retail_sale > 0 ? formatMoney(item.total_retail_sale) : (canViewRevenue ? '-' : '***')}</td>
         <td class="text-right font-mono font-bold text-slate-900">${item.total_discounted_sale !== null && item.total_discounted_sale > 0 ? formatMoney(item.total_discounted_sale) : (canViewRevenue ? '-' : '***')}</td>
         <td class="text-right font-mono text-amber-600">${item.discount_amount !== null && item.discount_amount > 0 ? formatMoney(item.discount_amount) : (canViewRevenue ? '-' : '***')}</td>
-        <td class="text-right font-mono text-slate-600">${item.total_cost !== null && item.total_cost > 0 ? formatMoney(item.total_cost) : (canViewRevenue ? '-' : '***')}</td>
         <td class="text-right font-mono ${profitClass}">${formatMoney(item.net_profit)}</td>
         <td class="text-center"><span class="${canViewRevenue ? marginBadgeClass : 'profit-pill-positive'}">${canViewRevenue ? marginVal.toFixed(1) + '%' : '***'}</span></td>
       </tr>
@@ -796,22 +794,21 @@ function renderSkeletonLoading() {
   for (let i = 0; i < 8; i++) {
     skeletonRows += `
       <tr>
-        <td class="text-center sticky-col-idx"><div class="skeleton-box h-4 w-6 mx-auto"></div></td>
-        <td class="sticky-col-brand"><div class="skeleton-box h-4 w-32"></div></td>
-        <td><div class="skeleton-box h-4 w-24"></div></td>
-        <td><div class="skeleton-box h-4 w-16 mx-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-12 ml-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-12 ml-auto"></div></td>
+        <td class="text-center sticky-col-idx"><div class="skeleton-box h-4 w-5 mx-auto"></div></td>
+        <td class="sticky-col-brand"><div class="skeleton-box h-4 w-28"></div></td>
+        <td><div class="skeleton-box h-4 w-20"></div></td>
+        <td><div class="skeleton-box h-4 w-10 ml-auto"></div></td>
+        <td><div class="skeleton-box h-4 w-10 ml-auto"></div></td>
+        <td><div class="skeleton-box h-4 w-8 mx-auto"></div></td>
+        <td><div class="skeleton-box h-4 w-8 mx-auto"></div></td>
+        <td><div class="skeleton-box h-4 w-10 ml-auto"></div></td>
+        <td><div class="skeleton-box h-4 w-14 ml-auto"></div></td>
         <td><div class="skeleton-box h-4 w-10 mx-auto"></div></td>
+        <td><div class="skeleton-box h-4 w-14 ml-auto"></div></td>
+        <td><div class="skeleton-box h-4 w-14 ml-auto"></div></td>
+        <td><div class="skeleton-box h-4 w-10 ml-auto"></div></td>
+        <td><div class="skeleton-box h-4 w-14 ml-auto"></div></td>
         <td><div class="skeleton-box h-4 w-10 mx-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-12 ml-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-14 mx-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-16 ml-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-16 ml-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-12 ml-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-16 ml-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-16 ml-auto"></div></td>
-        <td><div class="skeleton-box h-4 w-12 mx-auto"></div></td>
       </tr>
     `;
   }
@@ -929,34 +926,33 @@ function exportReportToPDF() {
 
   // Table Data Mapping
   const headers = [
-    ['#', 'Medicine Name', 'Generic', 'Rep', 'WS (Rs)', 'Retail (Rs)', 'Cost PI', 'Qty', 'Gross (Rs)', 'Net Sale (Rs)', 'Discount', 'Total Cost', 'Net Profit', 'Margin']
+    ['#', 'Medicine Name', 'Generic', 'WS (Rs)', 'Retail (Rs)', 'Cost PI', 'Gross Cost', 'Qty', 'Gross (Rs)', 'Net Sale (Rs)', 'Discount', 'Net Profit', 'Margin']
   ];
 
   const rows = filteredSalesData.map((item, i) => [
     i + 1,
-    item.brand_name,
     item.generic_name,
-    item.medi_rep,
+    item.brand_name,
     item.ws_price > 0 ? formatMoney(item.ws_price) : '-',
     item.retail_price > 0 ? formatMoney(item.retail_price) : '-',
     item.cost_per_item > 0 ? formatMoney(item.cost_per_item) : '-',
+    formatMoney(item.total_cost),
     formatQty(item.qty_sold),
     formatMoney(item.total_retail_sale),
     formatMoney(item.total_discounted_sale),
     formatMoney(item.discount_amount),
-    formatMoney(item.total_cost),
     formatMoney(item.net_profit),
     `${item.margin_percent.toFixed(1)}%`
   ]);
 
   // Grand Total Row in AutoTable
   rows.push([
-    '', 'TOTALS', '', '', '', '', '',
+    '', 'TOTALS', '', '', '', '',
+    formatMoney(totalCost),
     formatQty(totalQty),
     formatMoney(totalGross),
     formatMoney(totalNet),
     formatMoney(totalDisc),
-    formatMoney(totalCost),
     formatMoney(totalProfit),
     `${overallMargin.toFixed(1)}%`
   ]);
@@ -980,19 +976,18 @@ function exportReportToPDF() {
     },
     columnStyles: {
       0: { halign: 'center', cellWidth: 8 },
-      1: { cellWidth: 32, fontStyle: 'bold' },
-      2: { cellWidth: 35 },
-      3: { halign: 'center', cellWidth: 16 },
-      4: { halign: 'right', cellWidth: 15 },
-      5: { halign: 'right', cellWidth: 15 },
-      6: { halign: 'right', cellWidth: 15 },
+      1: { cellWidth: 38, fontStyle: 'bold' },
+      2: { cellWidth: 32 },
+      3: { halign: 'right', cellWidth: 16 },
+      4: { halign: 'right', cellWidth: 16 },
+      5: { halign: 'right', cellWidth: 16 },
+      6: { halign: 'right', cellWidth: 21, fontStyle: 'bold' },
       7: { halign: 'center', cellWidth: 14, fontStyle: 'bold' },
-      8: { halign: 'right', cellWidth: 20 },
-      9: { halign: 'right', cellWidth: 22, fontStyle: 'bold' },
-      10: { halign: 'right', cellWidth: 16 },
-      11: { halign: 'right', cellWidth: 20 },
-      12: { halign: 'right', cellWidth: 22, fontStyle: 'bold' },
-      13: { halign: 'center', cellWidth: 15 }
+      8: { halign: 'right', cellWidth: 22 },
+      9: { halign: 'right', cellWidth: 23, fontStyle: 'bold' },
+      10: { halign: 'right', cellWidth: 18 },
+      11: { halign: 'right', cellWidth: 23, fontStyle: 'bold' },
+      12: { halign: 'center', cellWidth: 15 }
     },
     didParseCell: function(data) {
       if (data.row.index === rows.length - 1) {
@@ -1027,17 +1022,16 @@ function exportReportToExcel() {
     '#': idx + 1,
     'Medicine Name': item.generic_name,
     'Generic': item.brand_name,
-    'Medical Rep': item.medi_rep,
     'WS Price (Rs)': item.ws_price,
     'Retail Price (Rs)': item.retail_price,
     'Bill Profit %': item.bill_profit_percent,
     'Final Profit %': item.final_profit_percent,
     'Cost Per Item (Rs)': item.cost_per_item,
+    'Gross Cost (Rs)': item.total_cost,
     'Quantity Sold': item.qty_sold,
     'Gross Retail Total (Rs)': item.total_retail_sale,
     'Net Revenue / Discounted Sale (Rs)': item.total_discounted_sale,
     'Discount Amount (Rs)': item.discount_amount,
-    'Total Cost (Rs)': item.total_cost,
     'Gross Profit (Rs)': item.gross_profit,
     'Net Profit (Rs)': item.net_profit,
     'Net Margin %': parseFloat(item.margin_percent.toFixed(2))
@@ -1050,19 +1044,18 @@ function exportReportToExcel() {
   // Auto-fit column widths
   const colWidths = [
     { wch: 5 },  // #
-    { wch: 25 }, // Brand
-    { wch: 28 }, // Generic
-    { wch: 16 }, // Rep
+    { wch: 25 }, // Medicine Name
+    { wch: 22 }, // Generic
     { wch: 14 }, // WS
     { wch: 14 }, // Retail
     { wch: 12 }, // Bill P%
     { wch: 12 }, // Final P%
     { wch: 15 }, // Cost PI
+    { wch: 18 }, // Gross Cost
     { wch: 14 }, // Qty
     { wch: 20 }, // Gross
     { wch: 22 }, // Net
     { wch: 16 }, // Discount
-    { wch: 18 }, // Cost
     { wch: 18 }, // Gross Profit
     { wch: 18 }, // Net Profit
     { wch: 14 }  // Margin %
@@ -1091,27 +1084,26 @@ function exportReportToCSV() {
   const fileName = `Jeewaka_Medicine_Sales_Report_${cleanFrom}_to_${cleanTo}.csv`;
 
   // Start with UTF-8 BOM so Excel opens it with proper characters and column recognition
-  let csv = "\uFEFF#,Medicine Name,Generic,Med Rep,WS Price (Rs),Retail Price (Rs),Bill P%,Final P%,Cost Per Item (Rs),Qty Sold,Gross Retail (Rs),Net Revenue (Rs),Discount (Rs),Total Cost (Rs),Net Profit (Rs),Margin %\n";
+  let csv = "\uFEFF#,Medicine Name,Generic,WS Price (Rs),Retail Price (Rs),Bill P%,Final P%,Cost Per Item (Rs),Gross Cost (Rs),Qty Sold,Gross Retail (Rs),Net Revenue (Rs),Discount (Rs),Net Profit (Rs),Margin %\n";
 
   filteredSalesData.forEach((item, idx) => {
     const rowNum = idx + 1;
-    const brand = `"${(item.brand_name || '').replace(/"/g, '""')}"`;
-    const generic = `"${(item.generic_name || '').replace(/"/g, '""')}"`;
-    const rep = `"${(item.medi_rep || '').replace(/"/g, '""')}"`;
+    const medName = `"${(item.generic_name || '').replace(/"/g, '""')}"`;
+    const generic = `"${(item.brand_name || '').replace(/"/g, '""')}"`;
     const ws = Number(item.ws_price || 0).toFixed(2);
     const retail = Number(item.retail_price || 0).toFixed(2);
     const billP = Number(item.bill_profit_percent || 0).toFixed(1);
     const finalP = Number(item.final_profit_percent || 0).toFixed(1);
     const costPI = Number(item.cost_per_item || 0).toFixed(2);
+    const cost = Number(item.total_cost || 0).toFixed(2);
     const qty = item.qty_sold || 0;
     const gross = Number(item.total_retail_sale || 0).toFixed(2);
     const net = Number(item.total_discounted_sale || 0).toFixed(2);
     const disc = Number(item.discount_amount || 0).toFixed(2);
-    const cost = Number(item.total_cost || 0).toFixed(2);
     const profit = Number(item.net_profit || 0).toFixed(2);
     const margin = Number(item.margin_percent || 0).toFixed(1);
 
-    csv += `${rowNum},${brand},${generic},${rep},${ws},${retail},${billP}%,${finalP}%,${costPI},${qty},${gross},${net},${disc},${cost},${profit},${margin}%\n`;
+    csv += `${rowNum},${medName},${generic},${ws},${retail},${billP}%,${finalP}%,${costPI},${cost},${qty},${gross},${net},${disc},${profit},${margin}%\n`;
   });
 
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

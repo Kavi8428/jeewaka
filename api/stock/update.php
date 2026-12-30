@@ -201,45 +201,72 @@ try {
 
     // 3. Medicine-level quantity update by medicine_id.
     // The typed value is the medicine's TOTAL stock (what the table shows):
-    // typing 1 when 1000 is displayed makes the total 1. The difference is
-    // applied to the latest batch first, then older batches if needed.
+    // - Decreasing stock drains OLDEST / earliest-expiring batches first (FEFO),
+    //   leaving remaining physical stock on the newest batches.
+    // - Increasing stock adds the difference onto the latest batch.
     if (isset($data['medicine_id']) && isset($data['quantity'])) {
         $medicineId = (int)$data['medicine_id'];
         $newQty = max(0, (float)$data['quantity']);
 
-        $checkStmt = $conn->prepare("SELECT id, quantity FROM stock WHERE medicine_id = ? ORDER BY created_at DESC, id DESC");
-        $checkStmt->bind_param("i", $medicineId);
-        $checkStmt->execute();
-        $checkRes = $checkStmt->get_result();
-        $batches = [];
-        $currentTotal = 0;
-        if ($checkRes) {
-            while ($row = $checkRes->fetch_assoc()) {
-                $batches[] = $row;
-                $currentTotal += (float)$row['quantity'];
-            }
-        }
-        $checkStmt->close();
+        $totStmt = $conn->prepare("SELECT COUNT(*) AS cnt, IFNULL(SUM(quantity), 0) AS current_total FROM stock WHERE medicine_id = ?");
+        $totStmt->bind_param("i", $medicineId);
+        $totStmt->execute();
+        $totRow = $totStmt->get_result()->fetch_assoc();
+        $totStmt->close();
 
-        if (count($batches) === 0) {
-            $insStmt = $conn->prepare("INSERT INTO stock (medicine_id, cost, quantity, expire_date) VALUES (?, 0, ?, NULL)");
+        $batchCount = (int)($totRow['cnt'] ?? 0);
+        $currentTotal = (float)($totRow['current_total'] ?? 0);
+
+        if ($batchCount === 0) {
+            $insStmt = $conn->prepare("INSERT INTO stock (medicine_id, cost, quantity, expire_date) VALUES (?, 0, ?, '2099-12-31')");
             $insStmt->bind_param("id", $medicineId, $newQty);
             $insStmt->execute();
             $insStmt->close();
-        } else {
-            $remaining = $newQty - $currentTotal;
+        } elseif ($newQty > $currentTotal) {
+            // Increase: add difference to the newest batch
+            $diff = $newQty - $currentTotal;
+            $latStmt = $conn->prepare("SELECT id, quantity FROM stock WHERE medicine_id = ? ORDER BY created_at DESC, id DESC LIMIT 1");
+            $latStmt->bind_param("i", $medicineId);
+            $latStmt->execute();
+            if ($latRow = $latStmt->get_result()->fetch_assoc()) {
+                $latId = (int)$latRow['id'];
+                $adjusted = (float)$latRow['quantity'] + $diff;
+                $updStmt = $conn->prepare("UPDATE stock SET quantity = ? WHERE id = ?");
+                $updStmt->bind_param("di", $adjusted, $latId);
+                $updStmt->execute();
+                $updStmt->close();
+            }
+            $latStmt->close();
+        } elseif ($newQty < $currentTotal) {
+            // Decrease: drain oldest / earliest-expiring batches first (FEFO)
+            $toDeduct = $currentTotal - $newQty;
+            $checkStmt = $conn->prepare("
+                SELECT id, quantity
+                FROM stock
+                WHERE medicine_id = ? AND quantity > 0
+                ORDER BY (expire_date IS NULL OR expire_date <= '1970-01-01') ASC, expire_date ASC, id ASC
+            ");
+            $checkStmt->bind_param("i", $medicineId);
+            $checkStmt->execute();
+            $checkRes = $checkStmt->get_result();
+            $batches = [];
+            while ($checkRes && ($row = $checkRes->fetch_assoc())) {
+                $batches[] = $row;
+            }
+            $checkStmt->close();
+
             foreach ($batches as $batch) {
-                if (abs($remaining) < 0.000001) break;
+                if ($toDeduct <= 0.000001) break;
                 $batchQty = (float)$batch['quantity'];
-                $adjusted = max(0, $batchQty + $remaining);
-                $remaining -= ($adjusted - $batchQty);
-                if ($adjusted !== $batchQty) {
-                    $updStmt = $conn->prepare("UPDATE stock SET quantity = ? WHERE id = ?");
-                    $batchId = (int)$batch['id'];
-                    $updStmt->bind_param("di", $adjusted, $batchId);
-                    $updStmt->execute();
-                    $updStmt->close();
-                }
+                $deductHere = min($batchQty, $toDeduct);
+                $adjusted = max(0.0, $batchQty - $deductHere);
+                $toDeduct -= $deductHere;
+
+                $updStmt = $conn->prepare("UPDATE stock SET quantity = ? WHERE id = ?");
+                $batchId = (int)$batch['id'];
+                $updStmt->bind_param("di", $adjusted, $batchId);
+                $updStmt->execute();
+                $updStmt->close();
             }
         }
 
