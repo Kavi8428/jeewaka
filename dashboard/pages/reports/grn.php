@@ -5,9 +5,9 @@ require_once __DIR__ . '/../../includes/access_control.php';
 require_access('page:reports/grn');
 $extraHead = '
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
   <style>
     .preset-chip {
       padding: 4px 10px;
@@ -46,7 +46,7 @@ $extraHead = '
 ';
 ?>
 
-<div class="space-y-4">
+<div class="space-y-4 w-full min-w-0">
   <!-- Top Banner & Controls -->
   <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 sm:p-5">
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -56,7 +56,6 @@ $extraHead = '
         </div>
         <div>
           <h2 class="text-lg font-bold text-slate-800 m-0">GRN Purchase Report</h2>
-          <p class="text-xs text-slate-500 m-0">Generate All GRNs, filter by Company, or filter by Item/Medicine with period totals.</p>
         </div>
       </div>
 
