@@ -26,6 +26,7 @@ function get_all_permissions_catalog(): array {
             'page:reports/pending-mr-bonus' => ['name' => 'Pending MR Bonus Report', 'desc' => 'View pending and partial medical rep bonus balances across GRNs'],
             'page:reports/not-paid'         => ['name' => 'Patient Not Paid Ledger', 'desc' => 'View patient unpaid balances, credit history, and settlement ledger'],
             'page:reports/pharmacy-removals'=> ['name' => 'Pharmacy Item Removals Report', 'desc' => 'View audit report of items removed from billed pharmacy prescriptions'],
+            'page:reports/grn'              => ['name' => 'GRN Purchase Report', 'desc' => 'View and export GRN reports filtered by period, company, or item'],
             'page:pharmacy'              => ['name' => 'Pharmacy Dispensing Terminal', 'desc' => 'Access standalone pharmacy prescription dispensing UI'],
             'page:payment'               => ['name' => 'Cashier & Billing Terminal', 'desc' => 'Access standalone cashier billing and receipt settlement UI']
         ],
@@ -78,6 +79,7 @@ function get_default_permissions_for(string $role, string $department): array {
             'page:reports/medicine-sales',
             'page:reports/pending-mr-bonus',
             'page:reports/pharmacy-removals',
+            'page:reports/grn',
             'page:pharmacy',
             'page:register',
             'action:grn_create',
@@ -232,6 +234,7 @@ function get_effective_permissions(int $roleId, int $departmentId, ?string $role
                 $hasExplicitRevenueRule = false;
                 $hasExplicitRemovalsReportRule = false;
                 $hasExplicitRemoveItemRule = false;
+                $hasExplicitGrnReportRule = false;
                 $allowed = [];
                 while ($row = $res->fetch_assoc()) {
                     if ($row['permission_slug'] === 'page:register') {
@@ -245,6 +248,9 @@ function get_effective_permissions(int $roleId, int $departmentId, ?string $role
                     }
                     if ($row['permission_slug'] === 'action:pharmacy_remove_item') {
                         $hasExplicitRemoveItemRule = true;
+                    }
+                    if ($row['permission_slug'] === 'page:reports/grn') {
+                        $hasExplicitGrnReportRule = true;
                     }
                     if ((int)$row['is_allowed'] === 1) {
                         $allowed[] = $row['permission_slug'];
@@ -266,6 +272,9 @@ function get_effective_permissions(int $roleId, int $departmentId, ?string $role
                 }
                 if (!$hasExplicitRemoveItemRule && (in_array('*', $defaultRules, true) || in_array('action:pharmacy_remove_item', $defaultRules, true))) {
                     $allowed[] = 'action:pharmacy_remove_item';
+                }
+                if (!$hasExplicitGrnReportRule && (in_array('*', $defaultRules, true) || in_array('page:reports/grn', $defaultRules, true))) {
+                    $allowed[] = 'page:reports/grn';
                 }
 
                 return $allowed;

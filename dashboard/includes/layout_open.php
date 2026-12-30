@@ -27,6 +27,6 @@
   <?php include __DIR__ . '/sidebar.php'; ?>
   <?php include __DIR__ . '/navbar.php'; ?>
 
-  <main id="main-content" class="pt-16 min-h-screen flex flex-col transition-all duration-300">
+  <main id="main-content" class="pt-16 min-h-screen flex flex-col transition-all duration-300 xl:ml-64">
     <div class="p-6 flex-grow">
     <?php include __DIR__ . '/context_menu.php'; ?>

@@ -2,7 +2,7 @@
   $activePage = $currentPage ?? 'home';
 ?>
 <!-- Sidebar -->
-<aside class="fixed top-16 bottom-0 left-0 w-64 bg-white border-r border-gray-200 z-40 flex flex-col transition-transform duration-300 transform -translate-x-full" id="sidenav-main">
+<aside class="fixed top-16 bottom-0 left-0 w-64 bg-white border-r border-gray-200 z-40 flex flex-col transition-transform duration-300 transform -translate-x-full xl:translate-x-0" id="sidenav-main">
 
   <div class="flex-1 overflow-y-auto py-4 px-3 space-y-4">
     <ul class="space-y-1">
@@ -97,9 +97,9 @@
 
       <!-- REPORTS Accordion -->
       <?php 
-        $hasReportsAccess = can_access('page:reports/visits') || can_access('page:reports/medicine-sales') || can_access('page:reports/doctor') || can_access('page:reports/pending-mr-bonus') || can_access('page:reports/not-paid') || can_access('page:reports/pharmacy-removals');
+        $hasReportsAccess = can_access('page:reports/visits') || can_access('page:reports/medicine-sales') || can_access('page:reports/doctor') || can_access('page:reports/pending-mr-bonus') || can_access('page:reports/not-paid') || can_access('page:reports/pharmacy-removals') || can_access('page:reports/grn');
         if ($hasReportsAccess):
-          $isReportsActive = in_array($activePage, ['reports', 'reports/patient-visits', 'reports/medicine-sales', 'reports/sales', 'reports/doctor', 'reports/pending-mr-bonus', 'reports/not-paid', 'reports/pharmacy-removals', 'inventory/grn/view']);
+          $isReportsActive = in_array($activePage, ['reports', 'reports/patient-visits', 'reports/medicine-sales', 'reports/sales', 'reports/doctor', 'reports/pending-mr-bonus', 'reports/not-paid', 'reports/pharmacy-removals', 'reports/grn', 'inventory/grn/view']);
       ?>
       <li>
         <button type="button" class="flex items-center w-full p-2 text-base text-gray-900 rounded-lg transition duration-75 group hover:bg-gray-100 <?php echo $isReportsActive ? 'bg-gray-50' : ''; ?>" aria-controls="dropdown-reports" data-collapse-toggle="dropdown-reports">
@@ -147,6 +147,13 @@
           <li>
             <a href="index.php?page=reports/pharmacy-removals" class="flex items-center w-full p-2 text-sm transition duration-75 rounded-lg pl-11 group <?php echo ($activePage === 'reports/pharmacy-removals') ? 'text-blue-700 font-semibold bg-blue-50' : 'text-gray-700 hover:bg-gray-100'; ?>">
               Pharmacy Removals
+            </a>
+          </li>
+          <?php endif; ?>
+          <?php if (can_access('page:reports/grn')): ?>
+          <li>
+            <a href="index.php?page=reports/grn" class="flex items-center w-full p-2 text-sm transition duration-75 rounded-lg pl-11 group <?php echo ($activePage === 'reports/grn') ? 'text-blue-700 font-semibold bg-blue-50' : 'text-gray-700 hover:bg-gray-100'; ?>">
+              GRN Report
             </a>
           </li>
           <?php endif; ?>
