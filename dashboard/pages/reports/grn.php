@@ -42,6 +42,16 @@ $extraHead = '
       color: #ffffff;
       box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
     }
+    .skeleton-box {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: grn-skeleton 1.4s ease-in-out infinite;
+      border-radius: 4px;
+    }
+    @keyframes grn-skeleton {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
   </style>
 ';
 ?>
@@ -270,6 +280,27 @@ function setReportMode(mode) {
   loadGrnReport();
 }
 
+function renderGrnSkeleton() {
+  const tbody = document.getElementById('grn-report-tbody');
+  let html = '';
+  for (let i = 0; i < 8; i++) {
+    html += `
+      <tr>
+        <td class="py-2.5 px-3"><div class="skeleton-box h-3.5 w-5 mx-auto"></div></td>
+        <td class="py-2.5 px-3"><div class="skeleton-box h-3.5 w-12"></div></td>
+        <td class="py-2.5 px-3"><div class="skeleton-box h-3.5 w-24"></div></td>
+        <td class="py-2.5 px-3"><div class="skeleton-box h-3.5 w-20"></div></td>
+        <td class="py-2.5 px-3"><div class="skeleton-box h-3.5 w-32"></div></td>
+        <td class="py-2.5 px-3"><div class="skeleton-box h-3.5 w-8 mx-auto"></div></td>
+        <td class="py-2.5 px-3"><div class="skeleton-box h-3.5 w-12 ml-auto"></div></td>
+        <td class="py-2.5 px-3"><div class="skeleton-box h-4 w-12 mx-auto rounded-full"></div></td>
+        <td class="py-2.5 px-3"><div class="skeleton-box h-3.5 w-20 ml-auto"></div></td>
+      </tr>
+    `;
+  }
+  tbody.innerHTML = html;
+}
+
 async function loadGrnReport() {
   const from = document.getElementById('grn-from').value;
   const to = document.getElementById('grn-to').value;
@@ -280,6 +311,7 @@ async function loadGrnReport() {
   const tbody = document.getElementById('grn-report-tbody');
   const icon = document.getElementById('grn-refresh-icon');
   if (icon) icon.classList.add('fa-spin');
+  renderGrnSkeleton();
 
   try {
     const params = new URLSearchParams({ from, to, company_id, medicine_id, pay_status, search, mode: grnMode });
