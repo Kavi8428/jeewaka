@@ -111,16 +111,6 @@ $extraHead = '
         </div>
       </div>
     </div>
-
-    <!-- Report Mode Tabs: 1. All GRN, 2. By Company, 3. By Item -->
-    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-      <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-        <button type="button" id="tab-all" class="mode-tab active" onclick="setReportMode('all')">1. All GRN</button>
-        <button type="button" id="tab-company" class="mode-tab" onclick="setReportMode('company')">2. By Company</button>
-        <button type="button" id="tab-item" class="mode-tab" onclick="setReportMode('item')">3. By Item</button>
-      </div>
-      <span class="text-xs text-slate-400" id="grn-mode-hint">Showing all GRNs for the selected period.</span>
-    </div>
   </div>
 
   <!-- 4 KPI Summary Cards -->
@@ -290,7 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const today = new Date();
   document.getElementById('grn-from').value = fmtDate(new Date(today.getFullYear(), today.getMonth(), 1));
   document.getElementById('grn-to').value = fmtDate(today);
-  setReportMode('all');
+  loadGrnReport();
 });
 
 document.addEventListener('click', (e) => {
@@ -329,27 +319,16 @@ function setReportMode(mode) {
   document.querySelectorAll('.mode-tab').forEach(el => el.classList.remove('active'));
   document.getElementById('tab-' + mode).classList.add('active');
   const hint = document.getElementById('grn-mode-hint');
-  const wrapComp = document.getElementById('wrap-company');
-  const wrapItem = document.getElementById('wrap-item');
-
   if (mode === 'all') {
     document.getElementById('grn-company').value = '0';
     document.getElementById('grn-item').value = '0';
-    if (wrapComp) wrapComp.classList.add('hidden');
-    if (wrapItem) wrapItem.classList.add('hidden');
     hint.textContent = 'Showing all GRNs for the selected period.';
   } else if (mode === 'company') {
     document.getElementById('grn-item').value = '0';
-    if (wrapComp) wrapComp.classList.remove('hidden');
-    if (wrapItem) wrapItem.classList.add('hidden');
     hint.textContent = 'Select a Company below to view its GRNs and period total.';
-    setTimeout(() => document.getElementById('grn-company').focus(), 50);
   } else {
     document.getElementById('grn-company').value = '0';
-    if (wrapComp) wrapComp.classList.add('hidden');
-    if (wrapItem) wrapItem.classList.remove('hidden');
     hint.textContent = 'Select an Item / Medicine below to view only that item\'s GRNs and period total.';
-    setTimeout(() => document.getElementById('grn-item').focus(), 50);
   }
   loadGrnReport();
 }
@@ -544,7 +523,6 @@ async function ctxTogglePayment() {
 function ctxFilterCompany() {
   document.getElementById('grnRepCtxMenu').classList.add('hidden');
   if (!ctxTargetCompanyId) return;
-  setReportMode('company');
   document.getElementById('grn-company').value = String(ctxTargetCompanyId);
   loadGrnReport();
 }
